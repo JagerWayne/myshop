@@ -52,7 +52,8 @@ export const View = (() => {
     if (fb) { fb.width = W * dpr; fb.height = H * dpr; fb.style.width = W + 'px'; fb.style.height = H + 'px'; fx.setTransform(dpr, 0, 0, dpr, 0, 0); }
     if (renderer) { renderer.setSize(W, H, false); camera.left = 0; camera.right = W; camera.top = 0; camera.bottom = H; camera.updateProjectionMatrix(); }
     const hud = $('hud');
-    setHudHeight(hud ? Math.round(hud.getBoundingClientRect().height) : 66);
+    // the portrait header sits above the stage, so only an overlaid HUD (landscape) keeps the art clear
+    setHudHeight(hud && getComputedStyle(hud).position === 'absolute' ? Math.round(hud.getBoundingClientRect().height) + 4 : 6);
     if (S.phase === PHASE_HOME) {
       buildHomeBackdrop(W, H);
     } else {

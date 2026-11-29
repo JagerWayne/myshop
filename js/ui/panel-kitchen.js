@@ -11,11 +11,7 @@ import { iconURL } from './icons.js';
 
 export function panelKitchen() {
   let side = '';
-  side += '<div class="card"><h3>Batch size <span class="pill y">' + CFG.batch + ' units</span></h3><div class="row">' +
-    [1, 3, 5, 10, 12].map((n) => '<button class="chipbtn' + (CFG.batch === n ? ' on' : '') + '" data-act="batch" data-v="' + n + '">' + n + '</button>').join('') +
-    '</div><p>' + (jobSlots() === 1 ? 'One oven: batches bake one after the other.' : 'Ovens: ' + jobSlots() + ' · assist baker levels: ' + S.staff.baker) + '</p></div>';
-
-  side += '<div class="card" id="queueCard"><h3>Craft Queue</h3><div id="queueBox2">' + queueRowsHTML() + '</div></div>';
+  side += '<div class="card" id="queueCard"><h3>Craft Queue <span class="pill b">' + (jobSlots() === 1 ? '1 oven' : jobSlots() + ' ovens') + '</span></h3><div id="queueBox2">' + queueRowsHTML() + '</div></div>';
 
   side += '<div class="card kfbar"><input type="text" id="kfSearch" maxlength="26" placeholder="Search recipes or ingredients" value="' + esc(KF.q) + '">' +
     '<div class="slots">' + [['all', 'All'], ['craft', 'Can craft'], ['stock', 'In stock']].map(([k, n]) =>
@@ -61,9 +57,9 @@ export function recipeListHTML() {
     const open = !!KF.open[r.id];
     h += '<div class="item"><img class="ic" src="' + iconURL(r, 44) + '" alt="">' +
       '<div class="bd"><div class="nm">' + esc(r.name) + ' <span class="pill y">' + r.tier + '★</span>' +
-      (st.qty ? '<span class="pill g">stock ' + st.qty + '</span>' : '') +
+      (st.qty ? '<span class="pill g">stock ' + st.qty + '</span>' : '') + (have ? '' : '<span class="pill r">missing items</span>') +
       (S.pantry && S.pantry[r.id] ? '<span class="pill b">pantry ' + S.pantry[r.id] + '</span>' : '') + '</div>' +
-      '<div class="mt">' + esc(FORMULAS[r.formula].n) + ' · ' + r.category + ' · cost ' + money(r.cost * CFG.batch) + ' · ' + r.prepTime + 'min · profit ' + money(r.bv - r.cost) + '/ea</div>' +
+      '<div class="mt">' + esc(FORMULAS[r.formula].n) + ' · ' + r.category + ' · ' + money(r.cost) + ' each · ' + r.prepTime + 'min · profit ' + money(r.bv - r.cost) + '/ea</div>' +
       (open
         ? '<div class="mt">' + r.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
           '<div class="mt">shelf ' + r.shelfLife + 'd · appeal ' + r.appeal + '</div>' +
@@ -72,17 +68,14 @@ export function recipeListHTML() {
             return '<span class="' + (short ? 'short' : '') + '">' + ING[id].n + ' ' + fmtAmt(id, g) + '</span>';
           }).join(' · ') + '</div>' + (tech ? '<div class="mt">' + tech + '</div>' : '')
         : (tech ? '<div class="mt">' + tech + '</div>' : '')) +
-      '<div class="row" style="margin-top:6px">' +
-      '<button class="btn sm ' + (have ? 'green' : '') + '" data-act="craft" data-v="' + r.id + '"' + (have ? '' : ' disabled') + '>Craft ×' + CFG.batch + '</button>' +
-      '<button class="btn sm red" data-act="craft-rush" data-v="' + r.id + '"' + (have ? '' : ' disabled') + '>Rush</button>' +
-      (have ? '' : '<button class="btn sm blue" data-act="list-recipe" data-v="' + r.id + '">🛒 Add missing</button>') +
-      '<button class="btn sm" data-act="kf-open" data-v="' + r.id + '">' + (open ? 'Less ▲' : 'More ▼') + '</button></div>' +
+      '<div class="actrow"><button class="btn gold craftbtn" data-act="craft-open" data-v="' + r.id + '">🍳 Craft</button>' +
+      '<button class="btn" data-act="kf-open" data-v="' + r.id + '" aria-label="' + (open ? 'Fewer options' : 'More options') + '">' + (open ? 'Less ▲' : 'More ▼') + '</button></div>' +
       (open
-        ? '<div class="row" style="margin-top:6px">' +
-          '<button class="btn sm" data-act="edit-recipe" data-v="' + r.id + '">Edit</button>' +
-          '<button class="btn sm" data-act="dup-recipe" data-v="' + r.id + '">Duplicate</button>' +
-          '<button class="btn sm" data-act="tech" data-v="' + r.id + '">Techniques</button>' +
-          '<button class="btn sm red" data-act="del-recipe" data-v="' + r.id + '">Delete</button></div>'
+        ? '<div class="actgrid">' +
+          '<button class="btn sm" data-act="edit-recipe" data-v="' + r.id + '">✏️ Edit</button>' +
+          '<button class="btn sm" data-act="dup-recipe" data-v="' + r.id + '">📄 Duplicate</button>' +
+          '<button class="btn sm" data-act="tech" data-v="' + r.id + '">🧪 Techniques</button>' +
+          '<button class="btn sm red" data-act="del-recipe" data-v="' + r.id + '">🗑 Delete</button></div>'
         : '') +
       '</div></div>';
   }

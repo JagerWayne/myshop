@@ -15,16 +15,18 @@ Everything lives in `#app` (the game) or is a fixed-position overlay on top of i
 
 ### 1.1 Portrait (phone upright, the default)
 
-`#app` is a flex **column**. The stage takes about 46% of the height (44% on screens up to 640px tall), the drawer takes the rest.
+`#app` is a flex **column**: a solid header (`#hud`), the stage (about 33% of the height, 35% on screens up to 640px tall) and the drawer (the rest). The header no longer floats over the stage, so nothing is hidden or truncated and the kitchen art is never covered.
 
 ```
 ┌───────────────────────────────┐
-│ #hud   (over the stage)       │  top row: #chipCash #chipClock #speedBox ... #hudMarketBtn (icon-only cart)
-│  rep · phase · P&L · weather  │  bottom row: #chipRep #chipPhase #tickProfit #tickWeather #tickHyg #chipAudio
-│                               │
+│ #hud   (header, header height grows with its content)
+│  line 1  #chipCash #chipClock #speedBox ....... #hudMarketBtn (cart, icon only)
+│  line 2  #chipRep #chipPhase #tickProfit #tickWeather #tickHyg ... #chipAudio   (wraps, never truncates)
+│  line 3  #hudAlerts  rush · trend · event pills   (only while one is active)
+├───────────────────────────────┤
 │ #stage  (canvas sprites)      │  oven, rack, phone, customers, particles
 │                      #notif   │  toasts that float over the stage bottom
-├───────────────────────────────┤  ← #drawer starts (rounded top, overlaps stage by 10px)
+├───────────────────────────────┤  ← #drawer starts (rounded top, overlaps stage by 14px, drag pill)
 │ #quick  [🥣 Kitchen][🍳 Oven][📞 Orders][🛒 List]   quick-action row
 │                               │
 │ #panel  (scrolls)             │  the active tab's content
@@ -34,11 +36,13 @@ Everything lives in `#app` (the game) or is a fixed-position overlay on top of i
 └───────────────────────────────┘
 ```
 
+`#hud` is a `<header>` before `#stage`. Line 1 never wraps (it fits at 360px); line 2 is `flex-wrap:wrap`, so extra chips move to a new line instead of being cut; `#hudAlerts` is `hidden` when empty. `View.resize()` is re-run by a `ResizeObserver` (`js/main.js`) whenever the header height changes.
+
 Inside `#drawer` the DOM order is `#quick`, `#tabs`, `#panel`, but CSS `order` puts them on screen as `#quick` (1), `#panel` (2), `#tabs` (3). Change the on-screen order in `css/drawer.css`, not in the markup.
 
 ### 1.2 Landscape phone and wide screens
 
-When the media query in section 3 matches, `#app` becomes a **row**.
+When the media query in section 3 matches, `#app` becomes a **row** and `#hud` turns into an overlay on the stage column (`position:absolute`, same width as `#stage`, wrapping the same way); `HUD_H` is then measured so the wall art stays clear of it.
 
 ```
 ┌──────────────────────────┬────────────────────┐
@@ -133,8 +137,8 @@ All in `css/responsive.css` unless noted. They are evaluated top to bottom and l
 
 | Condition | Effect |
 |---|---|
-| `max-height:640px` | `#stage` 44%, `#drawer` 56% (short phones) |
-| `min-height:641px` | `#stage` 46% |
+| `max-height:640px` | `#stage` 35%, `#drawer` 65% (short phones; the header sits above the stage) |
+| `min-height:641px` | `#stage` 33% |
 | `(orientation:landscape) and (min-width:640px) and (max-height:700px)` **or** `(min-width:1000px) and (min-height:560px)` | `#app` becomes a row: `#stage` 58% wide and full height, `#drawer` fills the rest, smaller `.qbtn` (44px) and `.tab` (50px) |
 | `min-width:1000px` and `min-height:560px` | `#stage` 62% wide |
 | `max-height:520px` | title and options screens use a compact two-column grid |
@@ -142,7 +146,7 @@ All in `css/responsive.css` unless noted. They are evaluated top to bottom and l
 | `css/full.css`: `max-height:520px` and `min-width:560px` | same two columns for landscape phones, tighter bar and cards |
 | `prefers-reduced-motion: reduce` (`css/drawer.css`) | UI animations switched off |
 
-| `max-width:380px` | the four quick buttons drop their caption row |
+| `max-width:380px` | tighter chips, alert pills and quick buttons (11px type) |
 
 Safe areas: `#app` pads top, left and right with `env(safe-area-inset-*)`; the **bottom** inset is added by the dock (`.tab`) so it is not doubled. `#full` and `#modal.full` pad all four sides.
 
@@ -156,7 +160,7 @@ Warm bakery palette: surfaces `--bg #f6ebd9`, `--bg2 #efe0c9`, `--card #fffdf9`,
 
 ### 4.2 HUD (`#hud`, `css/stage.css`)
 
-Two `.hudrow`s of frosted `.chip`s and `.tick` pills (the container ignores clicks, the chips catch them). The top row ends with `#hudMarketBtn`, an icon-only grocery-cart button (`data-act="tab" data-v="market"`, `aria-label="Open Market"`) with a badge `#hudMarketN` showing the shopping-list count. `updateHUD()` in `js/ui/hud.js` rewrites them (about 4 times a second from the main loop). Phase and hygiene chips hide themselves in the shop or home phase as appropriate. `#chipCash` gets a `.pop` animation when the amount changes.
+Three `.hudrow`s (`top`, `bottom`, `alerts`) of `.chip`s and `.tick` pills. The top row ends with `#hudMarketBtn`, an icon-only grocery-cart button (`data-act="tab" data-v="market"`, `aria-label="Open Market"`) with a badge `#hudMarketN` showing the shopping-list count. `updateHUD()` in `js/ui/hud.js` rewrites them (about 4 times a second from the main loop). Phase and hygiene chips hide themselves in the shop or home phase as appropriate. `#chipCash` gets a `.pop` animation when the amount changes.
 
 ### 4.3 Quick-action row and dock (`css/drawer.css`)
 

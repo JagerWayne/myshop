@@ -33,13 +33,18 @@ export function updateHUD() {
   const t = $('tickProfit');
   t.innerHTML = 'P&amp;L <b class="' + (net < 0 ? 'neg' : '') + '">' + (net >= 0 ? '+' : '') + money0(net) + '</b>';
   const w = WEATHER[S.weather] || WEATHER.cloud;
-  const rush = isRushHour();
-  $('tickWeather').innerHTML = w.icon + ' ' + w.n +
-    (S.trend ? ' <span class="pill v">' + S.trend + '</span>' : '') +
-    (rush ? ' <span class="pill r">' + (S.clock < 14 * 60 ? 'LUNCH RUSH' : 'AFTER-SCHOOL') + '</span>' : '');
+  $('tickWeather').innerHTML = w.icon + ' ' + w.n;
+  // alert ribbon: rush hour, trending flavour tag and today's event, each its own pill
+  const alerts = [];
+  if (isRushHour()) alerts.push('<span class="pill r">🔥 ' + (S.clock < 14 * 60 ? 'LUNCH RUSH' : 'AFTER-SCHOOL') + '</span>');
+  if (S.trend) alerts.push('<span class="pill v">📈 Trend: ' + S.trend + '</span>');
+  if (S.event) alerts.push('<span class="pill y">⚡ ' + S.event.n + '</span>');
+  const ribbon = $('hudAlerts'), html = alerts.join('');
+  if (ribbon.dataset.k !== html) { ribbon.dataset.k = html; ribbon.innerHTML = html; ribbon.hidden = !alerts.length; }
   const hygChip = $('tickHyg');
   if (hygChip) {
-    hygChip.textContent = 'Hyg ' + Math.round(S.hygiene) + '%';
+    hygChip.textContent = '🧼 Hygiene ' + Math.round(S.hygiene) + '%';
+    hygChip.classList.toggle('low', S.hygiene < 40);
     hygChip.style.display = home ? 'none' : '';   // hygiene is a shop metric
   }
   $('chipAudio').textContent = Audio.isBgm() ? '♫' : '♪';
@@ -48,5 +53,4 @@ export function updateHUD() {
   $('fullListN').textContent = (S.shopList || []).length;
   const sp = document.querySelectorAll('#speedBox button, #speedBox2 button');
   sp.forEach((b) => b.classList.toggle('on', +b.getAttribute('data-v') === S.speed));
-  if (S.event) $('tickWeather').innerHTML += ' <span class="pill y">' + S.event.n + '</span>';
 }

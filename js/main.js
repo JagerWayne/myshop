@@ -62,6 +62,8 @@ function boot() {
   updateHUD();
 
   setupEvents(stageEl);
+  // the header changes height when the alert ribbon appears or chips wrap: re-layout the stage art
+  if (window.ResizeObserver) { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => View.resize(), 120); }).observe($('hud')); }
 
   View.init3D().then(() => { View.resize(); });
 

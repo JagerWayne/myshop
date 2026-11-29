@@ -4,24 +4,43 @@ import { CFG, S } from '../state.js';
 import { Audio } from '../audio.js';
 import { closeModal, toast } from '../dom.js';
 import { MAX_ADDINS, autoName, calcRecipe, refreshRecipe } from '../recipes.js';
-import { queueCraft } from '../sim/crafting.js';
+import { missingIngredients, queueCraft } from '../sim/crafting.js';
+import { listAdd } from '../sim/market.js';
 import { panelEl, refresh, renderPanel } from './panels.js';
 import { updateHUD } from './hud.js';
 import { KF } from './panel-kitchen.js';
-import { RC, renderCreator, showRecipeCreator, showTechniquePicker } from './modals.js';
+import { RC, renderCreator, showCraftModal, showRecipeCreator, showTechniquePicker } from './modals.js';
 
 function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
 
 export const kitchenActions = {
+  'craft-open': (el) => { showCraftModal(el.getAttribute('data-v')); },
+  'craft-batch': (el) => {
+    CFG.batch = +el.getAttribute('data-v');
+    const box = document.getElementById('modalCard'), top = box.scrollTop;
+    showCraftModal(el.getAttribute('data-r'));
+    box.scrollTop = top;
+    keepScroll();                                        // the recipe cards behind show the new batch cost
+  },
+  'craft-list': (el) => {
+    const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
+    if (!r) return;
+    const miss = missingIngredients(r, CFG.batch);
+    miss.forEach((m) => listAdd(m.id, m.g));
+    toast(miss.length ? miss.length + ' items added to the list' : 'Nothing missing');
+    const box = document.getElementById('modalCard'), top = box.scrollTop;
+    showCraftModal(r.id); box.scrollTop = top;
+    updateHUD();
+  },
   'craft': (el) => {
     const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
-    if (r) queueCraft(r, CFG.batch, false);
-    refresh();
+    if (r && queueCraft(r, CFG.batch, false)) { closeModal(); }
+    keepScroll();
   },
   'craft-rush': (el) => {
     const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
-    if (r) queueCraft(r, CFG.batch, true);
-    refresh();
+    if (r && queueCraft(r, CFG.batch, true)) { closeModal(); }
+    keepScroll();
   },
   'tech': (el) => { showTechniquePicker(el.getAttribute('data-v')); },
   'toggle-tech': (el) => {
@@ -40,8 +59,10 @@ export const kitchenActions = {
       S.cash -= T.cost; S.stats.cost += T.cost; S.stats.dayCost += T.cost;
       r.techniques.push(v); refreshRecipe(r);
     }
+    const box = document.getElementById('modalCard'), top = box.scrollTop;
     showTechniquePicker(rid);
-    refresh();
+    box.scrollTop = top;          // the pop-up keeps its place...
+    keepScroll();                 // ...and so does the recipe list behind it
   },
   'new-recipe': () => { showRecipeCreator(); },
   'edit-recipe': (el) => { showRecipeCreator(el.getAttribute('data-v')); },

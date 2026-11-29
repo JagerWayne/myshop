@@ -53,3 +53,14 @@
   .cr-wrap{grid-template-columns:1fr minmax(280px,380px);align-items:start}
   .cr-side{position:sticky;top:0}
 }
+
+/* ---- kitchen recipe cards: one primary action, a tidy grid for the rest ---- */
+.actrow{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
+.actrow .craftbtn{min-height:46px;font-size:14px}
+.actgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.actgrid .btn{justify-content:flex-start}
+/* craft pop-up */
+.batchrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.batchrow .chipbtn{min-height:44px;font-size:14px;font-weight:800}
+.craftbtns{display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:12px}
+.craftbtns .btn:nth-child(n+3){grid-column:1/-1}

@@ -4,6 +4,7 @@ import { COAT_IDS, FILL_IDS, FLAV_IDS, GROUPS, ING, fmtAmt } from '../data/ingre
 import { FORMULAS, FORMULA_GROUPS, FORMULA_IDS } from '../data/formulas.js';
 import { TECH, TECH_IDS } from '../data/techniques.js';
 import { CFG, S, ingQty } from '../state.js';
+import { jobSlots } from '../sim/crafting.js';
 import { esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
 import { MAX_ADDINS, calcRecipe, recipeIngs } from '../recipes.js';
@@ -89,6 +90,39 @@ export function renderCreator() {
     '<div class="cr-actions"><button class="btn gold" style="flex:2" data-act="rc-create"' + (RC.formula ? '' : ' disabled') + '>' + (old ? 'Save Changes' : 'Create Sweet') + '</button>' +
     (preview ? '<button class="btn blue" data-act="list-preview">🛒 Add missing</button>' : '') +
     '<button class="btn" data-act="close-modal">Cancel</button></div>', true);
+}
+
+/* the Craft pop-up: batch size, cost, what is missing, then Craft / Rush */
+export const BATCHES = [1, 3, 5, 10, 12];
+export function showCraftModal(rid) {
+  const r = S.recipes.find((x) => x.id === rid);
+  if (!r) return;
+  const qty = CFG.batch, per = recipeIngs(r);
+  const total = r.cost * qty;
+  const lack = Object.keys(per).filter((id) => ingQty(id) < per[id] * qty);
+  const mixer = 1 + S.upgrades.mixer * 0.25;
+  const mins = Math.max(1, Math.round(r.prepTime * qty / mixer));
+  const ahead = jobSlots() === 1 ? S.queue.reduce((a, j) => a + Math.max(0, j.total - j.prog), 0) : 0;
+  let h = '<div class="craftbox"><div class="item" style="margin-bottom:8px"><img class="ic" src="' + iconURL(r, 44) + '" alt="">' +
+    '<div class="bd"><div class="nm">' + esc(r.name) + ' <span class="pill y">' + r.tier + '★</span></div>' +
+    '<div class="mt">' + esc(FORMULAS[r.formula].n) + ' · ' + money(r.cost) + ' each · sells about ' + money(r.bv) + '</div></div></div>';
+  h += '<label class="lb">Batch size</label><div class="batchrow">' +
+    BATCHES.map((n) => '<button class="chipbtn' + (qty === n ? ' on' : '') + '" data-act="craft-batch" data-v="' + n + '" data-r="' + rid + '">' + n + '</button>').join('') + '</div>';
+  h += '<div class="statgrid" style="margin-top:8px"><div class="stat"><div class="k">Materials</div><div class="v">' + money(total) + '</div></div>' +
+    '<div class="stat"><div class="k">Bake time</div><div class="v">' + mins + ' min</div></div></div>';
+  if (ahead > 0.5) h += '<p class="tiny" style="margin-top:6px">⌛ ' + S.queue.length + ' batch' + (S.queue.length === 1 ? '' : 'es') + ' ahead: this one starts in about ' + Math.ceil(ahead) + ' min.</p>';
+  h += '<table class="ingtbl"><tr><th>Ingredient</th><th>needs</th><th>have</th></tr>' +
+    Object.keys(per).sort((a, b) => per[b] - per[a]).map((id) => {
+      const need = per[id] * qty, have = ingQty(id);
+      return '<tr' + (have < need ? ' class="short"' : '') + '><td>' + ING[id].n + '</td><td>' + fmtAmt(id, need) + '</td><td>' + fmtAmt(id, have) + '</td></tr>';
+    }).join('') + '</table>';
+  const ok = !lack.length;
+  h += '<div class="craftbtns">' +
+    '<button class="btn gold" data-act="craft" data-v="' + rid + '"' + (ok ? '' : ' disabled') + '>🍳 Craft ×' + qty + ' · ' + money(total) + '</button>' +
+    '<button class="btn red" data-act="craft-rush" data-v="' + rid + '"' + (ok ? '' : ' disabled') + '>⚡ Rush</button>' +
+    (ok ? '' : '<button class="btn blue" data-act="craft-list" data-v="' + rid + '">🛒 Add ' + lack.length + ' missing to list</button>') +
+    '<button class="btn" data-act="close-modal">Close</button></div></div>';
+  openModal('<h2>Craft</h2>' + h);
 }
 
 export function showTechniquePicker(rid) {

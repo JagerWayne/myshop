@@ -24,16 +24,14 @@
 </head>
 <body>
 <div id="app">
-  <section id="stage">
-    <canvas id="fallbackCanvas"></canvas>
-    <div id="hud">
+    <header id="hud">
       <div class="hudrow top">
         <div class="chip money" id="chipCash">€0</div>
         <div class="chip clock" id="chipClock">Day 1 · 08:00</div>
         <div class="speed" id="speedBox">
-          <button data-act="speed" data-v="0" title="Pause">❚❚</button>
-          <button data-act="speed" data-v="1" class="on">1×</button>
-          <button data-act="speed" data-v="2">2×</button>
+          <button data-act="speed" data-v="0" title="Pause" aria-label="Pause">❚❚</button>
+          <button data-act="speed" data-v="1" class="on" aria-label="Normal speed">1×</button>
+          <button data-act="speed" data-v="2" aria-label="Double speed">2×</button>
         </div>
         <button id="hudMarketBtn" data-act="tab" data-v="market" aria-label="Open Market" title="Market">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="18" cy="20" r="1.4" fill="currentColor"/><path d="M2.5 3.5h2.7l2.1 11.1a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2l1.5-7.1H6.2"/></svg>
@@ -46,9 +44,12 @@
         <div class="tick" id="tickProfit">Profit: <b>€0</b></div>
         <div class="tick" id="tickWeather">☀ Clear</div>
         <div class="tick" id="tickHyg">Hyg 70%</div>
-        <button class="chip tap" data-act="audio" id="chipAudio">♪</button>
+        <button class="chip tap" data-act="audio" id="chipAudio" aria-label="Music" title="Music">♪</button>
       </div>
-    </div>
+      <div class="hudrow alerts" id="hudAlerts" hidden></div>
+    </header>
+  <section id="stage">
+    <canvas id="fallbackCanvas"></canvas>
     <div id="notif"></div>
   </section>
   <section id="drawer">
@@ -89,7 +90,7 @@
   <div class="pwa-titlecard">
     <img src="./icons/icon-192.png" alt="" class="pwa-logo">
     <h1>SWEET TYCOON</h1>
-    <div class="pwa-ver">v<span id="app-version">1.6.1</span></div>
+    <div class="pwa-ver">v<span id="app-version">1.7.0</span></div>
     <p class="pwa-tag" id="pwa-tagline">Bake from your home kitchen, then open the shop.</p>
     <div class="pwa-menu">
       <button class="pwa-btn" id="btn-continue">CONTINUE</button>
@@ -114,7 +115,7 @@
       <button class="pwa-btn danger" id="btn-delete-save">DELETE SAVE DATA</button>
       <button class="pwa-btn" id="btn-back-menu">BACK TO MENU</button>
     </div>
-    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.6.1</span></div>
+    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.7.0</span></div>
   </div>
 </div>
 <div id="exitScreen" class="pwa-screen hidden">
