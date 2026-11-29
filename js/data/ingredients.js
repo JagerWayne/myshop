@@ -1,4 +1,5 @@
-/* Sweet Tycoon — ingredient catalogue: prices, roles, gram weights, shelf life, colours. */
+/* Sweet Tycoon — ingredient catalogue: prices ($ per kg), roles, gram weights, shelf life, colours.
+ * Roles: base = pantry staple used by formulas, flav = add-in, fill = filling, coat = finish. */
 export const ING = {
   sugar:      { n:'Sugar',          c:2.0, tag:['Sweet'],            base:1, cls:['hard candy','fudge','caramel'] },
   cocoa:      { n:'Cocoa',          c:20.0, tag:['Rich','Bitter'],    base:1, cls:['chocolate'] },
@@ -20,18 +21,66 @@ export const ING = {
   darkglaze:  { n:'Dark Glaze',     c:13.0, tag:['Rich','Bitter'],   coat:1 },
   sprinkles:  { n:'Sprinkles',      c:6.0, tag:['Fun'],             coat:1 },
   powder:     { n:'Powdered Sugar', c:5.0, tag:['Sweet'],           coat:1 },
+  flour:      { n:'Flour',          c:1.6,  tag:[],                  base:1 },
+  riceflour:  { n:'Rice Flour',     c:3.5,  tag:[],                  base:1 },
+  eggs:       { n:'Eggs',           c:4.5,  tag:[],                  base:1 },
+  eggwhite:   { n:'Egg White',      c:6.0,  tag:[],                  base:1 },
+  milk:       { n:'Milk',           c:1.3,  tag:[],                  base:1 },
+  cream:      { n:'Cream',          c:6.5,  tag:['Rich'],            base:1 },
+  glucose:    { n:'Glucose Syrup',  c:3.2,  tag:['Sweet'],           base:1 },
+  bakingpowder:{n:'Baking Powder',  c:7.0,  tag:[],                  base:1 },
+  brownsugar: { n:'Brown Sugar',    c:3.0,  tag:['Sweet'],           base:1 },
+  darkchoc:   { n:'Dark Chocolate', c:15.0, tag:['Rich','Bitter'],   flav:1 },
+  milkchoc:   { n:'Milk Chocolate', c:12.0, tag:['Rich','Sweet'],    flav:1 },
+  whitechoc:  { n:'White Chocolate',c:13.0, tag:['Sweet','Rich'],    flav:1 },
+  vanilla:    { n:'Vanilla',        c:60.0, tag:['Sweet','Rich'],    flav:1 },
+  cinnamon:   { n:'Cinnamon',       c:25.0, tag:['Spicy'],           flav:1 },
+  ginger:     { n:'Ginger',         c:20.0, tag:['Spicy','Exotic'],  flav:1 },
+  coconut:    { n:'Coconut',        c:10.0, tag:['Exotic','Fresh'],  flav:1 },
+  orange:     { n:'Orange Zest',    c:9.0,  tag:['Sour','Fresh'],    flav:1 },
+  lemon:      { n:'Lemon',          c:8.0,  tag:['Sour','Fresh'],    flav:1 },
+  raspberry:  { n:'Raspberry',      c:18.0, tag:['Sour','Sweet'],    flav:1 },
+  blueberry:  { n:'Blueberry',      c:17.0, tag:['Sweet','Fresh'],   flav:1 },
+  cherry:     { n:'Cherry',         c:15.0, tag:['Sweet','Sour'],    flav:1 },
+  pistachio:  { n:'Pistachio',      c:40.0, tag:['Exotic','Rich'],   flav:1 },
+  walnut:     { n:'Walnut',         c:16.0, tag:['Rich','Bitter'],   flav:1 },
+  pecan:      { n:'Pecan',          c:30.0, tag:['Rich','Sweet'],    flav:1 },
+  peanut:     { n:'Peanut',         c:7.0,  tag:['Rich','Salty'],    flav:1 },
+  rosewater:  { n:'Rose Water',     c:30.0, tag:['Exotic'],          flav:1 },
+  jam:        { n:'Fruit Jam',      c:6.0,  tag:['Sweet','Fun'],     fill:1 },
+  pralinepaste:{n:'Praline Paste',  c:24.0, tag:['Rich'],            fill:1 },
+  lemoncurd:  { n:'Lemon Curd',     c:9.0,  tag:['Sour','Sweet'],    fill:1 },
+  peanutbutter:{n:'Peanut Butter',  c:8.0,  tag:['Rich','Salty'],    fill:1 },
+  icing:      { n:'Icing',          c:4.0,  tag:['Sweet','Fun'],     coat:1 },
+  cocoadust:  { n:'Cocoa Dusting',  c:12.0, tag:['Bitter'],          coat:1 },
+  nutcrunch:  { n:'Nut Crunch',     c:16.0, tag:['Rich'],            coat:1 },
 };
 export const ING_IDS = Object.keys(ING);
 export const BASE_IDS = ING_IDS.filter((k) => ING[k].base);
 export const FLAV_IDS = ING_IDS.filter((k) => ING[k].flav);
+export const FILL_IDS = ING_IDS.filter((k) => ING[k].fill);
 export const COAT_IDS = ING_IDS.filter((k) => ING[k].coat);
 export const GRAMS = { sugar:50, cocoa:30, butter:25, gelatin:8, almond:40, honey:30,
   strawberry:18, matcha:14, seasalt:8, hazelnut:15, espresso:12, chili:5,
-  lavender:10, yuzu:14, mint:6, goldleaf:2, sourdust:8, darkglaze:10, sprinkles:6, powder:8 };
+  lavender:10, yuzu:14, mint:6, goldleaf:2, sourdust:8, darkglaze:10, sprinkles:6, powder:8,
+  flour:30, riceflour:24, eggs:15, eggwhite:15, milk:15, cream:15, glucose:10, bakingpowder:1, brownsugar:8,
+  darkchoc:14, milkchoc:14, whitechoc:14, vanilla:2, cinnamon:2, ginger:3, coconut:8, orange:6, lemon:6,
+  raspberry:14, blueberry:14, cherry:14, pistachio:10, walnut:10, pecan:10, peanut:10, rosewater:2,
+  jam:12, pralinepaste:10, lemoncurd:12, peanutbutter:10, icing:8, cocoadust:3, nutcrunch:6 };
 export const SHELF_DAYS = { sugar:40, cocoa:30, butter:24, gelatin:30, almond:26, honey:45,
   strawberry:4, matcha:30, seasalt:60, hazelnut:20, espresso:16, chili:60,
-  lavender:26, yuzu:6, mint:5, goldleaf:120, sourdust:12, darkglaze:20, sprinkles:14, powder:20 };
+  lavender:26, yuzu:6, mint:5, goldleaf:120, sourdust:12, darkglaze:20, sprinkles:14, powder:20,
+  flour:120, riceflour:120, eggs:14, eggwhite:10, milk:7, cream:6, glucose:180, bakingpowder:180, brownsugar:90,
+  darkchoc:90, milkchoc:70, whitechoc:60, vanilla:180, cinnamon:150, ginger:90, coconut:60, orange:8, lemon:10,
+  raspberry:4, blueberry:5, cherry:5, pistachio:60, walnut:50, pecan:50, peanut:60, rosewater:120,
+  jam:60, pralinepaste:40, lemoncurd:14, peanutbutter:60, icing:60, cocoadust:120, nutcrunch:40 };
 export const HUE = { sugar:'#f3ecdd', cocoa:'#5a3620', butter:'#f2d98d', gelatin:'#e6edf2', almond:'#e8d3b0',
   honey:'#e5a12b', strawberry:'#e8425a', matcha:'#7ba05b', seasalt:'#dfe6ea', hazelnut:'#b5793c',
   espresso:'#3b241c', chili:'#d0341c', lavender:'#9b7bd0', yuzu:'#e8c93a', mint:'#7fd6b5',
-  goldleaf:'#e6c15a', sourdust:'#f4f2f6', darkglaze:'#2c1a12', sprinkles:'#f0a0c0', powder:'#f7f7f2' };
+  goldleaf:'#e6c15a', sourdust:'#f4f2f6', darkglaze:'#2c1a12', sprinkles:'#f0a0c0', powder:'#f7f7f2',
+  flour:'#f1e6cf', riceflour:'#f4efe4', eggs:'#f2cf7a', eggwhite:'#f6f1e2', milk:'#f4f6f7', cream:'#f8f1dc', glucose:'#e9dcb5',
+  bakingpowder:'#eceae4', brownsugar:'#a9784a', darkchoc:'#3d2416', milkchoc:'#7a4a2c', whitechoc:'#f3e6c4',
+  vanilla:'#e8d7a0', cinnamon:'#a8582a', ginger:'#d9a95c', coconut:'#f4f1e8', orange:'#f0963a', lemon:'#f2dd4a',
+  raspberry:'#c92a5a', blueberry:'#4a5aa8', cherry:'#a8142e', pistachio:'#a3c46a', walnut:'#a98457', pecan:'#8a5a30',
+  peanut:'#d4a86a', rosewater:'#f2a8c0', jam:'#b8243f', pralinepaste:'#8a5a34', lemoncurd:'#f1d84a', peanutbutter:'#c58a3c',
+  icing:'#fdf7f2', cocoadust:'#4a2c1c', nutcrunch:'#b88a52' };

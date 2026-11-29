@@ -1,11 +1,12 @@
 /* Sweet Tycoon — modals: day summary, recipe creator, technique picker, slot picker. */
 import { PHASE_HOME, SHOP_RENT } from '../config.js';
-import { BASE_IDS, COAT_IDS, FLAV_IDS, ING } from '../data/ingredients.js';
+import { COAT_IDS, FILL_IDS, FLAV_IDS, ING } from '../data/ingredients.js';
+import { FORMULAS, FORMULA_IDS } from '../data/formulas.js';
 import { TECH, TECH_IDS } from '../data/techniques.js';
-import { S } from '../state.js';
+import { CFG, S, ingQty } from '../state.js';
 import { esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
-import { calcRecipe } from '../recipes.js';
+import { MAX_ADDINS, calcRecipe, recipeIngs } from '../recipes.js';
 import { iconURL } from './icons.js';
 
 export function showDaySummary(s, missed) {
@@ -31,32 +32,43 @@ export function showDaySummary(s, missed) {
   );
 }
 
-export const RC = { base: null, flavors: [], coat: null, name: '' };
-export function showRecipeCreator() {
-  RC.base = null; RC.flavors = []; RC.coat = null; RC.name = '';
+export const RC = { id: null, formula: null, flavors: [], filling: null, coat: null, name: '' };
+export function showRecipeCreator(editId) {
+  const r = editId ? S.recipes.find((x) => x.id === editId) : null;
+  if (r) { RC.id = r.id; RC.formula = r.formula; RC.flavors = r.flavors.slice(); RC.filling = r.filling || null; RC.coat = r.coat || null; RC.name = r.name; }
+  else { RC.id = null; RC.formula = null; RC.flavors = []; RC.filling = null; RC.coat = null; RC.name = ''; }
   renderCreator();
 }
+function chips(ids, act, isOn, cls) {
+  return '<div class="slots">' + ids.map((id) => '<button class="chipbtn' + (cls ? ' ' + cls : '') + (isOn(id) ? ' on' : '') + '" data-act="' + act + '" data-v="' + id + '">' + ING[id].n + '</button>').join('') + '</div>';
+}
 export function renderCreator() {
-  const preview = RC.base ? calcRecipe(RC.base, RC.flavors, RC.coat || 'powder', []) : null;
-  let h = '<h2>Recipe Creator Lab</h2>';
-  h += '<label class="lb">1 · Base (required)</label><div class="slots">';
-  for (const id of BASE_IDS) h += '<button class="chipbtn' + (RC.base === id ? ' on' : '') + '" data-act="rc-base" data-v="' + id + '">' + ING[id].n + '</button>';
-  h += '</div>';
-  h += '<label class="lb">2 · Flavour / mix-in (up to 2)</label><div class="slots">';
-  for (const id of FLAV_IDS) h += '<button class="chipbtn' + (RC.flavors.includes(id) ? ' on' : '') + '" data-act="rc-flav" data-v="' + id + '">' + ING[id].n + '</button>';
-  h += '</div>';
-  h += '<label class="lb">3 · Finish / coating (1)</label><div class="slots">';
-  for (const id of COAT_IDS) h += '<button class="chipbtn gold' + (RC.coat === id ? ' on' : '') + '" data-act="rc-coat" data-v="' + id + '">' + ING[id].n + '</button>';
-  h += '</div>';
-  h += '<label class="lb">4 · Name (optional)</label><input type="text" id="rcName" maxlength="26" placeholder="' + (preview ? preview.name : 'auto-generated') + '" value="' + esc(RC.name) + '">';
+  const old = RC.id ? S.recipes.find((x) => x.id === RC.id) : null;
+  const preview = RC.formula ? calcRecipe(RC.formula, RC.flavors, RC.coat, old ? old.techniques : [], undefined, RC.filling) : null;
+  const F = RC.formula ? FORMULAS[RC.formula] : null;
+  let h = '<h2>' + (old ? 'Edit Recipe' : 'Recipe Creator Lab') + '</h2>';
+  h += '<label class="lb">1 · Formula (required)</label><div class="slots">';
+  for (const id of FORMULA_IDS) h += '<button class="chipbtn' + (RC.formula === id ? ' on' : '') + '" data-act="rc-formula" data-v="' + id + '">' + FORMULAS[id].n + '</button>';
+  h += '</div>' + (F ? '<p class="tiny">' + F.d + ' · ' + F.tier + '★ start</p>' : '');
+  h += '<label class="lb">2 · Add-ins (up to ' + MAX_ADDINS + ')</label>' + chips(FLAV_IDS, 'rc-flav', (id) => RC.flavors.includes(id));
+  h += '<label class="lb">3 · Filling (optional)</label>' + chips(FILL_IDS, 'rc-fill', (id) => RC.filling === id);
+  h += '<label class="lb">4 · Finish (optional)</label>' + chips(COAT_IDS, 'rc-coat', (id) => RC.coat === id, 'gold');
+  h += '<label class="lb">5 · Name (optional)</label><input type="text" id="rcName" maxlength="26" placeholder="' + esc(preview ? preview.name : 'auto-generated') + '" value="' + esc(RC.name) + '">';
   if (preview) {
+    const per = recipeIngs(preview);
     h += '<div class="sep"></div><div class="item"><img class="ic" src="' + iconURL(preview, 44) + '" alt="">' +
-      '<div class="bd"><div class="nm">' + esc(RC.name || preview.name) + '</div>' +
+      '<div class="bd"><div class="nm">' + esc(RC.name || preview.name) + ' <span class="pill y">' + preview.tier + '★</span></div>' +
       '<div class="mt">' + preview.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
-      '<div class="mt">cost ' + money(preview.cost) + ' · prep ' + preview.prepTime + 'min · shelf ' + preview.shelfLife + 'd · appeal ' + preview.appeal + '</div>' +
+      '<div class="mt">cost ' + money(preview.cost) + ' each · prep ' + preview.prepTime + 'min · shelf ' + preview.shelfLife + 'd · appeal ' + preview.appeal + '</div>' +
       '<div class="mt">base value ' + money(preview.bv) + '</div></div></div>';
+    h += '<table class="ingtbl"><tr><th>Ingredient</th><th>per unit</th><th>×' + CFG.batch + ' batch</th><th>in stock</th></tr>';
+    for (const id of Object.keys(per).sort((x, y) => per[y] - per[x])) {
+      const need = per[id] * CFG.batch, have = ingQty(id);
+      h += '<tr' + (have < need ? ' class="short"' : '') + '><td>' + ING[id].n + '</td><td>' + Math.round(per[id] * 10) / 10 + ' g</td><td>' + Math.round(need) + ' g</td><td>' + Math.round(have) + ' g</td></tr>';
+    }
+    h += '</table>';
   }
-  h += '<div class="sep"></div><div class="row"><button class="btn wide gold" style="flex:1" data-act="rc-create"' + (RC.base ? '' : ' disabled') + '>Create Sweet</button>' +
+  h += '<div class="sep"></div><div class="row"><button class="btn wide gold" style="flex:1" data-act="rc-create"' + (RC.formula ? '' : ' disabled') + '>' + (old ? 'Save Changes' : 'Create Sweet') + '</button>' +
     '<button class="btn" data-act="close-modal">Cancel</button></div>';
   openModal(h);
 }

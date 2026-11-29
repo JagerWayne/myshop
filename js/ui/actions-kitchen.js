@@ -3,10 +3,14 @@ import { TECH } from '../data/techniques.js';
 import { CFG, S } from '../state.js';
 import { Audio } from '../audio.js';
 import { closeModal, toast } from '../dom.js';
-import { calcRecipe, refreshRecipe } from '../recipes.js';
+import { MAX_ADDINS, autoName, calcRecipe, refreshRecipe } from '../recipes.js';
 import { queueCraft } from '../sim/crafting.js';
-import { refresh } from './panels.js';
+import { refresh, renderPanel } from './panels.js';
+import { updateHUD } from './hud.js';
+import { KF } from './panel-kitchen.js';
 import { RC, renderCreator, showRecipeCreator, showTechniquePicker } from './modals.js';
+
+function keepScroll() { renderPanel(document.getElementById('panel').scrollTop); updateHUD(); }
 
 export const kitchenActions = {
   'craft': (el) => {
@@ -40,27 +44,66 @@ export const kitchenActions = {
     refresh();
   },
   'new-recipe': () => { showRecipeCreator(); },
-  'rc-base': (el) => { RC.base = el.getAttribute('data-v'); renderCreator(); },
+  'edit-recipe': (el) => { showRecipeCreator(el.getAttribute('data-v')); },
+  'dup-recipe': (el) => {
+    const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
+    if (!r) return;
+    const c = calcRecipe(r.formula, r.flavors, r.coat, r.techniques, (r.name + ' 2').slice(0, 26), r.filling);
+    S.recipes.push(c); S.prices[c.id] = S.prices[r.id] || 1;
+    KF.open[c.id] = true;
+    toast('Copied: ' + c.name);
+    keepScroll();
+  },
+  'del-recipe': async (el) => {
+    const rid = el.getAttribute('data-v');
+    const r = S.recipes.find((x) => x.id === rid);
+    if (!r) return;
+    if (S.queue.some((j) => j.rid === rid)) { toast('Wait: it is in the craft queue'); Audio.bad(); return; }
+    if (S.recipes.length <= 1) { toast('Keep at least one recipe'); Audio.bad(); return; }
+    const left = ((S.stock[rid] && S.stock[rid].qty) || 0) + ((S.pantry && S.pantry[rid]) || 0);
+    const ok = await window.nkConfirm('DELETE RECIPE?', r.name + ' is removed for good' + (left ? ' and its ' + left + ' unsold sweets are thrown away.' : '.'), 'DELETE');
+    if (!ok) return;
+    S.recipes = S.recipes.filter((x) => x.id !== rid);
+    delete S.stock[rid]; delete S.prices[rid]; delete KF.open[rid];
+    if (S.pantry) delete S.pantry[rid];
+    S.caseSlots = S.caseSlots.map((x) => (x === rid ? null : x));
+    toast('Deleted ' + r.name);
+    keepScroll();
+  },
+  'kf-open': (el) => { const id = el.getAttribute('data-v'); KF.open[id] = !KF.open[id]; keepScroll(); },
+  'kf-show': (el) => { KF.show = el.getAttribute('data-v'); keepScroll(); },
+  'kf-cat': (el) => { KF.cat = el.getAttribute('data-v'); keepScroll(); },
+  'kf-sort': (el) => { KF.sort = el.getAttribute('data-v'); keepScroll(); },
+  'rc-formula': (el) => { RC.formula = el.getAttribute('data-v'); renderCreator(); },
   'rc-flav': (el) => {
     const v = el.getAttribute('data-v');
     const i = RC.flavors.indexOf(v);
     if (i >= 0) RC.flavors.splice(i, 1);
-    else { if (RC.flavors.length >= 2) { toast('Max 2 flavours'); Audio.bad(); } else RC.flavors.push(v); }
+    else { if (RC.flavors.length >= MAX_ADDINS) { toast('Max ' + MAX_ADDINS + ' add-ins'); Audio.bad(); return; } RC.flavors.push(v); }
     renderCreator();
   },
+  'rc-fill': (el) => { const v = el.getAttribute('data-v'); RC.filling = RC.filling === v ? null : v; renderCreator(); },
   'rc-coat': (el) => {
     const v = el.getAttribute('data-v');
     RC.coat = RC.coat === v ? null : v;
     renderCreator();
   },
   'rc-create': () => {
-    if (!RC.base) return;
+    if (!RC.formula) return;
     const nm = (document.getElementById('rcName').value || '').trim();
-    const r = calcRecipe(RC.base, RC.flavors, RC.coat || 'powder', [], nm || undefined);
-    S.recipes.push(r); S.prices[r.id] = 1;
+    let r = RC.id ? S.recipes.find((x) => x.id === RC.id) : null;
+    if (r) {
+      Object.assign(r, { formula: RC.formula, flavors: RC.flavors.slice(), filling: RC.filling, coat: RC.coat });
+      r.name = nm || autoName(r.formula, r.flavors, r.coat, r.filling);
+      refreshRecipe(r);
+      toast('Saved: ' + r.name);
+    } else {
+      r = calcRecipe(RC.formula, RC.flavors, RC.coat, [], nm || undefined, RC.filling);
+      S.recipes.push(r); S.prices[r.id] = 1;
+      toast('Created: ' + r.name);
+    }
     closeModal();
-    refresh();
-    toast('Created: ' + r.name);
+    keepScroll();
     Audio.good();
   },
 };

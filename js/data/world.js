@@ -27,10 +27,12 @@ export const UPGRADES = {
 
 /* ---------------- MARKET EVENTS ---------------- */
 export const MARKET_EVENTS = [
-  { id: 'cocoa', n: 'Cocoa Shortage',      mult: { cocoa: 1.55, chocolate: 1.2 }, d: 'Cocoa futures spike 55%.' },
+  { id: 'cocoa', n: 'Cocoa Shortage',      mult: { cocoa: 1.55, darkchoc: 1.4, milkchoc: 1.3, whitechoc: 1.2 }, d: 'Cocoa futures spike 55%.' },
   { id: 'berry', n: 'Berry Harvest Surplus', mult: { strawberry: 0.55, yuzu: 0.62 }, d: 'Berries glut the market.' },
   { id: 'sugar', n: 'Sugar Glut',          mult: { sugar: 0.55, powder: 0.6 }, d: 'Sugar floods the warehouses.' },
-  { id: 'dairy', n: 'Dairy Shortage',      mult: { butter: 1.5, honey: 1.25 }, d: 'Butter and honey cost more.' },
+  { id: 'dairy', n: 'Dairy Shortage',      mult: { butter: 1.5, cream: 1.4, milk: 1.3, honey: 1.25 }, d: 'Butter and honey cost more.' },
   { id: 'chili', n: 'Chili Craze',         mult: { chili: 0.55, espresso: 1.2 }, d: 'Chili is cheap and hot.' },
+  { id: 'eggs',  n: 'Egg Shortage',        mult: { eggs: 1.6, eggwhite: 1.5 }, d: 'Eggs and egg whites cost more.' },
+  { id: 'nuts',  n: 'Nut Harvest',         mult: { pistachio: 0.7, walnut: 0.7, pecan: 0.7, peanut: 0.7 }, d: 'Nuts are plentiful and cheap.' },
   { id: 'calm',  n: 'Stable Market',       mult: {}, d: 'Prices are steady today.' },
 ];

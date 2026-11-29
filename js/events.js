@@ -11,6 +11,7 @@ import { refresh } from './ui/panels.js';
 import { showCallsModal } from './ui/panel-counter.js';
 import { homePhoneRect } from './ui/scene.js';
 import { RC } from './ui/modals.js';
+import { KF, recipeListHTML } from './ui/panel-kitchen.js';
 import { updateHUD } from './ui/hud.js';
 import { View } from './view/renderer.js';
 
@@ -41,6 +42,7 @@ export function setupEvents(stageEl) {
       }
     }
     if (el.id === 'rcName' && el.closest('#modalCard')) { RC.name = el.value; }
+    if (el.id === 'kfSearch') { KF.q = el.value; const list = document.getElementById('recipeList'); if (list) list.innerHTML = recipeListHTML(); }
   });
 
   // tap a customer in the shop view to serve them (retail phase only)

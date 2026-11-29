@@ -1,30 +1,28 @@
 /* Sweet Tycoon — crafting: ingredient costs, the queue and the finished batch. */
-import { ING, GRAMS } from '../data/ingredients.js';
+import { ING } from '../data/ingredients.js';
 import { CASE_CAP, PHASE_SHOP } from '../config.js';
 import { S, ingQty } from '../state.js';
 import { clamp, uid } from '../utils.js';
 import { stageH, stageW, toast } from '../dom.js';
 import { Audio } from '../audio.js';
-import { techStat } from '../recipes.js';
+import { recipeIngs, techStat } from '../recipes.js';
 import { addFloat } from './effects.js';
 
 export function craftCost(r, qty) {
   let c = 0;
-  for (const id of [r.base, ...r.flavors, r.coat]) if (ING[id]) c += (GRAMS[id] || 10) * ING[id].c / 1000 * qty;
+  const per = recipeIngs(r);
+  for (const id in per) c += per[id] * ING[id].c / 1000 * qty;
   return Math.round(c * 1000) / 1000;
 }
 export function haveIngredients(r, qty) {
-  for (const id of [r.base, ...r.flavors, r.coat]) {
-    if (!ING[id]) continue;
-    const need = (GRAMS[id] || 10) * qty;
-    if (ingQty(id) < need) return false;
-  }
+  const per = recipeIngs(r);
+  for (const id in per) if (ingQty(id) < per[id] * qty) return false;
   return true;
 }
 export function consumeIngredients(r, qty) {
-  for (const id of [r.base, ...r.flavors, r.coat]) {
-    if (!ING[id]) continue;
-    let need = (GRAMS[id] || 10) * qty;
+  const per = recipeIngs(r);
+  for (const id in per) {
+    let need = per[id] * qty;
     for (const lot of S.ing[id].lots) {
       if (need <= 0) break;
       const take = Math.min(lot.qty, need);

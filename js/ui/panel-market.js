@@ -22,7 +22,7 @@ export function panelMarket() {
     const up = m.delta >= 0;
     h += '<div class="item"><div class="ic" style="display:flex;align-items:center;justify-content:center;font-size:22px">' +
       '<span style="width:22px;height:22px;border-radius:50%;background:' + HUE[id] + ';border:1px solid rgba(0,0,0,.4)"></span></div>' +
-      '<div class="bd"><div class="nm">' + ING[id].n + (ING[id].base ? ' <span class="pill">base</span>' : ING[id].flav ? ' <span class="pill v">flavour</span>' : ' <span class="pill b">coating</span>') + '</div>' +
+      '<div class="bd"><div class="nm">' + ING[id].n + (ING[id].base ? ' <span class="pill">staple</span>' : ING[id].flav ? ' <span class="pill v">add-in</span>' : ING[id].fill ? ' <span class="pill y">filling</span>' : ' <span class="pill b">finish</span>') + '</div>' +
       '<div class="mt">own ' + (qty / 1000).toFixed(2) + ' kg · fresh ' + fresh + '% · shelf ' + SHELF_DAYS[id] + 'd</div>' +
       '<div class="mt" style="color:' + (up ? 'var(--red)' : 'var(--green)') + '">$' + m.price.toFixed(2) + '/kg ' + (up ? '▲' : '▼') + ' ' + Math.abs(m.delta).toFixed(2) + '</div>' +
       '<div class="row" style="margin-top:5px">' +

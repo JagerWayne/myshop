@@ -1,21 +1,30 @@
-/* Sweet Tycoon — recipes: categories, technique maths, naming and the starter set. */
-import { ING, GRAMS, HUE, SHELF_DAYS } from './data/ingredients.js';
+/* Sweet Tycoon — recipes: formulas + add-ins, ingredient maths, naming and the starter set. */
+import { ING, GRAMS, HUE, SHELF_DAYS, FLAV_IDS } from './data/ingredients.js';
+import { FORMULAS, LEGACY_BASE } from './data/formulas.js';
 import { TECH } from './data/techniques.js';
 import { S } from './state.js';
 import { clamp, uid } from './utils.js';
 
-export function categoryOf(base, flavors, coat) {
+export const MAX_ADDINS = 3;
+
+export function categoryOf(formula, coat) {
   if (coat === 'goldleaf') return 'praline';
-  if (base === 'sugar') return flavors.includes('matcha') ? 'hard candy' : 'hard candy';
-  if (base === 'cocoa') return 'chocolate';
-  if (base === 'butter') return 'pastry';
-  if (base === 'gelatin') return 'gummy';
-  if (base === 'almond') return 'macaron';
-  if (base === 'honey') return 'fudge';
-  return 'fudge';
+  const f = FORMULAS[formula];
+  return f ? f.cat : 'fudge';
+}
+/* grams of every ingredient needed for ONE unit: the formula's staples plus add-in, filling and finish */
+export function recipeIngs(r) {
+  const m = {};
+  const add = (id, g) => { if (ING[id]) m[id] = (m[id] || 0) + g; };
+  const f = FORMULAS[r.formula];
+  if (f) for (const id in f.ings) add(id, f.ings[id]);
+  for (const id of (r.flavors || [])) add(id, GRAMS[id] || 10);
+  if (r.filling) add(r.filling, GRAMS[r.filling] || 10);
+  if (r.coat) add(r.coat, GRAMS[r.coat] || 8);
+  return m;
 }
 export function techStat(recipe) {
-  let tier = 1, shelf = 1, time = 1, flavor = 0, appeal = 0, risk = 0;
+  let tier = (FORMULAS[recipe.formula] || { tier: 1 }).tier, shelf = 1, time = 1, flavor = 0, appeal = 0, risk = 0;
   for (const t of recipe.techniques) {
     const T = TECH[t]; if (!T) continue;
     tier += T.tier; shelf *= T.shelf; time *= T.time; flavor += T.flavor;
@@ -23,79 +32,86 @@ export function techStat(recipe) {
   }
   return { tier: clamp(tier, 1, 5), shelf, time, flavor, appeal, risk };
 }
-export function calcRecipe(base, flavors, coat, techniques, name) {
+export function calcRecipe(formula, flavors, coat, techniques, name, filling) {
   const r = {
-    id: uid('r'), base, flavors: flavors.slice(), coat, techniques: (techniques || []).slice(),
-    name: name || autoName(base, flavors, coat), created: S.day,
+    id: uid('r'), formula, flavors: flavors.slice(), filling: filling || null, coat: coat || null,
+    techniques: (techniques || []).slice(), created: S.day,
   };
+  r.name = name || autoName(formula, r.flavors, r.coat, r.filling);
   refreshRecipe(r);
   return r;
 }
+/* old saves: one base ingredient -> the matching formula (name, add-ins and finish are kept) */
+function upgradeLegacy(r) {
+  if (r.formula && FORMULAS[r.formula]) return;
+  r.formula = LEGACY_BASE[r.base] || 'shortbread';
+  r.flavors = (r.flavors || []).filter((id) => ING[id]);
+  r.filling = r.filling || null;
+  r.coat = ING[r.coat] ? r.coat : null;
+}
 export function refreshRecipe(r) {
-  const ids = [r.base, ...r.flavors, r.coat].filter(Boolean);
-  let cost = 0, tags = new Set(), grams = 0;
-  for (const id of ids) {
-    if (!ING[id]) continue;
-    cost += (GRAMS[id] || 10) * ING[id].c / 1000;
-    grams += GRAMS[id] || 10;
+  upgradeLegacy(r);
+  const f = FORMULAS[r.formula];
+  const per = recipeIngs(r);
+  let cost = 0, grams = 0, perishable = 0;
+  const tags = new Set();
+  for (const id in per) {
+    cost += per[id] * ING[id].c / 1000;
+    grams += per[id];
     (ING[id].tag || []).forEach((t) => tags.add(t));
+    if (!(f.ings[id]) && (SHELF_DAYS[id] || 99) < 10) perishable++;
   }
   const ts = techStat(r);
   if (r.techniques.length >= 2) tags.add('Artisan');
-  if (r.techniques.length >= 3) tags.add('Artisan');
+  r.base = r.formula;                                          // icon cache key
+  r.noun = f.noun;
   r.tags = [...tags];
   r.cost = Math.round(cost * 1000) / 1000;
   r.grams = grams;
-  r.category = categoryOf(r.base, r.flavors, r.coat);
+  r.category = categoryOf(r.formula, r.coat);
   r.tier = ts.tier;
-  r.prepTime = Math.round((8 + grams * 0.28) * ts.time);          // game minutes
-  r.shelfLife = Math.round((1 + (SHELF_DAYS[r.base] || 10) * 0.06) * ts.shelf * 10) / 10; // days
+  r.prepTime = Math.round((8 + grams * 0.28) * f.time * ts.time);          // game minutes
+  r.shelfLife = Math.round((1 + f.shelf * 0.06 * Math.pow(0.85, perishable)) * ts.shelf * 10) / 10; // days
   r.flavorPower = 3 + ts.flavor;
   r.appeal = Math.round((0.5 + ts.appeal + (r.techniques.length * 0.15) + (r.tier - 1) * 0.2) * 100) / 100;
   r.bv = Math.round((r.cost * 2.8 + 0.55 + r.tier * 0.18 + r.appeal * 2.4) * 100) / 100; // base value
-  r.colors = { a: r.flavors.length ? HUE[r.flavors[0]] : HUE[r.base], b: HUE[r.base], c: HUE[r.coat] };
+  r.colors = { a: r.flavors.length ? HUE[r.flavors[0]] : f.hue, b: f.hue, c: HUE[r.coat] || '#f7f7f2' };
   return r;
 }
-export const NAME_A = { sugar:'Sugar', cocoa:'Cocoa', butter:'Butter', gelatin:'Gelly', almond:'Almond', honey:'Honey' };
-export const NAME_B = { strawberry:'Strawberry', matcha:'Matcha', seasalt:'Sea Salt', hazelnut:'Hazelnut', espresso:'Espresso', chili:'Chili', lavender:'Lavender', yuzu:'Yuzu', mint:'Mint' };
-export const NAME_C = { goldleaf:'Gilded', sourdust:'Sour', darkglaze:'Glazed', sprinkles:'Sprinkle', powder:'Powdered' };
-export const CAT_NOUN = { 'hard candy':'Drops', chocolate:'Truffle', pastry:'Horn', gummy:'Bear', macaron:'Macaron', fudge:'Fudge', caramel:'Caramel', praline:'Praline' };
-export function autoName(base, flavors, coat) {
-  const b = NAME_A[base] || 'Sugar';
-  const f = flavors.length ? ' ' + NAME_B[flavors[0]] : '';
-  const f2 = flavors.length > 1 ? '-' + NAME_B[flavors[1]] : '';
-  const c = coat && NAME_C[coat] ? ' ' + NAME_C[coat] : '';
-  const noun = CAT_NOUN[categoryOf(base, flavors, coat)] || 'Sweet';
-  return b + f + f2 + c + ' ' + noun;
+/* bring every recipe of a loaded save up to the current formulas */
+export function normalizeRecipes() { for (const r of S.recipes) refreshRecipe(r); }
+
+export const NAME_B = Object.fromEntries(FLAV_IDS.map((id) => [id, ING[id].n]));
+export const NAME_C = { goldleaf:'Gilded', sourdust:'Sour', darkglaze:'Glazed', sprinkles:'Sprinkle', powder:'Powdered', icing:'Iced', cocoadust:'Dusted', nutcrunch:'Crunchy' };
+export const CAT_NOUN = { 'hard candy':'Drops', chocolate:'Truffle', pastry:'Pastry', gummy:'Gummies', macaron:'Macaron', fudge:'Fudge', caramel:'Caramel', praline:'Praline' };
+export function autoName(formula, flavors, coat, filling) {
+  const f = FORMULAS[formula] || FORMULAS.shortbread;
+  const fl = flavors.slice(0, 2).map((id) => ING[id].n);
+  if (!fl.length && filling && ING[filling]) fl.push(ING[filling].n);
+  const core = (fl.length ? fl.join('-') + ' ' : '') + (f.pre ? f.pre + ' ' : '') + f.noun;
+  const c = coat && NAME_C[coat] ? NAME_C[coat] + ' ' : '';
+  return (c + core).length <= 26 ? c + core : core;
 }
 
+/* the ten starter recipes: all real, classic sweets */
 export const STARTERS = [
-  ['Classic Gummy Bears', 'gelatin', ['strawberry'], 'sprinkles', []],
-  ['Sour Yuzu Drops', 'gelatin', ['yuzu'], 'sourdust', []],
-  ['Matcha Leaf Macaron', 'almond', ['matcha'], 'powder', []],
-  ['Double Choc Truffle', 'cocoa', ['espresso'], 'darkglaze', ['tempering']],
-  ['Sea Salt Caramel', 'sugar', ['seasalt'], 'powder', ['caramel']],
-  ['Honeycomb Fudge', 'butter', ['honey'], 'powder', []],
-  ['Chili Espresso Bark', 'cocoa', ['chili', 'espresso'], 'darkglaze', ['tempering']],
-  ['Lavender Honey Nougat', 'sugar', ['lavender', 'honey'], 'powder', ['aeration']],
-  ['Hazelnut Praline', 'cocoa', ['hazelnut'], 'goldleaf', ['tempering']],
-  ['Strawberry Bonbon', 'cocoa', ['strawberry'], 'darkglaze', ['tempering']],
-  ['Yuzu Meringue Macaron', 'almond', ['yuzu'], 'sourdust', []],
-  ['Mint Condition Mints', 'sugar', ['mint'], 'powder', ['sugarpull']],
-  ['Espresso Divinity', 'sugar', ['espresso'], 'powder', ['caramel']],
-  ['Matcha Mochi', 'gelatin', ['matcha'], 'powder', ['aeration']],
-  ['Cocoa Nut Cluster', 'cocoa', ['hazelnut'], 'darkglaze', ['tempering']],
-  ['Gold Honey Praline', 'cocoa', ['honey'], 'goldleaf', ['tempering']],
-  ['Fruit Punch Rock', 'sugar', ['strawberry', 'yuzu'], 'sourdust', ['sugarpull']],
-  ['Almond Rose Cookie', 'almond', ['lavender'], 'powder', ['infusion']],
-  ['Chili Honey Fudge', 'butter', ['chili', 'honey'], 'powder', []],
-  ['Espresso Caramel Cube', 'sugar', ['espresso', 'seasalt'], 'darkglaze', ['tempering']],
+  // name, formula, add-ins, finish, techniques, filling
+  ['Classic Shortbread',     'shortbread',  ['vanilla'],        'powder',    [],            null],
+  ['Choc Chip Cookie',       'cookie',      ['darkchoc'],       null,        [],            null],
+  ['Walnut Brownie',         'brownie',     ['walnut'],         'cocoadust', [],            null],
+  ['Lemon Drizzle Cupcake',  'cupcake',     ['lemon'],          'icing',     [],            null],
+  ['Chocolate Eclair',       'eclair',      ['vanilla'],        'darkglaze', [],            null],
+  ['Raspberry Macaron',      'macaron',     ['raspberry'],      null,        [],            'jam'],
+  ['Espresso Truffle',       'darktruffle', ['espresso'],       'cocoadust', ['tempering'], null],
+  ['Salted Caramel',         'caramel',     ['seasalt'],        null,        ['caramel'],   null],
+  ['Pistachio Nougat',       'nougat',      ['pistachio'],      null,        [],            null],
+  ['Sour Strawberry Gummies','gummy',       ['strawberry'],     'sourdust',  [],            null],
 ];
 
 export function seedRecipes() {
   S.recipes = [];
-  for (const [nm, b, f, c, t] of STARTERS) {
-    const r = calcRecipe(b, f, c, t, nm);
+  for (const [nm, f, fl, c, t, fill] of STARTERS) {
+    const r = calcRecipe(f, fl, c, t, nm, fill);
     S.prices[r.id] = 1.0;
     S.recipes.push(r);
   }

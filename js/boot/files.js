@@ -26,6 +26,7 @@ self.APP_FILES = [
   'js/boot/sizes.js',
   'js/boot/version.js',
   'js/data/customers.js',
+  'js/data/formulas.js',
   'js/data/ingredients.js',
   'js/data/techniques.js',
   'js/data/world.js',

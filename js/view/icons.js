@@ -6,7 +6,7 @@ const iconCache = new Map();
 
 export function sweetIcon(recipe, size) {
   size = size || 72;
-  const key = recipe.id + ':' + size + ':' + recipe.coat + ':' + recipe.base + ':' + recipe.tier;
+  const key = recipe.id + ':' + size + ':' + recipe.coat + ':' + recipe.base + ':' + (recipe.colors ? recipe.colors.a : '') + ':' + recipe.tier;
   if (iconCache.has(key)) return iconCache.get(key);
   const c = cv(size, size), x = c.getContext('2d'), S1 = size;
   const col = recipe.colors;

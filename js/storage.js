@@ -2,7 +2,7 @@
 import { PHASE_HOME, PHASE_SHOP, SAVE_KEY, SHOP_RENT } from './config.js';
 import { ING, ING_IDS } from './data/ingredients.js';
 import { S, newState, setState } from './state.js';
-import { seedRecipes } from './recipes.js';
+import { normalizeRecipes, seedRecipes } from './recipes.js';
 import { refreshMarket } from './sim/market.js';
 import { ensureFirstCall } from './sim/phone.js';
 
@@ -50,6 +50,7 @@ export function loadGame() {
       if (!S.market[id]) S.market[id] = { price: ING[id].c, prev: ING[id].c, delta: 0 };
     }
     S.customers = [];
+    normalizeRecipes();
     S.queue = S.queue || [];
     ensureFirstCall();          // the phone board always starts with one friendly call
     return true;
@@ -71,6 +72,7 @@ export function importSave(text) {
     if (!S.market[id]) S.market[id] = { price: ING[id].c, prev: ING[id].c, delta: 0 };
   }
   S.customers = [];
+  normalizeRecipes();
   ensureFirstCall();
   saveGame();
 }

@@ -36,3 +36,9 @@ label.lb{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var
 .queue-item .av img{width:100%;height:100%;border-radius:9px;display:block}
 .qbar{height:6px;border-radius:4px;background:#3a2650;overflow:hidden;margin-top:4px}
 .qbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold))}
+.kfbar input{width:100%;margin-bottom:6px}
+.kfbar .slots{margin-bottom:6px}
+.ingtbl{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+.ingtbl th{text-align:left;color:var(--dim);font-weight:700;padding:3px 4px;border-bottom:1px solid var(--line)}
+.ingtbl td{padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.05)}
+.ingtbl tr.short td,.ingline .short{color:var(--red)}

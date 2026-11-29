@@ -14,7 +14,7 @@ export function ensureFirstCall() {
 }
 export function phoneTitle(r, qty) {
   const flav = r.flavors.length ? (NAME_B[r.flavors[0]] || '') : '';
-  const noun = CAT_NOUN[r.category] || 'Sweets';
+  const noun = r.noun || CAT_NOUN[r.category] || 'Sweets';
   return qty + ' ' + (flav ? flav + ' ' : '') + noun;
 }
 /* gentle call generator: max 3 live calls, no rush, generous deadline */
@@ -36,7 +36,7 @@ export function generatePhoneOrder() {
   S.stats.callsMade++;
   S.lastCallAt = S.clock;
   Audio.chime();
-  notify('📞 New order: ' + qty + ' ' + (r.flavors.length ? (NAME_B[r.flavors[0]] || '') + ' ' : '') + (CAT_NOUN[r.category] || 'sweets'));
+  notify('📞 New order: ' + qty + ' ' + (r.flavors.length ? (NAME_B[r.flavors[0]] || '') + ' ' : '') + (r.noun || CAT_NOUN[r.category] || 'sweets'));
   return true;
 }
 export function callMatch(o) {
