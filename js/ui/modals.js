@@ -4,10 +4,11 @@ import { COAT_IDS, FILL_IDS, FLAV_IDS, GROUPS, ING, fmtAmt } from '../data/ingre
 import { FORMULAS, FORMULA_GROUPS, FORMULA_IDS } from '../data/formulas.js';
 import { TECH, TECH_IDS } from '../data/techniques.js';
 import { CFG, S, ingQty } from '../state.js';
-import { bakeTotal, finishAt, jobSlots, tooLate } from '../sim/crafting.js';
+import { bakeTotal, finishOf, jobSlots, tooLate } from '../sim/crafting.js';
+import { activeCalls } from '../sim/phone.js';
 import { clockStr, esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
-import { MAX_ADDINS, calcRecipe, recipeIngs } from '../recipes.js';
+import { MAX_ADDINS, calcRecipe, maxCraft, planTrays, recipeIngs, trayCap } from '../recipes.js';
 import { iconURL } from './icons.js';
 
 export function showDaySummary(s, missed) {
@@ -75,7 +76,7 @@ export function renderCreator() {
     side += '<div class="item"><img class="ic" src="' + iconURL(preview, 44) + '" alt="">' +
       '<div class="bd"><div class="nm">' + esc(RC.name || preview.name) + ' <span class="pill y">' + preview.tier + '★</span></div>' +
       '<div class="mt">' + preview.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
-      '<div class="mt">cost ' + money(preview.cost) + ' each · prep ' + preview.prepTime + 'min · shelf ' + preview.shelfLife + 'd · appeal ' + preview.appeal + '</div>' +
+      '<div class="mt">cost ' + money(preview.cost) + ' each · bakes ' + preview.prepTime + ' min/tray (' + (preview.stove ? 'stove' : trayCap(preview) + ' per tray') + ') · shelf ' + preview.shelfLife + 'd · appeal ' + preview.appeal + '</div>' +
       '<div class="mt">base value ' + money(preview.bv) + ' · profit ' + money(preview.bv - preview.cost) + ' each</div></div></div>';
     side += '<table class="ingtbl"><tr><th>Ingredient</th><th>per unit</th><th>×' + CFG.batch + ' batch</th><th>in stock</th></tr>';
     for (const id of Object.keys(per).sort((x, y) => per[y] - per[x])) {
@@ -92,27 +93,37 @@ export function renderCreator() {
     '<button class="btn" data-act="close-modal">Cancel</button></div>', true);
 }
 
-/* the Craft pop-up: batch size, cost, what is missing, then Craft / Rush */
-export const BATCHES = [1, 3, 5, 10, 12];
+/* the Craft pop-up: how many, how that splits into oven trays, cost, what is missing, then Craft / Rush */
 export function showCraftModal(rid) {
   const r = S.recipes.find((x) => x.id === rid);
   if (!r) return;
-  const qty = CFG.batch, per = recipeIngs(r);
-  const total = r.cost * qty;
+  const cap = trayCap(r), max = maxCraft(r);
+  const qty = Math.max(1, Math.min(max, CFG.batch));
+  CFG.batch = qty;
+  const per = recipeIngs(r), trays = planTrays(r, qty), total = r.cost * qty;
   const lack = Object.keys(per).filter((id) => ingQty(id) < per[id] * qty);
-  const mins = Math.max(1, Math.round(bakeTotal(r, qty, false)));
-  const ahead = jobSlots() === 1 ? S.queue.reduce((a, j) => a + Math.max(0, j.total - j.prog), 0) : 0;
+  const tray = Math.round(bakeTotal(r, false)), trayRush = Math.round(bakeTotal(r, true));
   const lateN = tooLate(r, qty, false), lateR = tooLate(r, qty, true);
-  const doneN = clockStr(finishAt(bakeTotal(r, qty, false))), doneR = clockStr(finishAt(bakeTotal(r, qty, true)));
+  const doneN = clockStr(finishOf(r, qty, false)), doneR = clockStr(finishOf(r, qty, true));
+  const chips = new Map([[1, '1']]);
+  chips.set(cap, cap + (r.stove ? '' : ' · 1 tray'));
+  for (let k = 2; k <= 3; k++) if (cap * k <= max) chips.set(cap * k, cap * k + ' · ' + k + ' trays');
+  for (const o of activeCalls()) if (o.rid === r.id && o.qty <= max) chips.set(o.qty, o.qty + ' · order');
+  const ahead = jobSlots() === 1 ? S.queue.reduce((a, j) => a + Math.max(0, j.total - j.prog), 0) : 0;
   let h = '<div class="craftbox"><div class="item" style="margin-bottom:8px"><img class="ic" src="' + iconURL(r, 44) + '" alt="">' +
     '<div class="bd"><div class="nm">' + esc(r.name) + ' <span class="pill y">' + r.tier + '★</span></div>' +
     '<div class="mt">' + esc(FORMULAS[r.formula].n) + ' · ' + money(r.cost) + ' each · sells about ' + money(r.bv) + '</div></div></div>';
-  h += '<label class="lb">Batch size</label><div class="batchrow">' +
-    BATCHES.map((n) => '<button class="chipbtn' + (qty === n ? ' on' : '') + '" data-act="craft-batch" data-v="' + n + '" data-r="' + rid + '">' + n + '</button>').join('') + '</div>';
+  h += '<label class="lb">How many</label><div class="qtyrow"><button class="btn" data-act="craft-qty" data-d="-1" data-r="' + rid + '" aria-label="One less">−</button>' +
+    '<div class="qtyval">' + qty + '</div><button class="btn" data-act="craft-qty" data-d="1" data-r="' + rid + '" aria-label="One more">+</button></div>';
+  h += '<div class="batchrow">' + [...chips.entries()].filter(([n]) => n <= max).sort((x, y) => x[0] - y[0]).map(([n, label]) =>
+    '<button class="chipbtn' + (qty === n ? ' on' : '') + '" data-act="craft-batch" data-v="' + n + '" data-r="' + rid + '">' + label + '</button>').join('') + '</div>';
+  h += '<p class="tiny" style="margin-top:6px">' + (r.stove
+    ? '🍬 Made on the stove: one batch, up to ' + cap + ' at a time.'
+    : '🔥 Your oven holds <b>' + cap + '</b> ' + (r.size > 1 ? (r.size >= 4 ? 'of these (a whole cake takes a full tray)' : 'of these (' + r.size + ' slots each)') : 'of these') + ' per tray → <b>' + trays.length + '</b> tray' + (trays.length === 1 ? '' : 's') + (trays.length > 1 ? ' (' + trays.join(' + ') + ')' : '') + '.') + '</p>';
   h += '<div class="statgrid" style="margin-top:8px"><div class="stat"><div class="k">Materials</div><div class="v">' + money(total) + '</div></div>' +
-    '<div class="stat"><div class="k">Bake time</div><div class="v">' + mins + ' min</div></div></div>';
-  h += '<p class="tiny" style="margin-top:6px;' + (lateN ? 'color:var(--red);font-weight:800' : '') + '">⏰ ' + (lateN ? 'Too late today: it would be done at ' + doneN + (lateR ? '' : ' (rush: ' + doneR + ')') : 'Done at about ' + doneN) + ' · the kitchen closes at ' + clockStr(CLOSE_MIN) + '</p>';
-  if (ahead > 0.5) h += '<p class="tiny" style="margin-top:6px">⌛ ' + S.queue.length + ' batch' + (S.queue.length === 1 ? '' : 'es') + ' ahead: this one starts in about ' + Math.ceil(ahead) + ' min.</p>';
+    '<div class="stat"><div class="k">Bake time</div><div class="v">' + tray + ' min' + (trays.length > 1 ? ' / tray' : '') + '</div></div></div>';
+  h += '<p class="tiny" style="margin-top:6px;' + (lateN ? 'color:var(--red);font-weight:800' : '') + '">⏰ ' + (lateN ? 'Too late today: ' + (trays.length > 1 ? 'the last tray' : 'it') + ' would be done at ' + doneN + (lateR ? '' : ' (rush: ' + doneR + ')') : 'Done at about ' + doneN) + ' · the kitchen closes at ' + clockStr(CLOSE_MIN) + '</p>';
+  if (ahead > 0.5) h += '<p class="tiny">⌛ ' + S.queue.length + ' tray' + (S.queue.length === 1 ? '' : 's') + ' ahead: this starts in about ' + Math.ceil(ahead) + ' min. You can reorder the queue afterwards.</p>';
   h += '<table class="ingtbl"><tr><th>Ingredient</th><th>needs</th><th>have</th></tr>' +
     Object.keys(per).sort((a, b) => per[b] - per[a]).map((id) => {
       const need = per[id] * qty, have = ingQty(id);
@@ -120,7 +131,7 @@ export function showCraftModal(rid) {
     }).join('') + '</table>';
   const ok = !lack.length && !lateN, okRush = !lack.length && !lateR;
   h += '<div class="craftbtns">' +
-    '<button class="btn gold" data-act="craft" data-v="' + rid + '"' + (ok ? '' : ' disabled') + '>🍳 Craft ×' + qty + ' · ' + money(total) + '</button>' +
+    '<button class="btn gold" data-act="craft" data-v="' + rid + '"' + (ok ? '' : ' disabled') + '>🍳 Bake ×' + qty + ' · ' + money(total) + '</button>' +
     '<button class="btn red" data-act="craft-rush" data-v="' + rid + '"' + (okRush ? '' : ' disabled') + '>⚡ Rush</button>' +
     (lack.length ? '<button class="btn blue" data-act="craft-list" data-v="' + rid + '">🛒 Add ' + lack.length + ' missing to list</button>' : '') +
     '<button class="btn" data-act="close-modal">Close</button></div></div>';

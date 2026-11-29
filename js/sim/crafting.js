@@ -5,7 +5,7 @@ import { S, ingQty } from '../state.js';
 import { clamp, clockStr, uid } from '../utils.js';
 import { stageH, stageW, toast } from '../dom.js';
 import { Audio } from '../audio.js';
-import { recipeIngs, techStat } from '../recipes.js';
+import { planTrays, recipeIngs, techStat } from '../recipes.js';
 import { OVEN, addFloat, ringWave, sparkBurst } from './effects.js';
 
 export function craftCost(r, qty) {
@@ -41,32 +41,50 @@ export function consumeIngredients(r, qty) {
     S.ing[id].lots = S.ing[id].lots.filter((l) => l.qty > 0);
   }
 }
-/* game minutes a batch takes (stand mixer included); rush halves it */
-export function bakeTotal(r, qty, rush) {
-  return Math.max(1, r.prepTime * qty * (rush ? 0.5 : 1) / (1 + S.upgrades.mixer * 0.25));
+/* game minutes ONE TRAY takes (the same for 1 item or a full tray): stand mixer -25% per level, assistant baker -10% per level; rush halves it */
+export function bakeTotal(r, rush) {
+  return Math.max(1, r.prepTime * (rush ? 0.5 : 1) / (1 + S.upgrades.mixer * 0.25) / (1 + S.staff.baker * 0.1));
 }
-/* clock minute at which a new batch of `total` minutes would finish, behind everything already in the queue */
-export function finishAt(total) {
+/* clock minute at which the LAST of `trays` new trays would finish, behind everything already queued */
+export function finishAt(total, trays) {
   const free = new Array(jobSlots()).fill(0);
   for (const j of S.queue) {
     const i = free.indexOf(Math.min(...free));
     free[i] += j.state === 'running' ? Math.max(0, j.total - j.prog) : j.total;
   }
-  return S.clock + Math.min(...free) + total;
+  let end = 0;
+  for (let t = 0; t < (trays || 1); t++) {
+    const i = free.indexOf(Math.min(...free));
+    free[i] += total; end = Math.max(end, free[i]);
+  }
+  return S.clock + end;
 }
-const LATEST = CLOSE_MIN - 0.5;                    // half a minute of margin so a batch never ends exactly at closing
-export function tooLate(r, qty, rush) { return finishAt(bakeTotal(r, qty, rush)) > LATEST; }
+const LATEST = CLOSE_MIN - 0.5;                    // half a minute of margin so a tray never ends exactly at closing
+export function finishOf(r, qty, rush) { return finishAt(bakeTotal(r, rush), planTrays(r, qty).length); }
+export function tooLate(r, qty, rush) { return finishOf(r, qty, rush) > LATEST; }
+/* bake qty units: one job per tray (5 on a 4-tray oven = a tray of 4, then a tray of 1) */
 export function queueCraft(r, qty, rush) {
   if (!haveIngredients(r, qty)) { toast('Missing ingredients'); Audio.bad(); return false; }
-  const fin = finishAt(bakeTotal(r, qty, rush));
-  if (fin > LATEST) { toast('Too late: it would finish at ' + clockStr(fin) + ' (kitchen closes ' + clockStr(CLOSE_MIN) + ')'); Audio.bad(); return false; }
+  const fin = finishOf(r, qty, rush);
+  if (fin > LATEST) { toast('Too late: the last tray would finish at ' + clockStr(fin) + ' (kitchen closes ' + clockStr(CLOSE_MIN) + ')'); Audio.bad(); return false; }
   const cost = craftCost(r, qty);
   if (S.cash < cost) { toast('Not enough cash for materials'); Audio.bad(); return false; }
   S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
   consumeIngredients(r, qty);
-  const total = bakeTotal(r, qty, rush);
-  S.queue.push({ id: uid('j'), rid: r.id, qty, rush: !!rush, prog: 0, total, state: 'queued' });
+  const trays = planTrays(r, qty), total = bakeTotal(r, rush);
+  trays.forEach((n, i) => S.queue.push({ id: uid('j'), rid: r.id, qty: n, rush: !!rush, prog: 0, total, state: 'queued', tn: i + 1, tt: trays.length }));
   Audio.pour(); Audio.door();
+  return true;
+}
+/* change the priority of a waiting tray: 'up', 'down' or 'top' (do next). A tray already in the oven cannot move. */
+export function moveJob(id, dir) {
+  const q = S.queue, i = q.findIndex((j) => j.id === id);
+  if (i < 0 || q[i].state !== 'queued') return false;
+  const waiting = q.map((j, k) => (j.state === 'queued' ? k : -1)).filter((k) => k >= 0), pos = waiting.indexOf(i);
+  if (dir === 'top') { if (pos === 0) return false; const [job] = q.splice(i, 1); q.splice(waiting[0], 0, job); return true; }
+  const t = dir === 'up' ? waiting[pos - 1] : waiting[pos + 1];
+  if (t === undefined) return false;
+  [q[i], q[t]] = [q[t], q[i]];
   return true;
 }
 export function finishJob(job) {
@@ -103,4 +121,4 @@ export function finishJob(job) {
   try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
   addFloat('+' + job.qty + ' ' + r.name, '#6ee7a0', stageW() * 0.5, stageH() * 0.45, 220, 30);
 }
-export function jobSlots() { return S.phase === PHASE_HOME ? 1 : 2 + S.staff.baker; }   // one home oven: batches bake one after the other
+export function jobSlots() { return S.phase === PHASE_HOME ? 1 : 1 + (S.upgrades.ovens || 0); }   // ovens: one at home, up to four in the shop

@@ -24,7 +24,8 @@ export function phoneBoard() {
       '<div class="mt">' + o.tag + ' · <span class="pill g">No Rush</span> · by Day ' + o.due + '</div>' +
       '<div class="mt" style="color:var(--gold-ink)">Pays ' + money(o.pay) + '</div>' +
       (ready ? '' : '<div class="mt" style="color:var(--violet-ink)">' + (o.rid ? (rec ? 'Bake ' + o.qty + '× ' + esc(rec.name) : 'That recipe was deleted — it cannot be filled') : 'Bake ' + o.qty + '× a ' + o.tier + '★+ ' + o.tag + ' sweet') + '</div>') + '</div>' +
-      '<button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver-phone" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver Order</button></div>';
+      '<div class="orderbtns"><button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver-phone" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver Order</button>' +
+      (!ready && rec ? '<button class="btn sm gold" data-act="craft-open" data-v="' + rec.id + '" data-q="' + o.qty + '">🍳 Bake it</button>' : '') + '</div></div>';
   }
   h += '</div>';
   return h;

@@ -1,6 +1,7 @@
 /* Sweet Tycoon — the live game state: factory, exported binding and ingredient helpers. */
 import { ING, ING_IDS } from './data/ingredients.js';
 import { OPEN_MIN, PHASE_HOME, SHOP_RENT } from './config.js';
+import { OVEN_CAPS } from './data/world.js';
 
 export function newState() {
   const s = {
@@ -27,7 +28,7 @@ export function newState() {
     queue: [],            // craft jobs
     adverts: [],          // { type, daysLeft, tag }
     staff: { cashier: 0, baker: 0, cleaner: 0 },
-    upgrades: { case: 0, mixer: 0, freezer: 0, decor: 0, pos: 0 },
+    upgrades: { case: 0, mixer: 0, freezer: 0, decor: 0, pos: 0, ovensize: 0, ovens: 0 },
     weather: 'cloud', trend: '',
     event: null,          // today's micro-event
     hygienePenalty: 0,
@@ -52,7 +53,7 @@ export function newState() {
 
 /* the single source of truth for the running game */
 export let S = newState();
-export let CFG = { batch: 3 };
+export let CFG = { batch: 4 };   // units the Craft pop-up will bake
 export function setState(next) { S = next; }
 
 /* ---------------- helpers ---------------- */
@@ -67,3 +68,6 @@ export function ingFresh(id) {
   return 100;
 }
 export function ingLotsFresh() { return ING_IDS.every((id) => ingFresh(id) > 0 || ingQty(id) === 0); }
+
+/* units of a standard item (size 1) that one oven tray holds */
+export function ovenCapacity() { return OVEN_CAPS[Math.min(OVEN_CAPS.length - 1, (S.upgrades && S.upgrades.ovensize) || 0)]; }

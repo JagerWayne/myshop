@@ -3,8 +3,9 @@ import { TECH } from '../data/techniques.js';
 import { CFG, S } from '../state.js';
 import { Audio } from '../audio.js';
 import { closeModal, toast } from '../dom.js';
-import { MAX_ADDINS, autoName, calcRecipe, refreshRecipe } from '../recipes.js';
-import { missingIngredients, queueCraft } from '../sim/crafting.js';
+import { MAX_ADDINS, autoName, calcRecipe, maxCraft, refreshRecipe, trayCap } from '../recipes.js';
+import { missingIngredients, moveJob, queueCraft } from '../sim/crafting.js';
+import { updateQueueLive } from './queue.js';
 import { listAdd } from '../sim/market.js';
 import { panelEl, refresh, renderPanel } from './panels.js';
 import { updateHUD } from './hud.js';
@@ -14,13 +15,28 @@ import { RC, renderCreator, showCraftModal, showRecipeCreator, showTechniquePick
 function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
 
 export const kitchenActions = {
-  'craft-open': (el) => { showCraftModal(el.getAttribute('data-v')); },
+  'craft-open': (el) => {
+    const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
+    if (!r) return;
+    const want = +el.getAttribute('data-q');              // an order's quantity, when opened from an order card
+    CFG.batch = want > 0 ? Math.min(want, maxCraft(r)) : trayCap(r);   // default: one full tray
+    showCraftModal(r.id);
+  },
+  'craft-qty': (el) => {
+    const r = S.recipes.find((x) => x.id === el.getAttribute('data-r'));
+    if (!r) return;
+    CFG.batch = Math.max(1, Math.min(maxCraft(r), CFG.batch + +el.getAttribute('data-d')));
+    const box = document.getElementById('modalCard'), top = box.scrollTop;
+    showCraftModal(r.id); box.scrollTop = top;
+  },
+  'q-top': (el) => { moveJob(el.getAttribute('data-v'), 'top'); updateQueueLive(); },
+  'q-up': (el) => { moveJob(el.getAttribute('data-v'), 'up'); updateQueueLive(); },
+  'q-down': (el) => { moveJob(el.getAttribute('data-v'), 'down'); updateQueueLive(); },
   'craft-batch': (el) => {
     CFG.batch = +el.getAttribute('data-v');
     const box = document.getElementById('modalCard'), top = box.scrollTop;
     showCraftModal(el.getAttribute('data-r'));
     box.scrollTop = top;
-    keepScroll();                                        // the recipe cards behind show the new batch cost
   },
   'craft-list': (el) => {
     const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));

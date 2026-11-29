@@ -1,7 +1,8 @@
 /* Sweet Tycoon — shop actions: lease, phone deliveries, buying, adverts, staff, upgrades. */
 import { FLAV_IDS } from '../data/ingredients.js';
 import { ADVERTS } from '../data/customers.js';
-import { UPGRADES } from '../data/world.js';
+import { PHASE_HOME } from '../config.js';
+import { UPGRADES, upgradeCost } from '../data/world.js';
 import { PHASE_SHOP, SHOP_RENT } from '../config.js';
 import { S } from '../state.js';
 import { Audio } from '../audio.js';
@@ -113,7 +114,8 @@ export const shopActions = {
     const U = UPGRADES[v];
     const lvl = S.upgrades[v] || 0;
     if (lvl >= U.max) { toast('Max level'); Audio.bad(); return; }
-    const cost = U.base + U.step * lvl;
+    if (U.homeMax !== undefined && S.phase === PHASE_HOME && lvl >= U.homeMax) { toast('Industrial kitchen equipment needs the retail shop'); Audio.bad(); return; }
+    const cost = upgradeCost(v, lvl);
     if (S.cash < cost) { toast('Not enough cash'); Audio.bad(); return; }
     S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
     S.upgrades[v] = lvl + 1;

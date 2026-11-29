@@ -2,10 +2,24 @@
 import { ING, GRAMS, HUE, SHELF_DAYS, FLAV_IDS } from './data/ingredients.js';
 import { FORMULAS, LEGACY_BASE } from './data/formulas.js';
 import { TECH } from './data/techniques.js';
-import { S } from './state.js';
+import { S, ovenCapacity } from './state.js';
 import { clamp, uid } from './utils.js';
 
 export const MAX_ADDINS = 3;
+export const STOVE_BATCH = 24;                      // candy, chocolate and gummies are not limited by the oven tray
+/* how many units one oven tray holds for this recipe: oven capacity / item size (cookies 4, loaves 2, whole cakes 1 in a home oven) */
+export function trayCap(r) {
+  if (r.stove) return STOVE_BATCH;
+  return Math.max(1, Math.floor(ovenCapacity() / Math.max(1, r.size || 1)));
+}
+/* the most one craft can ask for: six trays (or one stove batch) */
+export function maxCraft(r) { return r.stove ? STOVE_BATCH : trayCap(r) * 6; }
+/* units per tray for an order of qty: 5 on a 4-tray -> [4, 1] */
+export function planTrays(r, qty) {
+  const cap = trayCap(r), out = [];
+  for (let left = Math.max(1, qty); left > 0; left -= cap) out.push(Math.min(cap, left));
+  return out;
+}
 
 export function categoryOf(formula, coat) {
   if (coat === 'goldleaf') return 'praline';
@@ -70,11 +84,13 @@ export function refreshRecipe(r) {
   r.grams = grams;
   r.category = categoryOf(r.formula, r.coat);
   r.tier = ts.tier;
-  r.prepTime = Math.round((8 + grams * 0.28) * f.time * ts.time);          // game minutes
+  r.prepTime = Math.max(4, Math.round(f.bake * ts.time));                  // game minutes per TRAY (the same for 1 item or a full tray)
+  r.size = f.size || 0;
+  r.stove = !!f.stove;
   r.shelfLife = Math.round((1 + f.shelf * 0.06 * Math.pow(0.85, perishable)) * ts.shelf * 10) / 10; // days
   r.flavorPower = 3 + ts.flavor;
   r.appeal = Math.round((0.5 + ts.appeal + (r.techniques.length * 0.15) + (r.tier - 1) * 0.2) * 100) / 100;
-  r.bv = Math.round((r.cost * 2.8 + 0.55 + r.tier * 0.18 + r.appeal * 2.4) * 100) / 100; // base value
+  r.bv = Math.round((r.cost * 2.8 + 0.55 + r.tier * 0.18 + r.appeal * 2.4) * (f.vm || 1) * 100) / 100; // base value
   r.colors = { a: r.flavors.length ? HUE[r.flavors[0]] : f.hue, b: f.hue, c: HUE[r.coat] || '#f7f7f2' };
   return r;
 }

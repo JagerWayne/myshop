@@ -20,7 +20,7 @@ function jobTime(j) {
   const left = j.total - j.prog;
   return j.state === 'running'
     ? '⏱ ' + fmtMin(left) + ' left · ' + realLeft(left) + ' real'
-    : '⌛ waits for the oven · takes ' + fmtMin(j.total);
+    : '⌛ waits for an oven · takes ' + fmtMin(j.total);
 }
 export function queueRowsHTML() {
   if (!S.queue.length) return '<div class="empty">Queue empty. Tap CRAFT on a recipe to start a batch.</div>';
@@ -28,10 +28,15 @@ export function queueRowsHTML() {
   for (const j of S.queue) {
     const r = S.recipes.find((x) => x.id === j.rid);
     const p = clamp(j.prog / j.total, 0, 1);
-    h += '<div class="qrow" data-j="' + j.id + '"><div class="row between"><b style="font-size:12px">' + esc(r ? r.name : '?') + ' ×' + j.qty + '</b>' +
+    h += '<div class="qrow" data-j="' + j.id + '" data-s="' + j.state + '"><div class="row between"><b style="font-size:12px">' + esc(r ? r.name : '?') + ' ×' + j.qty + (j.tt > 1 ? ' <span class="tiny">tray ' + j.tn + '/' + j.tt + '</span>' : '') + '</b>' +
       '<span class="pill ' + (j.rush ? 'r' : 'b') + '">' + (j.rush ? 'RUSH' : 'normal') + ' <span class="qp">' + Math.round(p * 100) + '</span>%</span></div>' +
       '<div class="bar ' + (j.rush ? 'r' : '') + '"><i style="width:' + (p * 100) + '%"></i></div>' +
-      '<div class="tiny qt">' + jobTime(j) + '</div></div>';
+      '<div class="tiny qt">' + jobTime(j) + '</div>' +
+      (j.state === 'queued'
+        ? '<div class="qctl"><button class="btn sm" data-act="q-top" data-v="' + j.id + '" title="Bake this next">⏫ Next</button>' +
+          '<button class="btn sm" data-act="q-up" data-v="' + j.id + '" aria-label="Move up">▲</button>' +
+          '<button class="btn sm" data-act="q-down" data-v="' + j.id + '" aria-label="Move down">▼</button></div>'
+        : '') + '</div>';
   }
   return h;
 }
@@ -51,8 +56,8 @@ export function nextDone() {
 export function updateQueueLive() {
   const rows = document.querySelectorAll('[data-j]');
   if (rows.length || S.queue.length) {
-    const ids = [...rows].map((r) => r.getAttribute('data-j')).join(',');
-    if (rows.length && ids !== S.queue.map((j) => j.id).join(',')) {       // a job finished or started: rebuild the lists
+    const ids = [...rows].map((r) => r.getAttribute('data-j') + ':' + r.getAttribute('data-s')).join(',');
+    if (rows.length && ids !== S.queue.map((j) => j.id + ':' + j.state).join(',')) {       // a job finished or started: rebuild the lists
       document.querySelectorAll('#queueBox, #queueBox2').forEach((b) => { b.innerHTML = queueRowsHTML(); });
     } else {
       for (const j of S.queue) {

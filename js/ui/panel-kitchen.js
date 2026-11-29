@@ -3,7 +3,7 @@ import { TECH } from '../data/techniques.js';
 import { ING, fmtAmt } from '../data/ingredients.js';
 import { FORMULAS } from '../data/formulas.js';
 import { S, CFG, ingQty } from '../state.js';
-import { recipeIngs } from '../recipes.js';
+import { recipeIngs, trayCap } from '../recipes.js';
 import { clamp, esc, money } from '../utils.js';
 import { haveIngredients, jobSlots } from '../sim/crafting.js';
 import { queueRowsHTML } from './queue.js';
@@ -36,7 +36,7 @@ function matches(r) {
     if (!q.split(/\s+/).every((w) => hay.includes(w))) return false;
   }
   if (KF.cat !== 'all' && r.category !== KF.cat) return false;
-  if (KF.show === 'craft' && !haveIngredients(r, CFG.batch)) return false;
+  if (KF.show === 'craft' && !haveIngredients(r, 1)) return false;
   if (KF.show === 'stock' && !((S.stock[r.id] && S.stock[r.id].qty) || (S.pantry && S.pantry[r.id]))) return false;
   return true;
 }
@@ -53,18 +53,18 @@ export function recipeListHTML() {
   for (const r of list) {
     const st = S.stock[r.id] || { qty: 0, fresh: 100 };
     const tech = r.techniques.map((t) => '<span class="pill v">' + TECH[t].n + '</span>').join(' ');
-    const have = haveIngredients(r, CFG.batch);
+    const have = haveIngredients(r, 1);
     const open = !!KF.open[r.id];
     h += '<div class="item"><img class="ic" src="' + iconURL(r, 44) + '" alt="">' +
       '<div class="bd"><div class="nm">' + esc(r.name) + ' <span class="pill y">' + r.tier + '★</span>' +
       (st.qty ? '<span class="pill g">stock ' + st.qty + '</span>' : '') + (have ? '' : '<span class="pill r">missing items</span>') +
       (S.pantry && S.pantry[r.id] ? '<span class="pill b">pantry ' + S.pantry[r.id] + '</span>' : '') + '</div>' +
-      '<div class="mt">' + esc(FORMULAS[r.formula].n) + ' · ' + r.category + ' · ' + money(r.cost) + ' each · ' + r.prepTime + 'min · profit ' + money(r.bv - r.cost) + '/ea</div>' +
+      '<div class="mt">' + esc(FORMULAS[r.formula].n) + ' · ' + r.category + ' · ' + money(r.cost) + ' each · ' + r.prepTime + ' min' + (r.stove ? '' : ' per tray of ' + trayCap(r)) + ' · profit ' + money(r.bv - r.cost) + '/ea</div>' +
       (open
         ? '<div class="mt">' + r.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
           '<div class="mt">shelf ' + r.shelfLife + 'd · appeal ' + r.appeal + '</div>' +
           '<div class="mt ingline">' + Object.entries(recipeIngs(r)).map(([id, g]) => {
-            const short = ingQty(id) < g * CFG.batch;
+            const short = ingQty(id) < g;
             return '<span class="' + (short ? 'short' : '') + '">' + ING[id].n + ' ' + fmtAmt(id, g) + '</span>';
           }).join(' · ') + '</div>' + (tech ? '<div class="mt">' + tech + '</div>' : '')
         : (tech ? '<div class="mt">' + tech + '</div>' : '')) +

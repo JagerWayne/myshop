@@ -23,7 +23,14 @@ export const UPGRADES = {
   freezer:{n:'Freezer Unit',  d:'Unlocks Freeze-Drying', base:220, step:0, max:1 },
   decor: { n:'Shop Decor',    d:'Better ambiance + mirror glazing', base:100, step:80, max:4 },
   pos:   { n:'Cashier POS',   d:'Unlocks auto-cashier', base:90, step:0, max:1 },
+  /* kitchen equipment: bought at home or in the shop (homeMax = highest level allowed before the shop opens) */
+  ovensize: { n:'Oven Size', kitchen:true, costs:[120, 350, 1200, 2600], max:4, homeMax:2 },
+  ovens:    { n:'More Ovens', kitchen:true, costs:[500, 800, 1200], max:3, homeMax:0 },
 };
+/* units of an item that fit in one tray of an oven, by oven-size level: home 4, 6, 12, then industrial 24, 48 */
+export const OVEN_CAPS = [4, 6, 12, 24, 48];
+export const OVEN_NAMES = ['Home oven', 'Large home oven', 'Double home oven', 'Industrial oven', 'Industrial deck oven'];
+export function upgradeCost(k, lvl) { const U = UPGRADES[k]; return U.costs ? U.costs[lvl] : U.base + U.step * lvl; }
 
 /* ---------------- MARKET EVENTS ---------------- */
 export const MARKET_EVENTS = [
