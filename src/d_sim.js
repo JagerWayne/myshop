@@ -320,6 +320,11 @@ function jobSlots() { return 2 + S.staff.baker; }
 
 /* ---------------- PHONE / MESSAGE ORDERS (Phase 1) ---------------- */
 function activeCalls() { return (S.phoneOrders || []).filter((o) => !o.done); }
+/* The phone board always starts with one friendly call in Phase 1. Every state change
+   (new game, loaded save, imported save) goes through here, so the board is never empty. */
+function ensureFirstCall() {
+  if (S.phase === PHASE_HOME && !activeCalls().length) generatePhoneOrder();
+}
 function phoneTitle(r, qty) {
   const flav = r.flavors.length ? (NAME_B[r.flavors[0]] || '') : '';
   const noun = CAT_NOUN[r.category] || 'Sweets';

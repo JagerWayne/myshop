@@ -1,11 +1,13 @@
 import asyncio
 from playwright.async_api import async_playwright
+from helpers import dismiss_menu, serve
 async def main():
+    base, stop = serve()
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={'width':390,'height':844}, device_scale_factor=2)
-        await pg.goto('file:///workspace/index.html'); await pg.wait_for_timeout(2200)
-        if await pg.locator('#modal:not(.hidden)').count(): await pg.click('[data-act="close-modal"]')
+        await pg.goto(base + '/index.html'); await pg.wait_for_timeout(2200)
+        await dismiss_menu(pg)
         await pg.evaluate("()=>{S.cash=900;}")
         await pg.click('.tab[data-v="market"]'); await pg.wait_for_timeout(300)
         btns = pg.locator('[data-act="buy-retail"]'); n = await btns.count()
@@ -26,4 +28,5 @@ async def main():
         await pg.click('[data-act="rc-coat"][data-v="goldleaf"]')
         await pg.wait_for_timeout(400); await pg.screenshot(path='/workspace/shot_creator.png')
         await b.close()
+        stop()
 asyncio.run(main())

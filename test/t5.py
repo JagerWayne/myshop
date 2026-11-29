@@ -1,6 +1,8 @@
 import asyncio, json
 from playwright.async_api import async_playwright
+from helpers import dismiss_menu, serve
 async def main():
+    base, stop = serve()
     errs=[]
     async with async_playwright() as p:
         b = await p.chromium.launch()
@@ -8,8 +10,8 @@ async def main():
         pg = await ctx.new_page()
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append('C:'+m.text) if m.type=='error' else None)
-        await pg.goto('file:///workspace/index.html'); await pg.wait_for_timeout(2200)
-        if await pg.locator('#modal:not(.hidden)').count(): await pg.click('[data-act="close-modal"]')
+        await pg.goto(base + '/index.html'); await pg.wait_for_timeout(2200)
+        await dismiss_menu(pg)
         # export download
         await pg.click('.tab[data-v="ledger"]'); await pg.wait_for_timeout(400)
         async with pg.expect_download() as dl:
@@ -29,7 +31,7 @@ async def main():
         # verify localStorage save/load
         await pg.evaluate("()=>{S.cash=777; window.__G.saveGame();}")
         await pg.reload(); await pg.wait_for_timeout(2200)
-        if await pg.locator('#modal:not(.hidden)').count(): await pg.click('[data-act="close-modal"]')
+        await dismiss_menu(pg)
         print('after reload cash:', await pg.evaluate("()=>S.cash"))
         # speed toggle + pause
         await pg.click('[data-act="speed"][data-v="0"]'); await pg.wait_for_timeout(300)
@@ -39,5 +41,6 @@ async def main():
         c3 = await pg.evaluate("()=>S.clock")
         print('2x clock delta:', round(c3-c2,1))
         await b.close()
+        stop()
     print('ERRORS:', errs[:6] if errs else 'none')
 asyncio.run(main())

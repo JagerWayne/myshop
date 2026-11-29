@@ -12,3 +12,7 @@ OUT=../index.html
   printf '\n</script>\n</body>\n</html>\n'
 } > "$OUT"
 echo "built $(wc -c < "$OUT") bytes -> $OUT"
+# keep the service worker's byte table in sync with the files on disk
+if [ -f ../tools/make-sizes.mjs ]; then
+  node ../tools/make-sizes.mjs
+fi

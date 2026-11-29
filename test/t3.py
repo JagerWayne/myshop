@@ -1,16 +1,18 @@
 import asyncio, json
 from playwright.async_api import async_playwright
+from helpers import dismiss_menu, serve
 
 async def main():
+    base, stop = serve()
     errs = []
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={'width':390,'height':844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         pg.on('pageerror', lambda e: errs.append('PAGEERROR: '+str(e)))
         pg.on('console', lambda m: errs.append('CONSOLE '+m.text) if m.type=='error' else None)
-        await pg.goto('file:///workspace/index.html')
+        await pg.goto(base + '/index.html')
         await pg.wait_for_timeout(2500)
-        if await pg.locator('#modal:not(.hidden)').count(): await pg.click('[data-act="close-modal"]')
+        await dismiss_menu(pg)
         await pg.evaluate("()=>{S.cash=3000; S.satAvg=60; window.__G.refresh();}")
         # buy 3kg of key ingredients
         await pg.click('.tab[data-v="market"]'); await pg.wait_for_timeout(300)
@@ -63,6 +65,7 @@ async def main():
         print('OVERFLOW 375:', await pg.evaluate("()=>({sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth,bw:document.body.scrollWidth})"))
         await pg.screenshot(path='/workspace/shot_375.png')
         await b.close()
+        stop()
     print('ERRORS:', errs[:10] if errs else 'none')
 
 asyncio.run(main())

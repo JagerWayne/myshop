@@ -38,8 +38,9 @@ Tap **Open Retail Shop** (GROWTH tab or the COUNTER card, lease `$350`).
 
 ## Tech
 
-- **Three.js r175+** (ES module via `esm.sh` import map) — `OrthographicCamera` + `WebGLRenderer`,
-  procedural `CanvasTexture` sprites for jars, sweets, customers and particles.
+- **Three.js r187** (ES module, vendored locally in `vendor/three-0.187.0/`, import map) —
+  `OrthographicCamera` + `WebGLRenderer`, procedural `CanvasTexture` sprites for jars, sweets,
+  customers and particles. No CDN at runtime.
 - **Runtime WebGL capability probe** — if the device exposes WebGL but never rasterises (headless
   CI, locked-down WebViews), the game falls back to an equivalent 2D canvas renderer instead of
   showing a blank screen. Same scene, same draw list.
@@ -50,19 +51,58 @@ Tap **Open Retail Shop** (GROWTH tab or the COUNTER card, lease `$350`).
   `HOME` on load, never silently trusted.
 - **Canvas-based** HUD overlay for crisp mobile typography and touch controls.
 
+## Install
+
+Sweet Tycoon is an installable PWA: it works offline, launches fullscreen, and updates itself.
+
+- **Android / Chrome / Edge:** open the game URL → the **Install** button appears in Options (or the
+  browser's own install prompt) → accept. The app icon then lives on the home screen.
+- **iPhone / iPad / Safari:** open the game URL → tap **Share** → **Add to Home Screen**. iOS never
+  fires the browser install prompt, so the game shows this hint itself until it runs standalone.
+- **Desktop Chrome/Edge:** the install icon appears in the address bar.
+
+Installed copies keep working with no connection: the whole app is precached on first load.
+The title screen shows the installed version; **Options → Check for updates** fetches the server's
+`version.js` and, when a newer release exists, offers **Update to vX** with a byte progress bar.
+
+## Releasing
+
+`index.html` and the PWA files are plain static files on GitHub Pages — there is no build step for
+the app itself. To publish a release:
+
+1. Change the files.
+2. Add any new/renamed file to `js/boot/files.js` (`self.APP_FILES`) — every file the app loads
+   must be listed, otherwise it will not be cached for offline play.
+3. Regenerate the byte sizes and check the vendored libraries:
+   ```bash
+   node tools/make-sizes.mjs        # rewrites js/boot/sizes.js (progress-bar totals)
+   node tools/check-deps.mjs        # reports outdated vendored libraries
+   ```
+4. Bump `window.APP_VERSION` in `js/boot/version.js` — the **only** number a release changes.
+   It names the service-worker cache and the `sw.js?v=` URL. Never hand-edit a cache name.
+5. Commit and push. GitHub Pages deploys in about a minute; installed phones pick the new version
+   on next launch, or immediately via **Options → Check for updates**.
+
 ## Layout
 
 ```
-index.html        the whole game (built artifact)
-src/              source parts + build.sh (concatenates into index.html)
-test/             headless Playwright checks (phase gate, economy, persistence)
-docs/             screenshots
+index.html            the whole game (built artifact)
+manifest.webmanifest  PWA manifest (icons, display, scope)
+sw.js                 service worker: precache, offline, self-update
+js/boot/              version.js, files.js, sizes.js, pwa-client.js  (PWA boot files)
+js/share.js           Share Game dialog: link + QR
+vendor/               three.js, qrcode-generator (versioned, with licences)
+icons/                app icons (SVG + PNG, incl. maskable and apple-touch)
+src/                  source parts + build.sh (concatenates into index.html)
+tools/                make-sizes.mjs, check-deps.mjs
+test/                 headless Playwright checks (phase gate, economy, persistence, PWA)
+docs/                 screenshots
 ```
 
 Rebuild the single file after editing `src/`:
 
 ```bash
-cd src && bash build.sh      # writes ../index.html
+cd src && bash build.sh      # writes ../index.html, then regenerates js/boot/sizes.js
 ```
 
 ## Verification
@@ -76,4 +116,11 @@ discount bin.
 python3 test/t8.py            # phase gate: home → shop transition
 python3 test/t7.py            # save migration + phone-order delivery
 python3 test/t3.py            # shop-phase economy + day close
+```
+
+PWA checks (service worker, offline, self-update, title menu, share + QR):
+
+```bash
+python3 test/pwa_test.py      # 33 behavioural checks against a local sub-folder server
+node <pwa-kit>/templates/verify-pwa.mjs . --sub myshop   # static + browser PWA audit
 ```

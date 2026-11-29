@@ -1,4 +1,135 @@
 /* ==================================================================
+   PWA SHELL — title menu, options, exit, save management
+   ================================================================== */
+const SAVE_KEYS = ['sweet_tycoon_save_v1'];
+let titleOpen = true, lastSpeed = 1, deferredPrompt = null, started = false;
+window.pwaIsOnMenu = () => titleOpen;
+
+function menuEl(id) { return document.getElementById(id); }
+function showScreen(el) {
+  [menuEl('titleMenu'), menuEl('optionsMenu'), menuEl('exitScreen')].forEach((n) => n.classList.toggle('hidden', n !== el));
+}
+function saveExists() {
+  try { return !!localStorage.getItem(SAVE_KEYS[0]); } catch (e) { return false; }
+}
+function deleteSave() {
+  SAVE_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+}
+function openTitleMenu() {
+  titleOpen = true;
+  if (started) saveGame();   // autosave before showing the menu (only once play has begun)
+  const has = saveExists();
+  const cont = menuEl('btn-continue');
+  cont.disabled = !has;
+  menuEl('pwa-saveinfo').textContent = has
+    ? 'Save found — Day ' + S.day + (S.phase === PHASE_SHOP ? ' · shop open' : ' · home kitchen')
+    : 'No save yet — start a new game';
+  menuEl('btn-new').textContent = has ? 'NEW GAME (ERASES SAVE)' : 'NEW GAME';
+  showScreen(menuEl('titleMenu'));
+  if (S.speed !== 0) { lastSpeed = S.speed; S.speed = 0; }
+  updateHUD();
+}
+function startPlaying() {
+  titleOpen = false;
+  started = true;
+  showScreen(null);
+  S.speed = lastSpeed || 1;
+  try { history.replaceState({ st: 'play' }, ''); } catch (e) {}
+  saveGame();          // write the save right away: a quick exit must not lose progress
+  updateHUD();
+}
+function openOptions() {
+  showScreen(menuEl('optionsMenu'));
+  menuEl('btn-music').textContent = 'MUSIC: ' + (Audio.isBgm() ? 'ON' : 'OFF');
+  const hint = menuEl('install-hint');
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  menuEl('btn-install').style.display = (deferredPrompt && !standalone) || (ios && !standalone) ? '' : 'none';
+  hint.textContent = ios && !standalone ? 'On iPhone: tap Share, then Add to Home Screen.' : '';
+}
+function closeOptions() { openTitleMenu(); }
+
+async function doNewGame() {
+  if (saveExists()) {
+    const ok = await nkConfirm('START OVER?', 'This deletes your current shop and starts a fresh kitchen.', 'DELETE AND START');
+    if (!ok) return;
+  }
+  deleteSave();
+  resetGame();
+  refresh();
+  lastSpeed = 1;
+  startPlaying();
+  toast('New game — start baking');
+}
+function doContinue() {
+  if (!saveExists()) { toast('No save to continue'); return; }
+  if (!loadGame()) { toast('Save could not be read — starting fresh'); deleteSave(); resetGame(); }
+  for (const r of S.recipes) if (S.prices[r.id] === undefined) S.prices[r.id] = 1;
+  refresh();
+  startPlaying();
+}
+function doExit() {
+  saveGame();
+  S.speed = 0;
+  Audio.bgm(false);
+  titleOpen = true;
+  showScreen(menuEl('exitScreen'));
+  try { window.close(); } catch (e) {}
+  setTimeout(() => { if (!window.closed) showScreen(menuEl('exitScreen')); }, 300);
+}
+function setupPWA() {
+  // install prompt (Chrome/Edge/Android)
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const b = menuEl('btn-install');
+    if (b) b.style.display = '';
+  });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; });
+  menuEl('btn-install').addEventListener('click', async () => {
+    if (!deferredPrompt) {
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      toast(ios ? 'Tap Share, then Add to Home Screen' : 'Use your browser menu → Install app');
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  });
+  menuEl('btn-new').addEventListener('click', doNewGame);
+  menuEl('btn-continue').addEventListener('click', doContinue);
+  menuEl('btn-options').addEventListener('click', openOptions);
+  menuEl('btn-back-menu').addEventListener('click', closeOptions);
+  menuEl('btn-back-menu-2').addEventListener('click', openTitleMenu);
+  menuEl('btn-exit').addEventListener('click', doExit);
+  menuEl('btn-music').addEventListener('click', () => {
+    const on = Audio.toggleBgm();
+    menuEl('btn-music').textContent = 'MUSIC: ' + (on ? 'ON' : 'OFF');
+    updateHUD();
+  });
+  menuEl('btn-delete-save').addEventListener('click', async () => {
+    const ok = await nkConfirm('DELETE SAVE DATA?', 'Your shop, recipes and money are wiped. The offline copy stays.', 'DELETE');
+    if (!ok) return;
+    deleteSave();
+    resetGame();
+    refresh();
+    toast('Save deleted');
+  });
+  // Android back / Escape returns to the menu
+  window.addEventListener('popstate', () => { if (!titleOpen) openTitleMenu(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!menuEl('nk-share').classList.contains('hidden')) return;   // share.js handles its own
+    if (menuEl('optionsMenu').classList.contains('hidden') && menuEl('titleMenu').classList.contains('hidden')) {
+      saveGame();
+      openTitleMenu();
+    }
+  });
+  // the SW fills the offline cache; do it once the first screen is up
+  setTimeout(() => { try { refreshOfflineCache(); } catch (e) {} }, 1200);
+}
+
+/* ==================================================================
    BOOT — wiring, main loop, persistence hooks
    ================================================================== */
 const stageEl = document.getElementById('stage');
@@ -18,7 +149,7 @@ function boot() {
   if (!S.weather) newDayWeather();
   // Phase 1: start with a friendly call on the board, never a walk-in customer
   S.phoneOrders = S.phoneOrders || [];
-  if (S.phase === PHASE_HOME && !activeCalls().length) generatePhoneOrder();
+  ensureFirstCall();
 
   renderPanel();
   updateHUD();
@@ -86,17 +217,9 @@ function boot() {
 
   View.init3D().then(() => { View.resize(); });
 
-  // welcome
-  openModal(
-    '<h2>🍬 Sweet Tycoon</h2>' +
-    '<p><b>Phase 1 — Home Kitchen.</b> No shop yet, no crowds, no stress. Your phone rings with gentle ' +
-    'orders: bake the batch, tap <b>Deliver Order</b>, get paid.</p>' +
-    '<div class="sep"></div>' +
-    '<p class="tiny">Buy ingredients in MARKET, invent sweets in KITCHEN, deliver phone orders in COUNTER. ' +
-    'When the tin holds ' + money0(SHOP_LEASE) + ', tap <b>Open Retail Shop</b> (GROWTH tab or the counter card) ' +
-    'to unlock display cases, adverts and walk-in customers.</p>' +
-    '<div class="sep"></div><button class="btn wide gold" data-act="close-modal">Start baking</button>'
-  );
+  // PWA shell: title menu replaces the old welcome modal
+  setupPWA();
+  openTitleMenu();
 
   let last = performance.now(), hudT = 0, saveT = 0;
   function frame(now) {
@@ -142,6 +265,7 @@ window.ING = ING; window.TECH = TECH; window.ARCH = ARCH; window.ADVERTS = ADVER
 window.__G = {
   get state() { return S; },
   refresh, renderPanel, updateHUD, saveGame, loadGame, resetGame,
+  refreshRecipe, generatePhoneOrder, ensureFirstCall,
   queueCraft, serveCustomer, canDeliver, deliverContract, priceOf, elasticity,
   craftCost, haveIngredients, endDay, generateOffer, ingQty, ingFresh, bestMatch, demandMult, spawnCustomer,
   importSave, exportSave,

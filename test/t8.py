@@ -1,14 +1,16 @@
 import asyncio, json
 from playwright.async_api import async_playwright
+from helpers import dismiss_menu, serve
 async def main():
+    base, stop = serve()
     errs=[]
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={'width':390,'height':844}, is_mobile=True, has_touch=True, device_scale_factor=2)
         pg.on('pageerror', lambda e: errs.append('PAGEERROR: '+str(e)))
         pg.on('console', lambda m: errs.append('CONSOLE: '+m.text) if m.type=='error' else None)
-        await pg.goto('file:///workspace/index.html'); await pg.wait_for_timeout(2300)
-        await pg.click('[data-act="close-modal"]'); await pg.wait_for_timeout(500)
+        await pg.goto(base + '/index.html'); await pg.wait_for_timeout(2300)
+        await dismiss_menu(pg)
         probe = """()=>{const l=__G.scene(); return {
             items:l.length,
             hasCounter: l.some(i=>i.canvas===__G.view.counterCanvas()),
@@ -37,5 +39,6 @@ async def main():
         print('4) WALK-INS NOW:', json.dumps(await pg.evaluate("()=>({walkIns:S.customers.length})")))
         await pg.screenshot(path='/workspace/shot_shopopen.png')
         await b.close()
+        stop()
     print('ERRORS:', errs[:8] if errs else 'none')
 asyncio.run(main())

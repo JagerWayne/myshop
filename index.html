@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#160f1e">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sweet Tycoon">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Sweet Tycoon</title>
 <style>
 :root{
@@ -187,7 +193,75 @@ label.lb{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var
 .toast{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;animation:pop .25s ease}
 .swatches{display:flex;gap:4px;margin-top:4px}
 .swatch{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+
+/* ============================ PWA shell ============================ */
+.pwa-screen{
+  position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;
+  padding:calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+  background:radial-gradient(120% 80% at 50% 0%,#3a2650 0%,#160f1e 62%,#0d0814 100%);
+  overflow-y:auto;
+}
+.pwa-screen.hidden{display:none}
+.pwa-titlecard{width:100%;max-width:420px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px}
+.pwa-logo{width:88px;height:88px;border-radius:20px;box-shadow:0 10px 26px rgba(0,0,0,.55);border:2px solid var(--gold)}
+.pwa-titlecard h1{
+  margin:2px 0 0;font-size:26px;letter-spacing:.14em;color:var(--gold);
+  text-shadow:0 2px 0 rgba(0,0,0,.45),0 0 18px rgba(255,207,92,.25);
+}
+.pwa-ver{font-size:11px;color:var(--dim);letter-spacing:.12em}
+.pwa-tag{font-size:12.5px;color:var(--dim);margin:2px 0 6px;max-width:320px;line-height:1.45}
+.pwa-sub{font-size:12px;color:var(--dim);margin:0 0 10px}
+.pwa-menu{display:flex;flex-direction:column;gap:9px;width:100%;max-width:320px;margin-top:4px}
+.pwa-menu.row{flex-direction:row;justify-content:center;flex-wrap:wrap}
+.pwa-btn{
+  min-height:50px;width:100%;padding:10px 16px;border-radius:14px;font-weight:800;font-size:13px;letter-spacing:.1em;
+  background:var(--card);border:1px solid var(--line);color:var(--txt);cursor:pointer;
+}
+.pwa-btn.pri{background:linear-gradient(#ff8fb8,#e0457f);border-color:#ff9dc3;color:#fff}
+.pwa-btn.gold{background:linear-gradient(#ffd77e,#e2a52c);border-color:#ffe6a8;color:#3a2a08}
+.pwa-btn.danger{background:linear-gradient(#ff9a8f,#d1453a);border-color:#ffb6ad;color:#fff}
+.pwa-btn:disabled{opacity:.42;cursor:default}
+.pwa-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.pwa-status{font-size:11px;color:var(--dim);min-height:1.2em;line-height:1.35}
+.pwa-foot{font-size:10.5px;color:var(--dim);letter-spacing:.08em;margin-top:8px}
+.pwa-card{
+  width:100%;max-width:420px;background:linear-gradient(#2c1c3d,#241634);border:1px solid var(--gold);
+  border-radius:18px;padding:16px;color:var(--txt);text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.6);
+}
+.pwa-card h3{margin:0 0 6px;font-size:16px;letter-spacing:.1em;color:var(--gold)}
+.pwa-card p{font-size:12.5px;color:var(--dim);margin:4px 0 12px;line-height:1.45}
+.pwa-card .pbar{height:12px;border-radius:8px;background:rgba(255,255,255,.08);overflow:hidden;margin:12px 0 8px}
+.pwa-card .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .2s linear}
+.pwa-card .ptext{font-size:12px;color:var(--dim);min-height:1.4em}
+#nk-confirm,#nk-progress,#nk-share,#nk-strip,#nk-offline{display:none}
+#nk-confirm,#nk-progress,#nk-share{align-items:center;justify-content:center;position:fixed;inset:0;z-index:100001;padding:18px;background:rgba(8,4,14,.92);backdrop-filter:blur(2px)}
+#nk-share-qr{background:#fff;padding:0;border-radius:10px;display:block;margin:0 auto 6px;max-width:100%;image-rendering:pixelated}
+#nk-share-qr-msg{font-size:11px;color:var(--gold);min-height:1.3em;margin-bottom:8px}
+#nk-share-link{width:100%;padding:10px;margin-bottom:12px;background:rgba(255,207,92,.08);border:1px solid var(--line);color:var(--txt);font:12px ui-monospace,monospace;border-radius:10px;text-align:center;user-select:text;-webkit-user-select:text}
+#nk-strip{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99998;min-width:240px;max-width:90vw;padding:7px 12px;background:rgba(36,22,52,.94);border:1px solid var(--gold);border-radius:10px;font-size:11px;color:var(--txt)}
+#nk-strip .pbar{height:6px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden;margin-top:5px}
+#nk-strip .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .2s linear}
+#nk-offline{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:99997;padding:3px 8px;font-size:10px;letter-spacing:.12em;color:var(--gold);border:1px solid var(--gold);border-radius:6px;background:rgba(36,22,52,.9);pointer-events:none}
+
 @media (max-height:640px){#stage{flex:0 0 45%;height:45%}#drawer{flex:1 1 55%}}
+
+/* short screens (landscape phone): two columns, smaller logo, nothing clipped */
+@media (max-height:520px){
+  .pwa-screen{padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+  .pwa-titlecard{max-width:720px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"logo head" "logo menu" "logo foot";gap:6px 16px;align-items:center;text-align:left}
+  #titleMenu .pwa-logo{grid-area:logo;width:72px;height:72px;border-radius:16px}
+  #titleMenu h1{grid-area:head;margin:0;font-size:21px;justify-self:start}
+  #titleMenu .pwa-ver{grid-area:head;justify-self:end;align-self:center}
+  #titleMenu .pwa-tag{grid-area:head;display:none}
+  #titleMenu .pwa-menu{grid-area:menu;max-width:none;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:2px}
+  #titleMenu .pwa-btn{width:auto;flex:1 1 120px;min-height:48px}
+  #titleMenu .pwa-foot{grid-area:foot;margin-top:0;text-align:left}
+  #optionsMenu h1,#exitScreen h1{grid-area:head;justify-self:start}
+  #optionsMenu .pwa-menu,#exitScreen .pwa-menu{grid-area:menu;max-width:none;flex-direction:row;flex-wrap:wrap;gap:8px}
+  #optionsMenu .pwa-btn,#exitScreen .pwa-btn{width:auto;flex:1 1 150px}
+  #optionsMenu .pwa-foot,#exitScreen .pwa-foot{grid-area:foot;margin-top:0;text-align:left}
+  #optionsMenu .pwa-status{grid-area:foot;text-align:left}
+}
 </style>
 </head>
 <body>
@@ -223,8 +297,81 @@ label.lb{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var
 </div>
 <div id="modal" class="hidden"><div id="modalCard"></div></div>
 <div id="toast"></div>
+
+<!-- ============================ PWA: title menu, options, share, update UI ============================ -->
+<div id="titleMenu" class="pwa-screen">
+  <div class="pwa-titlecard">
+    <img src="icons/icon-192.png" alt="" class="pwa-logo">
+    <h1>SWEET TYCOON</h1>
+    <div class="pwa-ver">v<span id="app-version">1.0.0</span></div>
+    <p class="pwa-tag" id="pwa-tagline">Bake from your home kitchen, then open the shop.</p>
+    <div class="pwa-menu">
+      <button class="pwa-btn" id="btn-continue">CONTINUE</button>
+      <button class="pwa-btn pri" id="btn-new">NEW GAME</button>
+      <button class="pwa-btn" id="btn-options">OPTIONS</button>
+      <button class="pwa-btn" data-pwa-share>SHARE GAME</button>
+      <button class="pwa-btn" id="btn-exit">EXIT</button>
+    </div>
+    <div class="pwa-foot"><span id="pwa-saveinfo">No save yet</span></div>
+  </div>
+</div>
+
+<div id="optionsMenu" class="pwa-screen hidden">
+  <div class="pwa-titlecard">
+    <h1>OPTIONS</h1>
+    <div class="pwa-menu">
+      <button class="pwa-btn" id="btn-update">CHECK FOR UPDATES</button>
+      <div class="pwa-status" id="update-status"></div>
+      <button class="pwa-btn gold" id="btn-install">INSTALL APP</button>
+      <div class="pwa-status" id="install-hint"></div>
+      <button class="pwa-btn" id="btn-music">MUSIC: ON</button>
+      <button class="pwa-btn danger" id="btn-delete-save">DELETE SAVE DATA</button>
+      <button class="pwa-btn" id="btn-back-menu">BACK TO MENU</button>
+    </div>
+    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.0.0</span></div>
+  </div>
+</div>
+
+<div id="exitScreen" class="pwa-screen hidden">
+  <div class="pwa-titlecard">
+    <h1>THANKS FOR BAKING</h1>
+    <p class="pwa-tag">Your shop is saved. You can close the app now.</p>
+    <div class="pwa-menu"><button class="pwa-btn pri" id="btn-back-menu-2">BACK TO MENU</button></div>
+  </div>
+</div>
+
+<div id="nk-confirm" role="dialog" aria-modal="true"><div class="pwa-card">
+  <h3 id="nk-confirm-title"></h3><p id="nk-confirm-text"></p>
+  <div class="pwa-menu row"><button class="pwa-btn" id="nk-confirm-cancel">CANCEL</button><button class="pwa-btn danger" id="nk-confirm-ok">OK</button></div>
+</div></div>
+
+<div id="nk-progress" role="dialog" aria-modal="true"><div class="pwa-card">
+  <h3>UPDATING</h3>
+  <div class="pbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+  <div class="ptext" id="nk-progress-text"></div>
+  <div class="pwa-menu row"><button class="pwa-btn" id="nk-progress-retry">RETRY</button><button class="pwa-btn" id="nk-progress-close">CLOSE</button></div>
+</div></div>
+
+<div id="nk-strip"><div id="nk-strip-text"></div><div class="pbar"><i></i></div></div>
+<div id="nk-offline">OFFLINE</div>
+
+<div id="nk-share" role="dialog" aria-modal="true" aria-labelledby="nk-share-title"><div class="pwa-card">
+  <h3 id="nk-share-title">SHARE GAME</h3>
+  <p class="pwa-sub">Scan the QR code or copy the link</p>
+  <div id="nk-share-qr-wrap"><canvas id="nk-share-qr" width="260" height="260" aria-label="QR code with the game link"></canvas><div id="nk-share-qr-msg"></div></div>
+  <div class="pwa-share-body">
+    <input id="nk-share-link" readonly aria-label="Game link">
+    <div class="pwa-menu row"><button class="pwa-btn" id="nk-share-copy">COPY LINK</button><button class="pwa-btn pri" id="nk-share-native" hidden>SHARE…</button><button class="pwa-btn" id="nk-share-close">CLOSE</button></div>
+  </div>
+</div></div>
+
+<script src="js/boot/version.js"></script>
+<script src="js/boot/files.js"></script>
+<script src="js/boot/sizes.js"></script>
+<script src="js/boot/pwa-client.js"></script>
+<script src="js/share.js"></script>
 <script type="importmap">
-{"imports":{"three":"https://esm.sh/three@0.175.0"}}
+{"imports":{"three":"./vendor/three-0.187.0/three.module.js"}}
 </script>
 <script type="module">
 /* ==================================================================
@@ -629,6 +776,7 @@ function loadGame() {
     }
     S.customers = [];
     S.queue = S.queue || [];
+    ensureFirstCall();          // the phone board always starts with one friendly call
     return true;
   } catch (e) { return false; }
 }
@@ -648,6 +796,7 @@ function importSave(text) {
     if (!S.market[id]) S.market[id] = { price: ING[id].c, prev: ING[id].c, delta: 0 };
   }
   S.customers = [];
+  ensureFirstCall();
   saveGame();
 }
 function resetGame() {
@@ -655,6 +804,7 @@ function resetGame() {
   seedRecipes();
   S.caseSlots = new Array(4).fill(null);
   refreshMarket(true);
+  ensureFirstCall();          // a fresh game starts with one friendly call on the board
 }
 /* ==================================================================
    VIEW — procedural canvas art + Three.js orthographic 2D scene
@@ -1612,6 +1762,11 @@ function jobSlots() { return 2 + S.staff.baker; }
 
 /* ---------------- PHONE / MESSAGE ORDERS (Phase 1) ---------------- */
 function activeCalls() { return (S.phoneOrders || []).filter((o) => !o.done); }
+/* The phone board always starts with one friendly call in Phase 1. Every state change
+   (new game, loaded save, imported save) goes through here, so the board is never empty. */
+function ensureFirstCall() {
+  if (S.phase === PHASE_HOME && !activeCalls().length) generatePhoneOrder();
+}
 function phoneTitle(r, qty) {
   const flav = r.flavors.length ? (NAME_B[r.flavors[0]] || '') : '';
   const noun = CAT_NOUN[r.category] || 'Sweets';
@@ -2561,7 +2716,9 @@ function onAction(act, el) {
       inp.click(); break;
     }
     case 'reset': {
-      if (confirm('Reset the shop? All progress is lost.')) { resetGame(); refresh(); toast('New shop opened'); }
+      nkConfirm('RESET THE SHOP?', 'All progress is lost. This cannot be undone.', 'RESET').then((ok) => {
+        if (ok) { resetGame(); refresh(); toast('New shop opened'); }
+      });
       break;
     }
   }
@@ -2724,6 +2881,137 @@ function cravingGlyph(tag) {
   return map[tag] ? 'e:' + map[tag] : 'e:⭐';
 }
 /* ==================================================================
+   PWA SHELL — title menu, options, exit, save management
+   ================================================================== */
+const SAVE_KEYS = ['sweet_tycoon_save_v1'];
+let titleOpen = true, lastSpeed = 1, deferredPrompt = null, started = false;
+window.pwaIsOnMenu = () => titleOpen;
+
+function menuEl(id) { return document.getElementById(id); }
+function showScreen(el) {
+  [menuEl('titleMenu'), menuEl('optionsMenu'), menuEl('exitScreen')].forEach((n) => n.classList.toggle('hidden', n !== el));
+}
+function saveExists() {
+  try { return !!localStorage.getItem(SAVE_KEYS[0]); } catch (e) { return false; }
+}
+function deleteSave() {
+  SAVE_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+}
+function openTitleMenu() {
+  titleOpen = true;
+  if (started) saveGame();   // autosave before showing the menu (only once play has begun)
+  const has = saveExists();
+  const cont = menuEl('btn-continue');
+  cont.disabled = !has;
+  menuEl('pwa-saveinfo').textContent = has
+    ? 'Save found — Day ' + S.day + (S.phase === PHASE_SHOP ? ' · shop open' : ' · home kitchen')
+    : 'No save yet — start a new game';
+  menuEl('btn-new').textContent = has ? 'NEW GAME (ERASES SAVE)' : 'NEW GAME';
+  showScreen(menuEl('titleMenu'));
+  if (S.speed !== 0) { lastSpeed = S.speed; S.speed = 0; }
+  updateHUD();
+}
+function startPlaying() {
+  titleOpen = false;
+  started = true;
+  showScreen(null);
+  S.speed = lastSpeed || 1;
+  try { history.replaceState({ st: 'play' }, ''); } catch (e) {}
+  saveGame();          // write the save right away: a quick exit must not lose progress
+  updateHUD();
+}
+function openOptions() {
+  showScreen(menuEl('optionsMenu'));
+  menuEl('btn-music').textContent = 'MUSIC: ' + (Audio.isBgm() ? 'ON' : 'OFF');
+  const hint = menuEl('install-hint');
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  menuEl('btn-install').style.display = (deferredPrompt && !standalone) || (ios && !standalone) ? '' : 'none';
+  hint.textContent = ios && !standalone ? 'On iPhone: tap Share, then Add to Home Screen.' : '';
+}
+function closeOptions() { openTitleMenu(); }
+
+async function doNewGame() {
+  if (saveExists()) {
+    const ok = await nkConfirm('START OVER?', 'This deletes your current shop and starts a fresh kitchen.', 'DELETE AND START');
+    if (!ok) return;
+  }
+  deleteSave();
+  resetGame();
+  refresh();
+  lastSpeed = 1;
+  startPlaying();
+  toast('New game — start baking');
+}
+function doContinue() {
+  if (!saveExists()) { toast('No save to continue'); return; }
+  if (!loadGame()) { toast('Save could not be read — starting fresh'); deleteSave(); resetGame(); }
+  for (const r of S.recipes) if (S.prices[r.id] === undefined) S.prices[r.id] = 1;
+  refresh();
+  startPlaying();
+}
+function doExit() {
+  saveGame();
+  S.speed = 0;
+  Audio.bgm(false);
+  titleOpen = true;
+  showScreen(menuEl('exitScreen'));
+  try { window.close(); } catch (e) {}
+  setTimeout(() => { if (!window.closed) showScreen(menuEl('exitScreen')); }, 300);
+}
+function setupPWA() {
+  // install prompt (Chrome/Edge/Android)
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    const b = menuEl('btn-install');
+    if (b) b.style.display = '';
+  });
+  window.addEventListener('appinstalled', () => { deferredPrompt = null; });
+  menuEl('btn-install').addEventListener('click', async () => {
+    if (!deferredPrompt) {
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      toast(ios ? 'Tap Share, then Add to Home Screen' : 'Use your browser menu → Install app');
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  });
+  menuEl('btn-new').addEventListener('click', doNewGame);
+  menuEl('btn-continue').addEventListener('click', doContinue);
+  menuEl('btn-options').addEventListener('click', openOptions);
+  menuEl('btn-back-menu').addEventListener('click', closeOptions);
+  menuEl('btn-back-menu-2').addEventListener('click', openTitleMenu);
+  menuEl('btn-exit').addEventListener('click', doExit);
+  menuEl('btn-music').addEventListener('click', () => {
+    const on = Audio.toggleBgm();
+    menuEl('btn-music').textContent = 'MUSIC: ' + (on ? 'ON' : 'OFF');
+    updateHUD();
+  });
+  menuEl('btn-delete-save').addEventListener('click', async () => {
+    const ok = await nkConfirm('DELETE SAVE DATA?', 'Your shop, recipes and money are wiped. The offline copy stays.', 'DELETE');
+    if (!ok) return;
+    deleteSave();
+    resetGame();
+    refresh();
+    toast('Save deleted');
+  });
+  // Android back / Escape returns to the menu
+  window.addEventListener('popstate', () => { if (!titleOpen) openTitleMenu(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!menuEl('nk-share').classList.contains('hidden')) return;   // share.js handles its own
+    if (menuEl('optionsMenu').classList.contains('hidden') && menuEl('titleMenu').classList.contains('hidden')) {
+      saveGame();
+      openTitleMenu();
+    }
+  });
+  // the SW fills the offline cache; do it once the first screen is up
+  setTimeout(() => { try { refreshOfflineCache(); } catch (e) {} }, 1200);
+}
+
+/* ==================================================================
    BOOT — wiring, main loop, persistence hooks
    ================================================================== */
 const stageEl = document.getElementById('stage');
@@ -2743,7 +3031,7 @@ function boot() {
   if (!S.weather) newDayWeather();
   // Phase 1: start with a friendly call on the board, never a walk-in customer
   S.phoneOrders = S.phoneOrders || [];
-  if (S.phase === PHASE_HOME && !activeCalls().length) generatePhoneOrder();
+  ensureFirstCall();
 
   renderPanel();
   updateHUD();
@@ -2811,17 +3099,9 @@ function boot() {
 
   View.init3D().then(() => { View.resize(); });
 
-  // welcome
-  openModal(
-    '<h2>🍬 Sweet Tycoon</h2>' +
-    '<p><b>Phase 1 — Home Kitchen.</b> No shop yet, no crowds, no stress. Your phone rings with gentle ' +
-    'orders: bake the batch, tap <b>Deliver Order</b>, get paid.</p>' +
-    '<div class="sep"></div>' +
-    '<p class="tiny">Buy ingredients in MARKET, invent sweets in KITCHEN, deliver phone orders in COUNTER. ' +
-    'When the tin holds ' + money0(SHOP_LEASE) + ', tap <b>Open Retail Shop</b> (GROWTH tab or the counter card) ' +
-    'to unlock display cases, adverts and walk-in customers.</p>' +
-    '<div class="sep"></div><button class="btn wide gold" data-act="close-modal">Start baking</button>'
-  );
+  // PWA shell: title menu replaces the old welcome modal
+  setupPWA();
+  openTitleMenu();
 
   let last = performance.now(), hudT = 0, saveT = 0;
   function frame(now) {
@@ -2867,6 +3147,7 @@ window.ING = ING; window.TECH = TECH; window.ARCH = ARCH; window.ADVERTS = ADVER
 window.__G = {
   get state() { return S; },
   refresh, renderPanel, updateHUD, saveGame, loadGame, resetGame,
+  refreshRecipe, generatePhoneOrder, ensureFirstCall,
   queueCraft, serveCustomer, canDeliver, deliverContract, priceOf, elasticity,
   craftCost, haveIngredients, endDay, generateOffer, ingQty, ingFresh, bestMatch, demandMult, spawnCustomer,
   importSave, exportSave,

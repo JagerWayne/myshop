@@ -400,6 +400,7 @@ function loadGame() {
     }
     S.customers = [];
     S.queue = S.queue || [];
+    ensureFirstCall();          // the phone board always starts with one friendly call
     return true;
   } catch (e) { return false; }
 }
@@ -419,6 +420,7 @@ function importSave(text) {
     if (!S.market[id]) S.market[id] = { price: ING[id].c, prev: ING[id].c, delta: 0 };
   }
   S.customers = [];
+  ensureFirstCall();
   saveGame();
 }
 function resetGame() {
@@ -426,4 +428,5 @@ function resetGame() {
   seedRecipes();
   S.caseSlots = new Array(4).fill(null);
   refreshMarket(true);
+  ensureFirstCall();          // a fresh game starts with one friendly call on the board
 }

@@ -624,7 +624,9 @@ function onAction(act, el) {
       inp.click(); break;
     }
     case 'reset': {
-      if (confirm('Reset the shop? All progress is lost.')) { resetGame(); refresh(); toast('New shop opened'); }
+      nkConfirm('RESET THE SHOP?', 'All progress is lost. This cannot be undone.', 'RESET').then((ok) => {
+        if (ok) { resetGame(); refresh(); toast('New shop opened'); }
+      });
       break;
     }
   }

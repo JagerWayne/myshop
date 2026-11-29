@@ -1,14 +1,16 @@
 import asyncio, json
 from playwright.async_api import async_playwright
+from helpers import dismiss_menu, serve
 async def main():
+    base, stop = serve()
     errs=[]
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={'width':390,'height':844})
         pg.on('pageerror', lambda e: errs.append(str(e)))
         pg.on('console', lambda m: errs.append('C:'+m.text) if m.type=='error' else None)
-        await pg.goto('file:///workspace/index.html'); await pg.wait_for_timeout(2200)
-        if await pg.locator('#modal:not(.hidden)').count(): await pg.click('[data-act="close-modal"]')
+        await pg.goto(base + '/index.html'); await pg.wait_for_timeout(2200)
+        await dismiss_menu(pg)
         await pg.evaluate("()=>{S.cash=600;}")
         await pg.click('.tab[data-v="market"]'); await pg.wait_for_timeout(300)
         # buy 3kg each of everything
@@ -38,5 +40,6 @@ async def main():
         js = await pg.evaluate("()=>JSON.stringify(S)")
         await pg.evaluate("(j)=>{try{__G.state; window.__importTest=j;}catch(e){}}", js)
         await b.close()
+        stop()
     print('ERRORS:', errs[:8] if errs else 'none')
 asyncio.run(main())

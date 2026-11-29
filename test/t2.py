@@ -1,17 +1,18 @@
 import asyncio, json
 from playwright.async_api import async_playwright
+from helpers import dismiss_menu, serve
 
 async def main():
+    base, stop = serve()
     errs, logs = [], []
     async with async_playwright() as p:
         b = await p.chromium.launch()
         pg = await b.new_page(viewport={'width':390,'height':844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         pg.on('console', lambda m: (logs.append(f"{m.type}: {m.text}"), errs.append(m.text) if m.type=='error' else None))
         pg.on('pageerror', lambda e: errs.append('PAGEERROR: '+str(e)))
-        await pg.goto('file:///workspace/index.html')
+        await pg.goto(base + '/index.html')
         await pg.wait_for_timeout(2500)
-        if await pg.locator('#modal:not(.hidden)').count():
-            await pg.click('[data-act="close-modal"]')
+        await dismiss_menu(pg)
         await pg.wait_for_timeout(400)
         # give cash for testing
         await pg.evaluate("()=>{window.__G.state.cash=5000; window.__G.refresh();}")
@@ -74,10 +75,11 @@ async def main():
         await pg.click('.tab[data-v="ledger"]'); await pg.wait_for_timeout(400); await pg.screenshot(path='/workspace/shot_ledger.png')
         # reload persistence
         await pg.reload(); await pg.wait_for_timeout(2500)
-        if await pg.locator('#modal:not(.hidden)').count(): await pg.click('[data-act="close-modal"]')
+        await dismiss_menu(pg)
         await pg.wait_for_timeout(500)
         print('AFTER RELOAD', json.dumps(await pg.evaluate("()=>({cash:Math.round(S.cash*100)/100,day:S.day,recipes:S.recipes.length,stock:Object.keys(S.stock).length})")))
         await b.close()
+        stop()
     print('ERRORS:', json.dumps(errs[:12], indent=1) if errs else 'none')
 
 asyncio.run(main())
