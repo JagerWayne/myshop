@@ -9,6 +9,7 @@ import { buildScene } from './ui/scene.js';
 import { getActiveTab, panelEl, renderPanel } from './ui/panels.js';
 import { phoneBoard } from './ui/panel-counter.js';
 import { updateQueueLive } from './ui/queue.js';
+import { Audio } from './audio.js';
 import { updateHUD } from './ui/hud.js';
 import { openTitleMenu, setupPWA } from './pwa/menu.js';
 import { loadGame, resetGame, saveGame } from './storage.js';
@@ -89,6 +90,8 @@ function refreshDynamic() {
   const p = panelEl();
   if (!p) return;
   updateQueueLive();
+  // oven hum: only while something bakes, the game runs, no menu is open and the tab is visible
+  Audio.oven(S.queue.some((j) => j.state === 'running') && S.speed > 0 && !(window.pwaIsOnMenu && window.pwaIsOnMenu()) && document.visibilityState === 'visible');
   // queue count badge
   const qn = S.customers.filter((c) => c.state === 'queue').length;
   const tab = document.querySelector('.tab.on');

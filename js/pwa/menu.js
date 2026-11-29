@@ -49,6 +49,7 @@ function startPlaying() {
 function openOptions() {
   showScreen(menuEl('optionsMenu'));
   menuEl('btn-music').textContent = 'MUSIC: ' + (Audio.isBgm() ? 'ON' : 'OFF');
+  menuEl('btn-sfx').textContent = 'SOUND EFFECTS: ' + (S.settings.sfx !== false ? 'ON' : 'OFF');
   const hint = menuEl('install-hint');
   const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone;
   const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -97,6 +98,12 @@ export function setupPWA() {
     const on = Audio.toggleBgm();
     menuEl('btn-music').textContent = 'MUSIC: ' + (on ? 'ON' : 'OFF');
     updateHUD();
+  });
+  menuEl('btn-sfx').addEventListener('click', () => {
+    S.settings.sfx = !(S.settings.sfx !== false);
+    menuEl('btn-sfx').textContent = 'SOUND EFFECTS: ' + (S.settings.sfx ? 'ON' : 'OFF');
+    if (S.settings.sfx) Audio.click();
+    saveGame();
   });
   menuEl('btn-delete-save').addEventListener('click', async () => {
     const ok = await window.nkConfirm('DELETE SAVE DATA?', 'Your shop, recipes and money are wiped. The offline copy stays.', 'DELETE');

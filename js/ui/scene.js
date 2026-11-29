@@ -10,7 +10,7 @@ import { ovenCanvas, phoneCanvas, rackCanvas } from '../view/props.js';
 import { barCanvas, jarCanvas } from '../view/containers.js';
 import { wallCanvas } from '../view/backdrops.js';
 import { View } from '../view/renderer.js';
-import { FX } from '../sim/effects.js';
+import { FX, OVEN, PHONE } from '../sim/effects.js';
 import { priceOf } from '../sim/pricing.js';
 import { fmtMin, nextDone } from './queue.js';
 
@@ -42,8 +42,9 @@ function buildHomeScene() {
   // oven — glows while a batch is baking
   const baking = S.queue.some((j) => j.state === 'running');
   const ow = Math.min(140, W * 0.36), oh = Math.round(ow * 0.92);
-  list.push({ canvas: ovenCanvas(ow, oh, baking), x: W * 0.25, y: H - 34 - oh / 2, w: ow, h: oh, z: 2 });
+  list.push({ canvas: ovenCanvas(ow, oh, baking ? 2 + Math.round(Math.sin(performance.now() / 260)) : 0), x: W * 0.25, y: H - 34 - oh / 2, w: ow, h: oh, z: 2 });
   homeOvenRect = { x: W * 0.25, y: H - 34 - oh / 2, w: ow, h: oh };
+  Object.assign(OVEN, homeOvenRect);
   // countdown above the oven: the soonest batch to finish, plus how many are waiting
   const nd = nextDone();
   if (S.queue.length) {
@@ -65,9 +66,11 @@ function buildHomeScene() {
   const px = W * 0.47, py = H - 26 - ph / 2;
   list.push({ canvas: phoneCanvas(pw, ph, ring), x: px, y: py, w: pw, h: ph, z: 3 });
   homePhoneRect = { x: px, y: py, w: pw, h: ph };
+  Object.assign(PHONE, homePhoneRect);
 
   for (const p of FX) {
-    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width, h: p.canvas.height, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
+    const k = p.s === undefined ? 1 : p.s;
+    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width * k, h: p.canvas.height * k, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
   }
   return list;
 }
@@ -125,7 +128,8 @@ export function buildScene() {
 
   // particles
   for (const p of FX) {
-    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width, h: p.canvas.height, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
+    const k = p.s === undefined ? 1 : p.s;
+    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width * k, h: p.canvas.height * k, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
   }
 
   return list;

@@ -1,5 +1,6 @@
 /* Sweet Tycoon — the debug/automation surface used by the test suite. */
 import { ING } from './data/ingredients.js';
+import { FX } from './sim/effects.js';
 import { TECH } from './data/techniques.js';
 import { ARCH, ADVERTS } from './data/customers.js';
 import { S } from './state.js';
@@ -21,6 +22,7 @@ import { stageH, stageW } from './dom.js';
 
 export function installDebugSurface() {
   Object.defineProperty(window, 'S', { get: () => S, configurable: true });
+  window.FX = FX;
   window.ING = ING; window.TECH = TECH; window.ARCH = ARCH; window.ADVERTS = ADVERTS;
   window.__G = {
     get state() { return S; },

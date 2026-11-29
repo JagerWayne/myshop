@@ -4,6 +4,7 @@ import { S } from '../state.js';
 import { clamp, money, money0, uid } from '../utils.js';
 import { notify, toast } from '../dom.js';
 import { Audio } from '../audio.js';
+import { PHONE, coinPop, ringWave } from './effects.js';
 import { CAT_NOUN, NAME_B } from '../recipes.js';
 
 export function activeCalls() { return (S.phoneOrders || []).filter((o) => !o.done); }
@@ -35,7 +36,8 @@ export function generatePhoneOrder() {
   });
   S.stats.callsMade++;
   S.lastCallAt = S.clock;
-  Audio.chime();
+  Audio.ring();
+  if (PHONE.w) ringWave(PHONE.x, PHONE.y - 6, '#7cf0b0');
   try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
   notify('📞 New order: ' + qty + ' ' + (r.flavors.length ? (NAME_B[r.flavors[0]] || '') + ' ' : '') + (r.noun || CAT_NOUN[r.category] || 'sweets'));
   return true;
@@ -70,5 +72,6 @@ export function deliverPhoneOrder(o) {
   toast('Delivered! +' + money0(o.pay));
   try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
   Audio.cash();
+  if (PHONE.w) coinPop(PHONE.x, PHONE.y - 10);
   return true;
 }

@@ -11,7 +11,7 @@ export function newState() {
     rentPerDay: SHOP_RENT,
     phoneOrders: [],          // gentle phone/message orders (home phase + bulk gift orders)
     callAcc: 0, lastCallAt: -999,
-    cash: 1500, day: 1, clock: OPEN_MIN, rep: 3.0, speed: 1,
+    cash: 250, day: 1, clock: OPEN_MIN, rep: 3.0, speed: 1,
     skill: 1, hygiene: 72, xp: 0, satAvg: 50,
     ing: {},              // id -> { lots:[{qty,exp,buy}], price }
     market: {},           // id -> { price, prev, event }
@@ -37,7 +37,7 @@ export function newState() {
       dayWaste: 0, dayServed: 0, dayAngry: 0, daySat: 0, daySatN: 0, callsMade: 0, callsDone: 0,
       demo: {}, adRev: {}, days: [],
     },
-    settings: { bgm: false, autoCashier: false },
+    settings: { bgm: false, sfx: true, autoCashier: false },
     supplier: null, pendingOrders: [],
     shopList: [],           // shopping list: [{ id, g }] ingredients to buy, g = grams wanted
     lastEventText: '',

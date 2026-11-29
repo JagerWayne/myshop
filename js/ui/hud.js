@@ -19,13 +19,14 @@ export function updateHUD() {
     phaseChip.className = 'chip ' + (home ? 'rep' : 'money');
     phaseChip.style.display = home ? '' : 'none';   // shop phase is obvious from the storefront
   }
-  const callChip = $('chipCalls');
-  if (callChip) {
-    const n = activeCalls().length;
-    callChip.innerHTML = '📞 ' + n;
-    callChip.className = 'chip tap ' + (n ? 'money' : '');
-    callChip.style.display = n ? 'flex' : 'none';
-  }
+  const nCalls = activeCalls().length;
+  $('qCallsV').textContent = nCalls;
+  $('chipCalls').classList.toggle('hot', nCalls > 0);
+  $('qListV').textContent = (S.shopList || []).length;
+  $('quickList').classList.toggle('hot', (S.shopList || []).length > 0);
+  const cashEl = $('chipCash'), cashTxt = money0(S.cash);
+  if (cashEl.textContent !== cashTxt && cashEl.dataset.prev !== undefined) { cashEl.classList.remove('pop'); void cashEl.offsetWidth; cashEl.classList.add('pop'); }
+  cashEl.dataset.prev = cashTxt;
   const net = S.stats.dayRev - S.stats.dayCost - S.stats.dayWages - S.stats.dayAd - S.stats.dayRent;
   const t = $('tickProfit');
   t.innerHTML = 'P&amp;L <b class="' + (net < 0 ? 'neg' : '') + '">' + (net >= 0 ? '+' : '') + money0(net) + '</b>';

@@ -6,7 +6,7 @@ import { clamp, uid } from '../utils.js';
 import { stageH, stageW, toast } from '../dom.js';
 import { Audio } from '../audio.js';
 import { recipeIngs, techStat } from '../recipes.js';
-import { addFloat } from './effects.js';
+import { OVEN, addFloat, ringWave, sparkBurst } from './effects.js';
 
 export function craftCost(r, qty) {
   let c = 0;
@@ -50,7 +50,7 @@ export function queueCraft(r, qty, rush) {
   const mixerBoost = 1 + S.upgrades.mixer * 0.25;
   const total = Math.max(1, r.prepTime * qty * (rush ? 0.5 : 1) / mixerBoost);
   S.queue.push({ id: uid('j'), rid: r.id, qty, rush: !!rush, prog: 0, total, state: 'queued' });
-  Audio.pour();
+  Audio.pour(); Audio.door();
   return true;
 }
 export function finishJob(job) {
@@ -82,7 +82,8 @@ export function finishJob(job) {
   if (freeSlot >= 0 && !S.caseSlots.includes(r.id)) S.caseSlots[freeSlot] = r.id;
   S.xp += 4 + r.tier;
   while (S.xp >= 40) { S.xp -= 40; S.skill = Math.min(6, S.skill + 1); toast('Skill up! Level ' + S.skill); }
-  Audio.timer();
+  Audio.ding();
+  if (OVEN.w) { sparkBurst(OVEN.x, OVEN.y - OVEN.h * 0.1, 14); ringWave(OVEN.x, OVEN.y - OVEN.h * 0.1); }
   try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
   addFloat('+' + job.qty + ' ' + r.name, '#6ee7a0', stageW() * 0.5, stageH() * 0.45, 220, 30);
 }

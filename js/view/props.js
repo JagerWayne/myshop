@@ -5,7 +5,8 @@ import { sweetIcon } from './icons.js';
 const ovenCache = new Map(), rackCache = new Map(), phoneCache = new Map();
 
 export function ovenCanvas(w, h, glow) {
-  const key = w + 'x' + h + ':' + (glow ? 1 : 0);
+  const lvl = glow ? Math.min(3, Math.max(1, +glow || 1)) : 0;   // 0 = off, 1..3 = pulsing glow
+  const key = w + 'x' + h + ':' + lvl;
   if (ovenCache.has(key)) return ovenCache.get(key);
   const c = cv(w, h), x = c.getContext('2d');
   x.clearRect(0, 0, w, h);
@@ -18,16 +19,16 @@ export function ovenCanvas(w, h, glow) {
   // door glass
   const gx = bx + 8, gy = by + bh * 0.28, gw = bw - 16, gh = bh * 0.6;
   x.fillStyle = '#20232b'; rrect(x, gx, gy, gw, gh, 8); x.fill();
-  if (glow) {
+  if (lvl) {
     const gg = x.createLinearGradient(0, gy, 0, gy + gh);
-    gg.addColorStop(0, 'rgba(255,170,70,.85)'); gg.addColorStop(1, 'rgba(255,110,40,.45)');
+    gg.addColorStop(0, 'rgba(255,170,70,' + (0.62 + lvl * 0.1) + ')'); gg.addColorStop(1, 'rgba(255,110,40,' + (0.3 + lvl * 0.08) + ')');
     x.fillStyle = gg; rrect(x, gx + 3, gy + 3, gw - 6, gh - 6, 6); x.fill();
     const halo = x.createRadialGradient(w / 2, gy + gh / 2, 4, w / 2, gy + gh / 2, gh);
-    halo.addColorStop(0, 'rgba(255,180,80,.35)'); halo.addColorStop(1, 'rgba(255,180,80,0)');
+    halo.addColorStop(0, 'rgba(255,180,80,' + (0.18 + lvl * 0.08) + ')'); halo.addColorStop(1, 'rgba(255,180,80,0)');
     x.fillStyle = halo; x.fillRect(0, 0, w, h);
   }
   // tray silhouette
-  x.fillStyle = glow ? 'rgba(120,60,20,.75)' : 'rgba(120,130,150,.35)';
+  x.fillStyle = lvl ? 'rgba(120,60,20,.75)' : 'rgba(120,130,150,.35)';
   rrect(x, gx + 10, gy + gh * 0.55, gw - 20, gh * 0.16, 4); x.fill();
   // handle
   x.fillStyle = '#c9c4ba'; rrect(x, bx + 6, gy - 8, bw - 12, 8, 4); x.fill();

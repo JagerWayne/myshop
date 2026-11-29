@@ -68,6 +68,10 @@ export function updateQueueLive() {
   if (!S.queue.length && document.querySelector('#queueBox .qrow, #queueBox2 .qrow')) {
     document.querySelectorAll('#queueBox, #queueBox2').forEach((b) => { b.innerHTML = queueRowsHTML(); });
   }
-  const chip = $('chipQueue');
-  if (chip) { const n = nextDone(); chip.textContent = '🍳 ' + S.queue.length + (n === null ? '' : ' · ' + fmtMin(n)); }
+  const qv = $('qQueueV');
+  if (qv) {
+    const n = nextDone();
+    qv.textContent = !S.queue.length ? 'idle' : n === null ? S.queue.length + ' waiting' : fmtMin(n) + (S.queue.length > 1 ? ' · +' + (S.queue.length - 1) : '');
+    $('chipQueue').classList.toggle('hot', S.queue.length > 0);
+  }
 }

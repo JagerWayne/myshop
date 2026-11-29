@@ -3,7 +3,7 @@ import { S } from '../state.js';
 import { clamp, money0 } from '../utils.js';
 import { notify } from '../dom.js';
 import { Audio } from '../audio.js';
-import { addBubble, addFloat } from './effects.js';
+import { addBubble, addFloat, coinPop } from './effects.js';
 import { demandMult, priceOf } from './pricing.js';
 
 export function bestMatch(c) {
@@ -77,6 +77,7 @@ export function serveCustomer(c) {
       addFloat('+' + money0(revenue), '#ffd45e', c.x, c.floorY - 78);
       if (sat > 70) addBubble('heart', c.x, c.floorY - 58);
       Audio.cash();
+      coinPop(c.x, c.floorY - 50);
     }
   }
   S.stats.satSum += sat; S.stats.satCount++;

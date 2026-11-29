@@ -1,16 +1,17 @@
 /* Sweet Tycoon — the main simulation step: clock, spawns, queue AI and the day end. */
-import { CALL_INTERVAL, CLOSE_MIN, MIN_PER_SEC, PHASE_SHOP } from '../config.js';
+import { CALL_INTERVAL, CLOSE_MIN, MIN_PER_SEC, PHASE_HOME, PHASE_SHOP } from '../config.js';
 import { S } from '../state.js';
 import { clamp } from '../utils.js';
 import { stageH, stageW } from '../dom.js';
 import { Audio } from '../audio.js';
-import { addBubble, addFloat, FX } from './effects.js';
+import { addBubble, addFloat, FX, OVEN, steam } from './effects.js';
 import { spawnCustomer, spawnRatePerMin } from './demand.js';
 import { generatePhoneOrder } from './phone.js';
 import { repUpdate, serveCustomer } from './serving.js';
 import { finishJob, jobSlots } from './crafting.js';
 import { endDay } from './day.js';
 
+let steamAcc = 0;
 export function simStep(dtReal) {
   const speed = S.speed;
   if (speed === 0) return;
@@ -95,8 +96,18 @@ export function simStep(dtReal) {
   // hygiene drift (shop only)
   if (S.phase === PHASE_SHOP && S.shopOpen) S.hygiene = clamp(S.hygiene - mins * 0.0025, 0, 100);
 
+  // oven steam while a batch bakes (home kitchen)
+  if (S.phase === PHASE_HOME && OVEN.w && S.queue.some((j) => j.state === 'running')) {
+    steamAcc += mins;
+    while (steamAcc >= 0.7) { steamAcc -= 0.7; steam(OVEN.x + OVEN.w * 0.1, OVEN.y - OVEN.h * 0.42); }
+  }
+
   // particles
-  for (const p of FX) { p.y += p.vy * mins * 0.5; p.life -= mins * 0.6; p.vy *= 0.985; }
+  for (const p of FX) {
+    p.x += (p.vx || 0) * mins * 0.5; p.y += p.vy * mins * 0.5; p.life -= mins * 0.6; p.vy *= 0.985;
+    if (p.g) p.vy += p.g * mins * 0.5;                    // gravity (coins, sparks)
+    if (p.s !== undefined) p.s = Math.max(0.05, p.s + (p.grow || 0) * mins * 0.5);
+  }
   for (let i = FX.length - 1; i >= 0; i--) if (FX[i].life <= 0) FX.splice(i, 1);
 
   // day end

@@ -22,3 +22,29 @@
   overscroll-behavior:contain;padding:10px 10px 26px;
 }
 #panel::-webkit-scrollbar{width:0;height:0}
+
+/* ---- v1.5 layout: quick-action row on top, panel in the middle, big dock at the bottom ---- */
+#quick{order:1;flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 8px 6px}
+#panel{order:2}
+#tabs{order:3;border-bottom:0;border-top:2px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom) * 0);background:#1a1026;gap:4px}
+.qbtn{min-height:48px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:7px;align-items:center;text-align:left;padding:5px 10px;border-radius:12px;
+  background:var(--card);border:1px solid var(--line);color:var(--txt)}
+.qbtn .qi{grid-row:1/3;font-size:22px;line-height:1}
+.qbtn .qt{font-size:9.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);font-weight:800}
+.qbtn b{font-size:12.5px;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qbtn.hot{border-color:var(--gold);background:linear-gradient(#3a2650,#2c1c3d)}
+.qbtn.hot b{color:var(--gold)}
+.qbtn:active{transform:scale(.97)}
+.tab{min-height:56px;border-radius:12px;font-size:10px}
+.tab .ic{font-size:21px}
+.tab.on{border-radius:12px;box-shadow:inset 0 3px 0 var(--gold)}
+#panel .h2{position:sticky;top:-10px;z-index:2;background:linear-gradient(#241634 70%,rgba(36,22,52,0));padding:8px 2px 6px;margin-top:6px}
+/* VFX: small CSS pops */
+.chip.money.pop{animation:cashpop .45s ease}
+@keyframes cashpop{0%{transform:scale(1)}35%{transform:scale(1.18);box-shadow:0 0 14px rgba(255,207,92,.7)}100%{transform:scale(1)}}
+.tab .badge{animation:badgebounce .6s ease}
+@keyframes badgebounce{0%{transform:translate(14px,-16px) scale(.4)}60%{transform:translate(14px,-16px) scale(1.3)}100%{transform:translate(14px,-16px) scale(1)}}
+.qbtn.hot .qi{animation:wiggle 2.4s ease-in-out infinite}
+@keyframes wiggle{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-14deg)}94%{transform:rotate(12deg)}}
+.toast,.notif-item{animation:pop .25s ease}
+@media (prefers-reduced-motion:reduce){.chip.money.pop,.tab .badge,.qbtn.hot .qi,.toast,.notif-item{animation:none}}
