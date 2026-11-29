@@ -20,7 +20,11 @@ export function notify(msg) {
 }
 
 /* ---------- modal ---------- */
+let openedAt = 0;
+/* a tap that opens a pop-up must not also close it: its trailing click can land on the new backdrop */
+export function modalJustOpened() { return performance.now() - openedAt < 400; }
 export function openModal(html, full) {
+  openedAt = performance.now();
   $('modalCard').innerHTML = html; $('modal').classList.remove('hidden');
   $('modal').classList.toggle('full', !!full);
 }

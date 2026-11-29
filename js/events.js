@@ -2,7 +2,7 @@
 import { PHASE_HOME } from './config.js';
 import { S } from './state.js';
 import { money } from './utils.js';
-import { closeModal, stageH, stageW } from './dom.js';
+import { closeModal, modalJustOpened, stageH, stageW } from './dom.js';
 import { Audio } from './audio.js';
 import { onAction } from './ui/actions.js';
 import { elasticity, priceOf } from './sim/pricing.js';
@@ -20,7 +20,7 @@ import { View } from './view/renderer.js';
 export function setupEvents(stageEl) {
   // global click delegation
   document.addEventListener('click', (e) => {
-    if (e.target.id === 'modal') closeModal();
+    if (e.target.id === 'modal') { if (!modalJustOpened()) closeModal(); return; }
     const el = e.target.closest('[data-act]');
     if (!el) return;
     if (el.tagName === 'INPUT') return;
@@ -48,27 +48,29 @@ export function setupEvents(stageEl) {
     if (el.id === 'kfSearch') { KF.q = el.value; const list = document.getElementById('recipeList'); if (list) list.innerHTML = recipeListHTML(); }
   });
 
-  // tap a customer in the shop view to serve them (retail phase only)
-  stageEl.addEventListener('pointerdown', (e) => {
+  // stage taps. Pop-ups (oven -> craft queue, phone -> orders) open on CLICK, after the tap has finished:
+  // opening them on pointerdown put the backdrop under the finger and its own click closed it again.
+  const stagePoint = (e) => {
     const rect = stageEl.getBoundingClientRect();
-    const wx = ((e.clientX - rect.left) / rect.width) * stageW();
-    const wy = ((e.clientY - rect.top) / rect.height) * stageH();
-    if (S.phase === PHASE_HOME) {
-      // tap the phone on the kitchen bench to open the call board
-      if (homeOvenRect && Math.abs(wx - homeOvenRect.x) < homeOvenRect.w * 0.55 && Math.abs(wy - homeOvenRect.y) < homeOvenRect.h * 0.55) {
-        showQueueModal();                 // tap the oven to see the craft queue
-        Audio.click();
-        return;
-      }
-      if (homePhoneRect) {
-        const r = homePhoneRect;
-        if (Math.abs(wx - r.x) < r.w * 0.7 && Math.abs(wy - r.y) < r.h * 0.8) {
-          showCallsModal();
-          Audio.click();
-        }
-      }
+    return { wx: ((e.clientX - rect.left) / rect.width) * stageW(), wy: ((e.clientY - rect.top) / rect.height) * stageH() };
+  };
+  stageEl.addEventListener('click', (e) => {
+    if (S.phase !== PHASE_HOME) return;
+    const { wx, wy } = stagePoint(e);
+    if (homeOvenRect && Math.abs(wx - homeOvenRect.x) < homeOvenRect.w * 0.55 && Math.abs(wy - homeOvenRect.y) < homeOvenRect.h * 0.55) {
+      showQueueModal();                 // tap the oven to see the craft queue
+      Audio.click();
       return;
     }
+    if (homePhoneRect) {
+      const r = homePhoneRect;
+      if (Math.abs(wx - r.x) < r.w * 0.7 && Math.abs(wy - r.y) < r.h * 0.8) { showCallsModal(); Audio.click(); }
+    }
+  });
+  // tap a customer in the shop view to serve them (retail phase only): instant, opens no overlay
+  stageEl.addEventListener('pointerdown', (e) => {
+    if (S.phase === PHASE_HOME) return;
+    const { wx, wy } = stagePoint(e);
     const c = S.customers.find((k) => k.state === 'queue' && Math.abs(k.x - wx) < 30 && wy > (k.floorY || 0) - 76 && wy < (k.floorY || 0) + 8);
     if (c) { serveCustomer(c); refresh(); }
   });

@@ -212,7 +212,7 @@ js/events.js ──click──▶ onAction(data-act) ──▶ js/ui/actions*.js
 
 - **One delegated click handler** (`js/events.js`) finds the nearest `[data-act]` and calls `onAction(act, el)` (`js/ui/actions.js`), which looks the name up in the merged maps `panelActions`, `counterActions`, `kitchenActions`, `shopActions`. Add a button by giving it `data-act="name"` and adding `name` to one of those maps.
 - **Input events**: price sliders (`data-act="price"`), recipe name `#rcName`, `#kfSearch`, `#mkSearch`.
-- **Stage taps** (`pointerdown` on `#stage`): in the home phase the oven opens the craft queue and the phone opens the orders pop-up (hit rectangles `homeOvenRect`, `homePhoneRect` exported from `js/ui/scene.js`); in the shop phase tapping a queued customer serves them.
+- **Stage taps**: in the home phase the oven opens the craft queue and the phone opens the orders pop-up, handled on `click` (never `pointerdown`: the backdrop would appear under the finger and its own click would close the pop-up again; hit rectangles `homeOvenRect`, `homePhoneRect` from `js/ui/scene.js`). In the shop phase tapping a queued customer serves them on `pointerdown` (no overlay opens). `modalJustOpened()` in `js/dom.js` also ignores a backdrop click within 400 ms of `openModal()`.
 - **Keyboard**: Escape returns to the title menu (closes an open modal first); 1/2/3 set the game speed (ignored while a menu is open).
 - **Android Back**: starting play pushes a history entry; `popstate` opens the title menu (`js/pwa/menu.js`).
 
