@@ -1,0 +1,11 @@
+# sandbox / platform internals (not part of the project)
+.archon/
+.home/
+.plugin-cache/
+.skills/
+
+# build & test noise
+__pycache__/
+*.pyc
+.DS_Store
+export_test.json

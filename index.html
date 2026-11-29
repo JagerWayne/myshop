@@ -1,0 +1,2881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#160f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sweet Tycoon</title>
+<style>
+:root{
+  --bg:#160f1e; --bg2:#241634; --card:#2c1c3d; --card2:#3a2650;
+  --line:#4d3568; --txt:#f6eefb; --dim:#b9a5cf; --gold:#ffcf5c; --pink:#ff6fa5;
+  --green:#6ee7a0; --red:#ff7a6b; --blue:#7cc9ff; --violet:#c39bff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+body{
+  font-family:"Trebuchet MS",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color:var(--txt); user-select:none; -webkit-user-select:none;
+  touch-action:manipulation; font-size:14px; line-height:1.35;
+}
+#app{display:flex;flex-direction:column;height:100dvh;height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+
+/* ---------- STAGE ---------- */
+#stage{position:relative;flex:0 0 45%;height:45%;min-height:0;overflow:hidden;background:linear-gradient(#2b1a3d,#160f1e)}
+#stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fallbackCanvas{z-index:0}
+#threeCanvas{z-index:1}
+#hud{
+  position:absolute;left:0;right:0;top:0;z-index:5;padding:6px 8px;
+  background:linear-gradient(rgba(22,15,30,.92),rgba(22,15,30,.25));
+  display:flex;flex-direction:column;gap:4px;pointer-events:none;
+}
+.hudrow{display:flex;gap:6px;align-items:center;pointer-events:auto}
+.hudrow.top{flex-wrap:nowrap;overflow:hidden}
+.chip{
+  display:flex;align-items:center;gap:4px;background:rgba(58,38,80,.85);
+  border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;
+  min-height:32px;white-space:nowrap;flex:0 0 auto;
+}
+.chip.tap{min-height:40px;min-width:40px}
+.chip button{min-height:30px;min-width:30px}
+.chip.money{color:var(--gold)}
+.chip.rep{color:var(--pink)}
+.chip.clock{color:var(--blue)}
+.speed{display:flex;gap:3px;background:rgba(58,38,80,.85);border:1px solid var(--line);border-radius:999px;padding:2px;flex:0 0 auto}
+.speed button{
+  min-height:40px;min-width:44px;border-radius:999px;font-size:12px;font-weight:800;color:var(--dim);
+}
+.speed button.on{background:var(--pink);color:#231528}
+.hudrow.bottom{justify-content:flex-start;gap:8px;opacity:.95;align-items:center;flex-wrap:nowrap;overflow:hidden}
+.hudrow.bottom .chip.tap{flex:0 0 auto;margin-left:0}
+#chipPhase{flex:0 0 auto}
+.tick{font-size:10.5px;font-weight:700;color:var(--dim);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tick b{color:var(--green)}
+.tick b.neg{color:var(--red)}
+#notif{
+  position:absolute;left:8px;right:8px;bottom:6px;z-index:6;pointer-events:none;
+  display:flex;flex-direction:column;gap:4px;align-items:center;
+}
+.notif-item{
+  background:rgba(44,28,61,.94);border:1px solid var(--line);border-radius:12px;
+  padding:5px 11px;font-size:11.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.4);
+  animation:pop .28s ease;
+}
+@keyframes pop{from{transform:translateY(8px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+
+/* ---------- DRAWER ---------- */
+#drawer{
+  flex:1 1 auto;min-height:0;display:flex;flex-direction:column;
+  background:linear-gradient(#241634,#160f1e);border-top:2px solid var(--line);
+  border-radius:16px 16px 0 0;margin-top:-10px;position:relative;z-index:4;
+}
+#tabs{display:flex;flex:0 0 auto;gap:2px;padding:6px 4px 2px;border-bottom:1px solid var(--line)}
+.tab{
+  flex:1;min-height:48px;min-width:0;border-radius:12px 12px 0 0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:9.5px;font-weight:800;letter-spacing:.3px;color:var(--dim);text-transform:uppercase;
+}
+.tab .ic{font-size:17px;line-height:1}
+.tab.on{background:var(--card);color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
+.tab .badge{
+  position:absolute;transform:translate(14px,-16px);background:var(--red);color:#fff;
+  font-size:9px;min-width:16px;height:16px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;
+}
+.tab{position:relative}
+#panel{
+  flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  overscroll-behavior:contain;padding:10px 10px 26px;
+}
+#panel::-webkit-scrollbar{width:0;height:0}
+
+/* ---------- CARDS ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:9px}
+.card h3{margin:0 0 6px;font-size:12.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card p{margin:3px 0;font-size:12px;color:var(--dim)}
+.h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--violet);margin:12px 2px 6px;font-weight:800}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.kv{font-size:12px;color:var(--dim)}
+.kv b{color:var(--txt)}
+.btn{
+  min-height:44px;min-width:44px;padding:8px 14px;border-radius:12px;font-weight:800;font-size:12.5px;
+  background:var(--card2);border:1px solid var(--line);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(#ff8fb8,#e0457f);color:#fff;border-color:#ff9dc3}
+.btn.gold{background:linear-gradient(#ffd77e,#e2a52c);color:#3a2a08;border-color:#ffe6a8}
+.btn.green{background:linear-gradient(#7fe8a8,#2fa968);color:#08301c;border-color:#a5f2c4}
+.btn.blue{background:linear-gradient(#8fd8ff,#3a8fd0);color:#06243a;border-color:#b6e6ff}
+.btn.red{background:linear-gradient(#ff9a8f,#d1453a);color:#3a0d08;border-color:#ffb6ad}
+.btn.sm{min-height:40px;min-width:40px;padding:7px 12px;font-size:11.5px;border-radius:10px}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:800;
+  background:var(--card2);border:1px solid var(--line);color:var(--dim);
+}
+.pill.g{color:var(--green);border-color:#2f7a52}
+.pill.r{color:var(--red);border-color:#8a3a30}
+.pill.y{color:var(--gold);border-color:#8a6a1e}
+.pill.b{color:var(--blue);border-color:#2a5f88}
+.pill.v{color:var(--violet);border-color:#5c3f88}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bar{height:7px;border-radius:5px;background:#3a2650;overflow:hidden;margin-top:5px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:5px}
+.bar.g>i{background:linear-gradient(90deg,#3fae74,var(--green))}
+.bar.r>i{background:linear-gradient(90deg,#c44a3d,var(--red))}
+.bar.b>i{background:linear-gradient(90deg,#3a8fd0,var(--blue))}
+
+/* items */
+.item{display:flex;gap:9px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.item .ic{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#1d1229;border:1px solid var(--line)}
+.item .ic img{width:100%;height:100%;border-radius:9px;display:block}
+.item .bd{flex:1;min-width:0}
+.item .nm{font-size:13px;font-weight:800;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.item .mt{font-size:11px;color:var(--dim);margin-top:2px}
+.slots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.chipbtn{
+  min-height:34px;min-width:34px;padding:5px 10px;border-radius:10px;font-size:11px;font-weight:700;
+  background:#1d1229;border:1px solid var(--line);color:var(--dim);
+}
+.chipbtn.on{background:var(--violet);color:#231528;border-color:var(--violet)}
+.chipbtn.gold.on{background:var(--gold);color:#3a2a08}
+.chipbtn.sm{min-height:34px;min-width:34px;font-size:10.5px;padding:5px 9px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:2px 0;
+}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:#3a2650;border:1px solid var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--gold);border:2px solid #7a5c12;margin-top:-11px}
+input[type=range]::-moz-range-track{height:6px;border-radius:4px;background:#3a2650}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--gold);border:2px solid #7a5c12}
+input[type=text],input[type=number]{
+  width:100%;min-height:44px;background:#1d1229;border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+}
+select{width:100%;min-height:44px;background:#1d1229;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+label.lb{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--violet);font-weight:800;display:block;margin:8px 0 4px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat{background:#1d1229;border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.stat .k{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:800}
+.stat .v{font-size:14px;font-weight:800;margin-top:1px}
+.note{font-size:11px;color:var(--dim);background:#1d1229;border:1px dashed var(--line);border-radius:10px;padding:7px 9px}
+.empty{text-align:center;color:var(--dim);font-size:12px;padding:16px 8px}
+.queue-item{display:flex;gap:8px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.queue-item .av{width:38px;height:38px;border-radius:10px;flex:0 0 38px;background:#1d1229;border:1px solid var(--line)}
+.queue-item .av img{width:100%;height:100%;border-radius:9px;display:block}
+.qbar{height:6px;border-radius:4px;background:#3a2650;overflow:hidden;margin-top:4px}
+.qbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold))}
+
+/* modal */
+#modal{
+  position:fixed;inset:0;z-index:50;background:rgba(10,6,16,.82);
+  display:flex;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(3px);
+}
+#modal.hidden{display:none}
+#modalCard{
+  width:100%;max-width:440px;max-height:88dvh;overflow-y:auto;background:var(--bg2);
+  border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 18px 50px rgba(0,0,0,.6);
+}
+#modalCard h2{margin:0 0 8px;font-size:16px;color:var(--gold)}
+.tiny{font-size:10.5px;color:var(--dim)}
+.sep{height:1px;background:var(--line);margin:9px 0}
+#toast{position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:var(--card2);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;animation:pop .25s ease}
+.swatches{display:flex;gap:4px;margin-top:4px}
+.swatch{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+@media (max-height:640px){#stage{flex:0 0 45%;height:45%}#drawer{flex:1 1 55%}}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="stage">
+    <canvas id="fallbackCanvas"></canvas>
+    <div id="hud">
+      <div class="hudrow top">
+        <div class="chip money" id="chipCash">$0</div>
+        <div class="chip rep" id="chipRep">★ 3.0</div>
+        <div class="chip clock" id="chipClock">Day 1 · 08:00</div>
+        <div class="speed" id="speedBox">
+          <button data-act="speed" data-v="0" title="Pause">❚❚</button>
+          <button data-act="speed" data-v="1" class="on">1×</button>
+          <button data-act="speed" data-v="2">2×</button>
+        </div>
+      </div>
+      <div class="hudrow bottom">
+        <div class="chip rep" id="chipPhase">🏠 HOME</div>
+        <div class="tick" id="tickProfit">Profit: <b>$0</b></div>
+        <div class="tick" id="tickWeather">☀ Clear</div>
+        <div class="tick" id="tickHyg">Hyg 70%</div>
+        <button class="chip tap" data-act="calls" id="chipCalls" style="display:none">📞 0</button>
+        <button class="chip tap" data-act="audio" id="chipAudio">♪</button>
+      </div>
+    </div>
+    <div id="notif"></div>
+  </section>
+  <section id="drawer">
+    <nav id="tabs"></nav>
+    <div id="panel"></div>
+  </section>
+</div>
+<div id="modal" class="hidden"><div id="modalCard"></div></div>
+<div id="toast"></div>
+<script type="importmap">
+{"imports":{"three":"https://esm.sh/three@0.175.0"}}
+</script>
+<script type="module">
+/* ==================================================================
+   SWEET TYCOON — core data, state, helpers, audio, persistence
+   ================================================================== */
+const SAVE_KEY = 'sweet_tycoon_save_v1';
+const OPEN_MIN = 8 * 60, CLOSE_MIN = 22 * 60;   // trading day 08:00 -> 22:00
+const MIN_PER_SEC = 12;                          // game minutes per real second @1x
+const SPAWN_CAP = 12;
+
+/* ---- PHASES ---- */
+const PHASE_HOME = 'HOME';        // Phase 1: relaxed home kitchen, phone orders only
+const PHASE_SHOP = 'SHOP';        // Phase 2: retail shop open, walk-in customers + adverts
+const SHOP_LEASE = 350;           // lease cost to open the retail shop
+const SHOP_RENT = 80;             // daily rent once the shop is open
+const MAX_CALLS = 3;              // gentle phone board: at most 3 live calls
+const CALL_INTERVAL = 210;        // game minutes between gentle phone calls
+
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = (arr) => arr[(Math.random() * arr.length) | 0];
+const money = (v) => '$' + (Math.round(v * 100) / 100).toFixed(2);
+const money0 = (v) => '$' + Math.round(v);
+const clockStr = (m) => {
+  const mm = Math.max(0, Math.min(24 * 60 - 1, Math.floor(m)));
+  return String(Math.floor(mm / 60)).padStart(2, '0') + ':' + String(mm % 60).padStart(2, '0');
+};
+const uid = (() => { let n = 0; return (p) => p + (++n) + '_' + Math.random().toString(36).slice(2, 6); })();
+
+/* ---------------- INGREDIENTS ---------------- */
+const ING = {
+  sugar:      { n:'Sugar',          c:2.0, tag:['Sweet'],            base:1, cls:['hard candy','fudge','caramel'] },
+  cocoa:      { n:'Cocoa',          c:20.0, tag:['Rich','Bitter'],    base:1, cls:['chocolate'] },
+  butter:     { n:'Butter',         c:9.0, tag:['Rich'],             base:1, cls:['pastry','fudge','caramel'] },
+  gelatin:    { n:'Gelatin',       c:7.0, tag:[],                  base:1, cls:['gummy'] },
+  almond:     { n:'Almond Flour',   c:14.0, tag:[],                  base:1, cls:['macaron','pastry'] },
+  honey:      { n:'Honey',          c:12.0, tag:['Sweet','Fresh'],    base:1, cls:['fudge','pastry'] },
+  strawberry: { n:'Strawberry',     c:16.0, tag:['Sour','Sweet'],    flav:1 },
+  matcha:     { n:'Matcha',         c:26.0, tag:['Bitter','Exotic'], flav:1 },
+  seasalt:    { n:'Sea Salt',       c:9.0, tag:['Salty'],           flav:1 },
+  hazelnut:   { n:'Hazelnut',       c:18.0, tag:['Rich'],            flav:1 },
+  espresso:   { n:'Espresso',       c:22.0, tag:['Bitter'],          flav:1 },
+  chili:      { n:'Chili',          c:12.0, tag:['Spicy'],           flav:1 },
+  lavender:   { n:'Lavender',       c:24.0, tag:['Exotic'],          flav:1 },
+  yuzu:       { n:'Yuzu',           c:28.0, tag:['Sour','Exotic'],   flav:1 },
+  mint:       { n:'Mint',           c:8.0, tag:['Fresh'],           flav:1 },
+  goldleaf:   { n:'Gold Leaf',      c:110.0, tag:['Luxury'],          coat:1 },
+  sourdust:   { n:'Sour Dust',      c:15.0, tag:['Sour','Fun'],      coat:1 },
+  darkglaze:  { n:'Dark Glaze',     c:13.0, tag:['Rich','Bitter'],   coat:1 },
+  sprinkles:  { n:'Sprinkles',      c:6.0, tag:['Fun'],             coat:1 },
+  powder:     { n:'Powdered Sugar', c:5.0, tag:['Sweet'],           coat:1 },
+};
+const ING_IDS = Object.keys(ING);
+const BASE_IDS = ING_IDS.filter((k) => ING[k].base);
+const FLAV_IDS = ING_IDS.filter((k) => ING[k].flav);
+const COAT_IDS = ING_IDS.filter((k) => ING[k].coat);
+const GRAMS = { sugar:50, cocoa:30, butter:25, gelatin:8, almond:40, honey:30,
+  strawberry:18, matcha:14, seasalt:8, hazelnut:15, espresso:12, chili:5,
+  lavender:10, yuzu:14, mint:6, goldleaf:2, sourdust:8, darkglaze:10, sprinkles:6, powder:8 };
+const SHELF_DAYS = { sugar:40, cocoa:30, butter:24, gelatin:30, almond:26, honey:45,
+  strawberry:4, matcha:30, seasalt:60, hazelnut:20, espresso:16, chili:60,
+  lavender:26, yuzu:6, mint:5, goldleaf:120, sourdust:12, darkglaze:20, sprinkles:14, powder:20 };
+const HUE = { sugar:'#f3ecdd', cocoa:'#5a3620', butter:'#f2d98d', gelatin:'#e6edf2', almond:'#e8d3b0',
+  honey:'#e5a12b', strawberry:'#e8425a', matcha:'#7ba05b', seasalt:'#dfe6ea', hazelnut:'#b5793c',
+  espresso:'#3b241c', chili:'#d0341c', lavender:'#9b7bd0', yuzu:'#e8c93a', mint:'#7fd6b5',
+  goldleaf:'#e6c15a', sourdust:'#f4f2f6', darkglaze:'#2c1a12', sprinkles:'#f0a0c0', powder:'#f7f7f2' };
+
+/* ---------------- TECHNIQUES ---------------- */
+const TECH = {
+  tempering:  { n:'Tempering',       d:'Crisp shine, +1 tier',        skill:1, cost:20,  tier:1, shelf:1.15, time:1.10, flavor:1, risk:0.04, appeal:0.05 },
+  sugarpull:  { n:'Sugar Pulling',   d:'Chewy pull, big appeal',      skill:2, cost:35,  tier:0, shelf:1.00, time:1.30, flavor:0, risk:0.08, appeal:0.25 },
+  aeration:   { n:'Aeration / Whip', d:'Light & airy, faster craft',   skill:2, cost:30,  tier:0, shelf:0.90, time:0.70, flavor:0, risk:0.05, appeal:0.15 },
+  infusion:   { n:'Infusion',        d:'Deep flavour intensity',      skill:2, cost:30,  tier:0, shelf:1.00, time:1.20, flavor:3, risk:0.03, appeal:0.05 },
+  caramel:    { n:'Caramelization', d:'Rich notes, burn risk',        skill:3, cost:40,  tier:0, shelf:1.10, time:1.15, flavor:2, risk:0.10, appeal:0.10 },
+  freeze:     { n:'Freeze-Drying',   d:'Huge shelf life (freezer)',    skill:3, cost:60,  tier:1, shelf:3.00, time:1.40, flavor:0, risk:0.05, appeal:0.10, need:'freezer' },
+  mirror:     { n:'Mirror Glazing',  d:'Luxury finish, +1 tier',       skill:4, cost:70,  tier:1, shelf:1.05, time:1.10, flavor:0, risk:0.05, appeal:0.30, need:'decor' },
+};
+const TECH_IDS = Object.keys(TECH);
+
+/* ---------------- CUSTOMER ARCHETYPES ---------------- */
+const ARCH = {
+  kids:   { n:'Kids',              emoji:'🧒', tags:['Sweet','Sour','Fun'],   budget:[6,15],  patience:22, tier:1, vol:1.35, hue:'#ff9ec4' },
+  foodie: { n:'Foodies',           emoji:'🧑‍🍳', tags:['Exotic','Rich','Artisan'], budget:[18,46], patience:45, tier:3, vol:0.85, hue:'#c39bff' },
+  office: { n:'Office Workers',    emoji:'💼', tags:['Bitter','Rich'],       budget:[9,19],  patience:14, tier:1, vol:1.15, hue:'#7cc9ff' },
+  gift:   { n:'Gift Buyers',       emoji:'🎁', tags:['Luxury'],             budget:[42,95], patience:35, tier:2, vol:0.55, hue:'#ffcf5c' },
+  tourist:{ n:'Tourists',          emoji:'🧳', tags:['Exotic','Spicy'],     budget:[15,32], patience:32, tier:2, vol:0.75, hue:'#6ee7a0' },
+  health: { n:'Health Conscious',  emoji:'🥗', tags:['Fresh','Bitter'],     budget:[11,24], patience:30, tier:2, vol:0.70, hue:'#7fd6b5' },
+};
+const ARCH_IDS = Object.keys(ARCH);
+
+/* ---------------- ADVERTS ---------------- */
+const ADVERTS = {
+  flyer:     { n:'Flyers',           cost:25,  days:3, vol:1.40, margin:1.00, target:['kids','office'], tagBoost:0,   d:'Cheap local reach. Kids + office workers.' },
+  social:    { n:'Social Reels',     cost:80,  days:4, vol:1.55, margin:1.00, target:['foodie','tourist'], tagBoost:0.30, d:'Hype for one flavour tag. Foodies + tourists.' },
+  coupon:    { n:'Newspaper Coupon', cost:50,  days:5, vol:1.50, margin:0.85, target:null, tagBoost:0,   d:'Volume up, margin down.' },
+  influencer:{ n:'Influencer Collab',cost:250, days:3, vol:2.20, margin:1.05, target:['foodie','gift','tourist'], tagBoost:0.40, d:'Massive spike + VIP orders.' },
+};
+
+/* ---------------- WEATHER / TRENDS ---------------- */
+const WEATHER = {
+  hot:    { n:'Hot & Sunny',  icon:'☀️', boost:{ Sour:0.35, Fresh:0.25 }, mult:1.05 },
+  rain:   { n:'Rainy',        icon:'🌧️', boost:{ Rich:0.35, Bitter:0.20 },   mult:0.95 },
+  cold:   { n:'Cold Snap',    icon:'❄️', boost:{ Rich:0.40, Sweet:0.15 },   mult:0.90 },
+  cloud:  { n:'Cloudy',       icon:'☁️', boost:{ Exotic:0.20 },              mult:1.00 },
+  festival:{ n:'Sugar Rush Fest', icon:'🎉', boost:{ Fun:0.45, Sweet:0.30 }, mult:1.35 },
+};
+const WEATHER_IDS = Object.keys(WEATHER);
+
+/* ---------------- MICRO EVENTS ---------------- */
+const EVENTS = [
+  { id:'inspector', n:'Health Inspector Visit', d:'Cleanliness & no expired stock, or a fine.', kind:'inspect' },
+  { id:'critic',    n:'Food Critic Review',      d:'One critic reviews your best sweet. Quality matters.', kind:'critic' },
+  { id:'pricewar',  n:'Rival Shop Price War',    d:'Rival cuts prices. Traffic up, price tolerance down.', kind:'war' },
+  { id:'festival',  n:'Sugar Rush Festival',     d:'Town event. Sweet demand spikes all day.', kind:'boost' },
+];
+
+/* ---------------- UPGRADES ---------------- */
+const UPGRADES = {
+  case:  { n:'Display Case',  d:'+2 display slots', base:120, step:90, max:3 },
+  mixer: { n:'Stand Mixer',   d:'Craft time -25%', base:150, step:110, max:3 },
+  freezer:{n:'Freezer Unit',  d:'Unlocks Freeze-Drying', base:220, step:0, max:1 },
+  decor: { n:'Shop Decor',    d:'Better ambiance + mirror glazing', base:100, step:80, max:4 },
+  pos:   { n:'Cashier POS',   d:'Unlocks auto-cashier', base:90, step:0, max:1 },
+};
+
+/* ==================================================================
+   STATE
+   ================================================================== */
+function newState() {
+  const s = {
+    v: 1,
+    phase: PHASE_HOME,        // 'HOME' (Phase 1) -> 'SHOP' (Phase 2) after the lease is paid
+    shopOpen: false,
+    leasePaid: false,
+    rentPerDay: SHOP_RENT,
+    phoneOrders: [],          // gentle phone/message orders (home phase + bulk gift orders)
+    callAcc: 0, lastCallAt: -999,
+    cash: 120, day: 1, clock: OPEN_MIN, rep: 3.0, speed: 1,
+    skill: 1, hygiene: 72, xp: 0, satAvg: 50,
+    ing: {},              // id -> { lots:[{qty,exp,buy}], price }
+    market: {},           // id -> { price, prev, event }
+    marketEvent: null,
+    recipes: [],          // dynamic recipe list (unbounded)
+    stock: {},            // recipeId -> { qty, fresh, tier } (on display)
+    pantry: {},           // overflow stock (contract fulfilment only)
+    caseSlots: [null, null, null, null, null, null],
+    prices: {},           // recipeId -> multiplier 0.5..2.5
+    customers: [],
+    contracts: [],        // accepted special orders
+    offers: [],           // pending special-order offers
+    queue: [],            // craft jobs
+    adverts: [],          // { type, daysLeft, tag }
+    staff: { cashier: 0, baker: 0, cleaner: 0 },
+    upgrades: { case: 0, mixer: 0, freezer: 0, decor: 0, pos: 0 },
+    weather: 'cloud', trend: '',
+    event: null,          // today's micro-event
+    hygienePenalty: 0,
+    stats: {
+      rev: 0, cost: 0, wages: 0, adSpend: 0, waste: 0, served: 0, angry: 0,
+      satSum: 0, satCount: 0, tips: 0, dayRev: 0, dayCost: 0, dayWages: 0, dayAd: 0, dayRent: 0, rent: 0,
+      dayWaste: 0, dayServed: 0, dayAngry: 0, daySat: 0, daySatN: 0, callsMade: 0, callsDone: 0,
+      demo: {}, adRev: {}, days: [],
+    },
+    settings: { bgm: false, autoCashier: false },
+    supplier: null, pendingOrders: [],
+    lastEventText: '',
+  };
+  for (const id of ING_IDS) {
+    s.ing[id] = { lots: [], price: ING[id].c };
+    s.market[id] = { price: ING[id].c, prev: ING[id].c, delta: 0 };
+    s.stats.demo[id] = 0;
+  }
+  return s;
+}
+
+let S = newState();
+let CFG = { batch: 3 };
+
+/* ---------------- helpers ---------------- */
+function ingQty(id) { return S.ing[id].lots.reduce((a, l) => a + l.qty, 0); }
+function ingFresh(id) {
+  const lots = S.ing[id].lots;
+  if (!lots.length) return 0;
+  const soonest = Math.min(...lots.map((l) => l.exp - S.day));
+  if (soonest <= 0) return 0;
+  if (soonest === 1) return 55;      // stale
+  if (soonest === 2) return 80;
+  return 100;
+}
+function ingLotsFresh() { return ING_IDS.every((id) => ingFresh(id) > 0 || ingQty(id) === 0); }
+
+/* ---------------- recipes ---------------- */
+function categoryOf(base, flavors, coat) {
+  if (coat === 'goldleaf') return 'praline';
+  if (base === 'sugar') return flavors.includes('matcha') ? 'hard candy' : 'hard candy';
+  if (base === 'cocoa') return 'chocolate';
+  if (base === 'butter') return 'pastry';
+  if (base === 'gelatin') return 'gummy';
+  if (base === 'almond') return 'macaron';
+  if (base === 'honey') return 'fudge';
+  return 'fudge';
+}
+function techStat(recipe) {
+  let tier = 1, shelf = 1, time = 1, flavor = 0, appeal = 0, risk = 0;
+  for (const t of recipe.techniques) {
+    const T = TECH[t]; if (!T) continue;
+    tier += T.tier; shelf *= T.shelf; time *= T.time; flavor += T.flavor;
+    appeal += T.appeal; risk = Math.max(risk, T.risk);
+  }
+  return { tier: clamp(tier, 1, 5), shelf, time, flavor, appeal, risk };
+}
+function calcRecipe(base, flavors, coat, techniques, name) {
+  const r = {
+    id: uid('r'), base, flavors: flavors.slice(), coat, techniques: (techniques || []).slice(),
+    name: name || autoName(base, flavors, coat), created: S.day,
+  };
+  refreshRecipe(r);
+  return r;
+}
+function refreshRecipe(r) {
+  const ids = [r.base, ...r.flavors, r.coat].filter(Boolean);
+  let cost = 0, tags = new Set(), grams = 0;
+  for (const id of ids) {
+    if (!ING[id]) continue;
+    cost += (GRAMS[id] || 10) * ING[id].c / 1000;
+    grams += GRAMS[id] || 10;
+    (ING[id].tag || []).forEach((t) => tags.add(t));
+  }
+  const ts = techStat(r);
+  if (r.techniques.length >= 2) tags.add('Artisan');
+  if (r.techniques.length >= 3) tags.add('Artisan');
+  r.tags = [...tags];
+  r.cost = Math.round(cost * 1000) / 1000;
+  r.grams = grams;
+  r.category = categoryOf(r.base, r.flavors, r.coat);
+  r.tier = ts.tier;
+  r.prepTime = Math.round((8 + grams * 0.28) * ts.time);          // game minutes
+  r.shelfLife = Math.round((1 + (SHELF_DAYS[r.base] || 10) * 0.06) * ts.shelf * 10) / 10; // days
+  r.flavorPower = 3 + ts.flavor;
+  r.appeal = Math.round((0.5 + ts.appeal + (r.techniques.length * 0.15) + (r.tier - 1) * 0.2) * 100) / 100;
+  r.bv = Math.round((r.cost * 2.8 + 0.55 + r.tier * 0.18 + r.appeal * 2.4) * 100) / 100; // base value
+  r.colors = { a: r.flavors.length ? HUE[r.flavors[0]] : HUE[r.base], b: HUE[r.base], c: HUE[r.coat] };
+  return r;
+}
+const NAME_A = { sugar:'Sugar', cocoa:'Cocoa', butter:'Butter', gelatin:'Gelly', almond:'Almond', honey:'Honey' };
+const NAME_B = { strawberry:'Strawberry', matcha:'Matcha', seasalt:'Sea Salt', hazelnut:'Hazelnut', espresso:'Espresso', chili:'Chili', lavender:'Lavender', yuzu:'Yuzu', mint:'Mint' };
+const NAME_C = { goldleaf:'Gilded', sourdust:'Sour', darkglaze:'Glazed', sprinkles:'Sprinkle', powder:'Powdered' };
+const CAT_NOUN = { 'hard candy':'Drops', chocolate:'Truffle', pastry:'Horn', gummy:'Bear', macaron:'Macaron', fudge:'Fudge', caramel:'Caramel', praline:'Praline' };
+function autoName(base, flavors, coat) {
+  const b = NAME_A[base] || 'Sugar';
+  const f = flavors.length ? ' ' + NAME_B[flavors[0]] : '';
+  const f2 = flavors.length > 1 ? '-' + NAME_B[flavors[1]] : '';
+  const c = coat && NAME_C[coat] ? ' ' + NAME_C[coat] : '';
+  const noun = CAT_NOUN[categoryOf(base, flavors, coat)] || 'Sweet';
+  return b + f + f2 + c + ' ' + noun;
+}
+
+const STARTERS = [
+  ['Classic Gummy Bears', 'gelatin', ['strawberry'], 'sprinkles', []],
+  ['Sour Yuzu Drops', 'gelatin', ['yuzu'], 'sourdust', []],
+  ['Matcha Leaf Macaron', 'almond', ['matcha'], 'powder', []],
+  ['Double Choc Truffle', 'cocoa', ['espresso'], 'darkglaze', ['tempering']],
+  ['Sea Salt Caramel', 'sugar', ['seasalt'], 'powder', ['caramel']],
+  ['Honeycomb Fudge', 'butter', ['honey'], 'powder', []],
+  ['Chili Espresso Bark', 'cocoa', ['chili', 'espresso'], 'darkglaze', ['tempering']],
+  ['Lavender Honey Nougat', 'sugar', ['lavender', 'honey'], 'powder', ['aeration']],
+  ['Hazelnut Praline', 'cocoa', ['hazelnut'], 'goldleaf', ['tempering']],
+  ['Strawberry Bonbon', 'cocoa', ['strawberry'], 'darkglaze', ['tempering']],
+  ['Yuzu Meringue Macaron', 'almond', ['yuzu'], 'sourdust', []],
+  ['Mint Condition Mints', 'sugar', ['mint'], 'powder', ['sugarpull']],
+  ['Espresso Divinity', 'sugar', ['espresso'], 'powder', ['caramel']],
+  ['Matcha Mochi', 'gelatin', ['matcha'], 'powder', ['aeration']],
+  ['Cocoa Nut Cluster', 'cocoa', ['hazelnut'], 'darkglaze', ['tempering']],
+  ['Gold Honey Praline', 'cocoa', ['honey'], 'goldleaf', ['tempering']],
+  ['Fruit Punch Rock', 'sugar', ['strawberry', 'yuzu'], 'sourdust', ['sugarpull']],
+  ['Almond Rose Cookie', 'almond', ['lavender'], 'powder', ['infusion']],
+  ['Chili Honey Fudge', 'butter', ['chili', 'honey'], 'powder', []],
+  ['Espresso Caramel Cube', 'sugar', ['espresso', 'seasalt'], 'darkglaze', ['tempering']],
+];
+
+function seedRecipes() {
+  S.recipes = [];
+  for (const [nm, b, f, c, t] of STARTERS) {
+    const r = calcRecipe(b, f, c, t, nm);
+    S.prices[r.id] = 1.0;
+    S.recipes.push(r);
+  }
+}
+
+/* ==================================================================
+   AUDIO — procedural Web Audio
+   ================================================================== */
+const Audio = (() => {
+  let ctx = null, master = null, bgmTimer = null, bgmOn = false;
+  function ensure() {
+    if (ctx) return ctx;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0.35; master.connect(ctx.destination);
+    return ctx;
+  }
+  function resume() { const c = ensure(); if (c && c.state === 'suspended') c.resume(); }
+  function tone(freq, dur, type, vol, delay, glide) {
+    const c = ensure(); if (!c) return;
+    const t0 = c.currentTime + (delay || 0);
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+    if (glide) o.frequency.exponentialRampToValueAtTime(Math.max(40, glide), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol || 0.25, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + dur + 0.03);
+  }
+  function noise(dur, vol, hp, delay) {
+    const c = ensure(); if (!c) return;
+    const t0 = c.currentTime + (delay || 0);
+    const n = Math.floor(c.sampleRate * dur);
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = c.createBufferSource(); s.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 1200;
+    const g = c.createGain(); g.gain.setValueAtTime(vol || 0.12, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    s.connect(f); f.connect(g); g.connect(master); s.start(t0);
+  }
+  const api = {
+    unlock() { resume(); },
+    cash() { tone(1320, 0.09, 'square', 0.16); tone(1760, 0.16, 'square', 0.13, 0.07); tone(2640, 0.2, 'sine', 0.08, 0.14); },
+    pour() { noise(0.28, 0.10, 2600); tone(520, 0.2, 'sine', 0.06, 0.02, 900); },
+    timer() { tone(880, 0.1, 'triangle', 0.18); tone(660, 0.14, 'triangle', 0.16, 0.14); },
+    chime() { tone(660, 0.14, 'sine', 0.14); tone(990, 0.18, 'sine', 0.12, 0.1); tone(1320, 0.2, 'sine', 0.09, 0.2); },
+    angry() { tone(220, 0.22, 'sawtooth', 0.14, 0, 110); },
+    click() { tone(440, 0.05, 'square', 0.07); },
+    bad() { tone(180, 0.25, 'sawtooth', 0.12, 0, 120); },
+    good() { tone(523, 0.1, 'triangle', 0.16); tone(659, 0.1, 'triangle', 0.16, 0.09); tone(784, 0.22, 'triangle', 0.16, 0.18); },
+    bgm(on) {
+      bgmOn = on; S.settings.bgm = on;
+      if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+      if (!on) return;
+      const seq = [392, 523, 659, 523, 440, 523, 659, 784];
+      let i = 0;
+      bgmTimer = setInterval(() => {
+        if (!bgmOn) return;
+        const f = seq[i % seq.length]; i++;
+        tone(f, 0.22, 'triangle', 0.05);
+        tone(f / 2, 0.26, 'sine', 0.035, 0.02);
+      }, 340);
+    },
+    toggleBgm() { api.bgm(!bgmOn); return bgmOn; },
+    isBgm() { return bgmOn; },
+  };
+  return api;
+})();
+
+/* ==================================================================
+   PERSISTENCE
+   ================================================================== */
+function saveGame() {
+  try {
+    const data = JSON.stringify(S);
+    localStorage.setItem(SAVE_KEY, data);
+    return true;
+  } catch (e) { return false; }
+}
+function migrateSave(o) {
+  if (!o || o.v !== 1) throw new Error('bad save');
+  /* --- phase-gate migration: never accept an invalid SHOP state --- */
+  if (o.phase !== PHASE_SHOP && o.phase !== PHASE_HOME) {
+    // legacy save from before the phase gate: keep real shop progress, otherwise start at home
+    const shopProgress = (o.adverts && o.adverts.length) || (o.customers && o.customers.length) ||
+      (o.stock && Object.keys(o.stock).some((k) => o.stock[k] && o.stock[k].qty > 0));
+    o.phase = shopProgress ? PHASE_SHOP : PHASE_HOME;
+    o.shopOpen = o.phase === PHASE_SHOP;
+  }
+  if (o.phase === PHASE_SHOP && o.shopOpen !== true) {
+    // invalid: claims SHOP without the shopOpened flag -> reset to home, keep money & bakes
+    o.phase = PHASE_HOME;
+    o.shopOpen = false;
+    o.leasePaid = false;
+  }
+  if (o.phase === PHASE_HOME) {
+    o.shopOpen = false;
+    o.customers = [];                       // no walk-ins before the shop opens
+  }
+  o.phoneOrders = o.phoneOrders || [];
+  o.rentPerDay = o.rentPerDay || SHOP_RENT;
+  o.callAcc = o.callAcc || 0;
+  return o;
+}
+function loadGame() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return false;
+    const o = migrateSave(JSON.parse(raw));
+    const base = newState();
+    S = Object.assign(base, o);
+    for (const id of ING_IDS) {
+      if (!S.ing[id]) S.ing[id] = { lots: [], price: ING[id].c };
+      if (!S.market[id]) S.market[id] = { price: ING[id].c, prev: ING[id].c, delta: 0 };
+    }
+    S.customers = [];
+    S.queue = S.queue || [];
+    return true;
+  } catch (e) { return false; }
+}
+function exportSave() {
+  const blob = new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'sweet-tycoon-day' + S.day + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+function importSave(text) {
+  const o = migrateSave(JSON.parse(text));
+  S = Object.assign(newState(), o);
+  for (const id of ING_IDS) {
+    if (!S.ing[id]) S.ing[id] = { lots: [], price: ING[id].c };
+    if (!S.market[id]) S.market[id] = { price: ING[id].c, prev: ING[id].c, delta: 0 };
+  }
+  S.customers = [];
+  saveGame();
+}
+function resetGame() {
+  S = newState();
+  seedRecipes();
+  S.caseSlots = new Array(4).fill(null);
+  refreshMarket(true);
+}
+/* ==================================================================
+   VIEW — procedural canvas art + Three.js orthographic 2D scene
+   ================================================================== */
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function rrect(ctx, x, y, w, h, r) {
+  r = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  r = clamp(Math.round(r + amt), 0, 255); g = clamp(Math.round(g + amt), 0, 255); b = clamp(Math.round(b + amt), 0, 255);
+  return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+}
+function withAlpha(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+/* ---------- sweet icons ---------- */
+const iconCache = new Map();
+function sweetIcon(recipe, size) {
+  size = size || 72;
+  const key = recipe.id + ':' + size + ':' + recipe.coat + ':' + recipe.base + ':' + recipe.tier;
+  if (iconCache.has(key)) return iconCache.get(key);
+  const c = cv(size, size), x = c.getContext('2d'), S1 = size;
+  const col = recipe.colors;
+  x.clearRect(0, 0, S1, S1);
+  const cx = S1 / 2, cy = S1 / 2;
+  const cat = recipe.category;
+
+  // soft drop shadow
+  x.save(); x.globalAlpha = 0.25; x.fillStyle = '#000';
+  x.beginPath(); x.ellipse(cx, S1 * 0.86, S1 * 0.32, S1 * 0.07, 0, 0, 7); x.fill(); x.restore();
+
+  const drawBody = () => {
+    x.fillStyle = col.a;
+    x.strokeStyle = withAlpha(shade(col.a, -60), 0.85); x.lineWidth = Math.max(1, S1 * 0.035);
+    switch (cat) {
+      case 'hard candy': {
+        x.beginPath();
+        x.moveTo(cx, cy - S1 * 0.22); x.lineTo(cx + S1 * 0.24, cy); x.lineTo(cx, cy + S1 * 0.22); x.lineTo(cx - S1 * 0.24, cy);
+        x.closePath(); x.fill(); x.stroke();
+        x.strokeStyle = withAlpha(shade(col.a, 40), 0.8); x.lineWidth = S1 * 0.02;
+        x.beginPath(); x.moveTo(cx - S1 * 0.1, cy - S1 * 0.09); x.lineTo(cx + S1 * 0.02, cy + S1 * 0.03); x.stroke();
+        break;
+      }
+      case 'chocolate': {
+        rrect(x, cx - S1 * 0.26, cy - S1 * 0.28, S1 * 0.52, S1 * 0.56, S1 * 0.05); x.fill(); x.stroke();
+        x.strokeStyle = withAlpha(shade(col.a, 45), 0.65); x.lineWidth = S1 * 0.03;
+        for (let i = 1; i < 4; i++) {
+          x.beginPath(); x.moveTo(cx - S1 * 0.26, cy - S0(i) * S1 * 0.12); x.lineTo(cx + S1 * 0.26, cy - S0(i) * S1 * 0.12); x.stroke();
+        }
+        break;
+      }
+      case 'pastry': {
+        x.beginPath(); x.moveTo(cx - S1 * 0.3, cy + S1 * 0.26);
+        x.quadraticCurveTo(cx - S1 * 0.34, cy - S1 * 0.2, cx, cy - S1 * 0.26);
+        x.quadraticCurveTo(cx + S1 * 0.34, cy - S1 * 0.2, cx + S1 * 0.3, cy + S1 * 0.26);
+        x.closePath(); x.fill(); x.stroke();
+        break;
+      }
+      case 'gummy': {
+        x.beginPath(); x.arc(cx, cy + S1 * 0.06, S1 * 0.2, 0, 7); x.fill(); x.stroke();
+        x.beginPath(); x.arc(cx - S1 * 0.15, cy - S1 * 0.13, S1 * 0.075, 0, 7); x.fill(); x.stroke();
+        x.beginPath(); x.arc(cx + S1 * 0.15, cy - S1 * 0.13, S1 * 0.075, 0, 7); x.fill(); x.stroke();
+        break;
+      }
+      case 'macaron': {
+        x.beginPath(); x.ellipse(cx, cy - S1 * 0.14, S1 * 0.22, S1 * 0.11, 0, 0, 7); x.fill(); x.stroke();
+        x.fillStyle = shade(col.b, 20);
+        x.beginPath(); x.ellipse(cx, cy - S1 * 0.02, S1 * 0.2, S1 * 0.06, 0, 0, 7); x.fill();
+        x.fillStyle = col.a;
+        x.beginPath(); x.ellipse(cx, cy + S1 * 0.12, S1 * 0.22, S1 * 0.11, 0, 0, 7); x.fill(); x.stroke();
+        break;
+      }
+      case 'fudge': {
+        rrect(x, cx - S1 * 0.24, cy - S1 * 0.22, S1 * 0.48, S1 * 0.44, S1 * 0.05); x.fill(); x.stroke();
+        x.fillStyle = withAlpha(shade(col.c, -20), 0.85);
+        for (let i = 0; i < 5; i++) {
+          x.beginPath(); x.arc(cx + rnd(-S1 * 0.16, S1 * 0.16), cy + rnd(-S1 * 0.13, S1 * 0.13), S1 * 0.026, 0, 7); x.fill();
+        }
+        break;
+      }
+      case 'caramel': {
+        x.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const a = (i / 40) * Math.PI * 4, rr = S1 * (0.05 + 0.017 * i);
+          const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr * 0.85;
+          i ? x.lineTo(px, py) : x.moveTo(px, py);
+        }
+        x.closePath(); x.fill(); x.stroke();
+        break;
+      }
+      case 'praline': {
+        x.beginPath(); x.arc(cx, cy, S1 * 0.27, 0, 7); x.fill(); x.stroke();
+        x.fillStyle = withAlpha('#ffd76a', 0.9);
+        for (let i = 0; i < 7; i++) {
+          x.beginPath(); x.arc(cx + rnd(-S1 * 0.16, S1 * 0.16), cy + rnd(-S1 * 0.16, S1 * 0.16), S1 * 0.02, 0, 7); x.fill();
+        }
+        break;
+      }
+      default: {
+        x.beginPath(); x.arc(cx, cy, S1 * 0.26, 0, 7); x.fill(); x.stroke();
+      }
+    }
+  };
+  function S0(i) { return i; }
+  drawBody();
+
+  // coating
+  x.save();
+  if (recipe.coat === 'sprinkles') {
+    x.fillStyle = '#ff9ecb';
+    for (let i = 0; i < 10; i++) {
+      x.save(); x.translate(cx + rnd(-S1 * 0.2, S1 * 0.2), cy + rnd(-S1 * 0.2, S1 * 0.2)); x.rotate(rnd(0, 3));
+      x.fillRect(-S1 * 0.03, -S1 * 0.012, S1 * 0.06, S1 * 0.024); x.restore();
+    }
+  } else if (recipe.coat === 'goldleaf') {
+    x.globalCompositeOperation = 'overlay';
+    const g = x.createLinearGradient(cx - S1 * 0.3, cy - S1 * 0.3, cx + S1 * 0.3, cy + S1 * 0.3);
+    g.addColorStop(0, 'rgba(255,240,170,.95)'); g.addColorStop(0.5, 'rgba(255,200,60,.35)'); g.addColorStop(1, 'rgba(255,245,200,.9)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, S1 * 0.3, 0, 7); x.fill();
+  } else if (recipe.coat === 'sourdust') {
+    x.globalAlpha = 0.85; x.fillStyle = '#ffffff';
+    for (let i = 0; i < 22; i++) {
+      x.beginPath(); x.arc(cx + rnd(-S1 * 0.22, S1 * 0.22), cy + rnd(-S1 * 0.22, S1 * 0.22), S1 * 0.015, 0, 7); x.fill();
+    }
+  } else if (recipe.coat === 'darkglaze') {
+    const g = x.createLinearGradient(cx - S1 * 0.2, cy - S1 * 0.28, cx + S1 * 0.2, cy + S1 * 0.26);
+    g.addColorStop(0, 'rgba(255,255,255,.45)'); g.addColorStop(0.35, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.beginPath(); x.arc(cx, cy, S1 * 0.28, 0, 7); x.fill();
+  } else if (recipe.coat === 'powder') {
+    x.globalAlpha = 0.55; x.fillStyle = '#ffffff';
+    x.beginPath(); x.arc(cx, cy, S1 * 0.29, 0, 7); x.fill();
+  }
+  x.restore();
+
+  // glossy highlight
+  x.save(); x.globalAlpha = 0.55; x.fillStyle = '#ffffff';
+  x.beginPath(); x.ellipse(cx - S1 * 0.1, cy - S1 * 0.15, S1 * 0.07, S1 * 0.045, -0.6, 0, 7); x.fill(); x.restore();
+
+  // tier stars
+  const stars = recipe.tier || 1;
+  x.font = 'bold ' + Math.round(S1 * 0.16) + 'px sans-serif'; x.textAlign = 'center';
+  x.fillStyle = '#ffd45e'; x.strokeStyle = 'rgba(0,0,0,.6)'; x.lineWidth = 2;
+  for (let i = 0; i < stars; i++) {
+    const sx = cx - ((stars - 1) * S1 * 0.12) / 2 + i * S1 * 0.12, sy = S1 - S1 * 0.12;
+    x.strokeText('★', sx, sy); x.fillText('★', sx, sy);
+  }
+  iconCache.set(key, c);
+  return c;
+}
+function S0f() {}
+
+/* ---------- HOME KITCHEN (Phase 1) ---------- */
+let homeCanvas = null;
+function buildHomeBackdrop(w, h) {
+  homeCanvas = cv(w, h); const x = homeCanvas.getContext('2d');
+  const tableH = Math.round(h * 0.34);
+  const wallH = h - tableH;
+  // warm wall
+  const g = x.createLinearGradient(0, 0, 0, wallH);
+  g.addColorStop(0, '#4a2f31'); g.addColorStop(0.55, '#3d2728'); g.addColorStop(1, '#33211f');
+  x.fillStyle = g; x.fillRect(0, 0, w, wallH);
+  // tiled backsplash
+  x.strokeStyle = 'rgba(255,225,190,.07)'; x.lineWidth = 1;
+  for (let y = HUD_H; y < wallH; y += 22) { x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); }
+  for (let i = 0; i < w; i += 22) { x.beginPath(); x.moveTo(i, HUD_H); x.lineTo(i, wallH); x.stroke(); }
+  // window with morning light
+  const wx = w * 0.62, wy = HUD_H + 14, ww = Math.min(120, w * 0.3), wh = Math.min(96, wallH * 0.42);
+  x.fillStyle = '#ffd9a0'; rrect(x, wx, wy, ww, wh, 8); x.fill();
+  x.strokeStyle = '#6b4636'; x.lineWidth = 5; rrect(x, wx, wy, ww, wh, 8); x.stroke();
+  x.beginPath(); x.moveTo(wx + ww / 2, wy); x.lineTo(wx + ww / 2, wy + wh); x.stroke();
+  x.beginPath(); x.moveTo(wx, wy + wh / 2); x.lineTo(wx + ww, wy + wh / 2); x.stroke();
+  const sun = x.createRadialGradient(wx + ww * 0.35, wy + wh * 0.3, 2, wx + ww * 0.35, wy + wh * 0.3, 26);
+  sun.addColorStop(0, 'rgba(255,255,230,.95)'); sun.addColorStop(1, 'rgba(255,255,230,0)');
+  x.fillStyle = sun; x.beginPath(); x.arc(wx + ww * 0.35, wy + wh * 0.3, 26, 0, 7); x.fill();
+  // wall shelf with ingredient jars
+  const shy = HUD_H + 34;
+  x.fillStyle = 'rgba(0,0,0,.3)'; x.fillRect(w * 0.06, shy, w * 0.42, 4);
+  x.fillStyle = '#8a5a38'; x.fillRect(w * 0.06, shy + 4, w * 0.42, 5);
+  for (let i = 0; i < 5; i++) {
+    const jx = w * 0.08 + i * (w * 0.08);
+    x.fillStyle = 'rgba(230,240,255,.28)'; rrect(x, jx, shy - 26, 18, 26, 4); x.fill();
+    x.fillStyle = ['#f5e6c8', '#8a5a2b', '#e8c04a', '#c98fbf', '#a9d6a0'][i];
+    rrect(x, jx + 2, shy - 16, 14, 16, 3); x.fill();
+    x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; rrect(x, jx, shy - 26, 18, 26, 4); x.stroke();
+  }
+  // hanging pans
+  x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {
+    const px2 = w * 0.14 + i * 26;
+    x.beginPath(); x.moveTo(px2, HUD_H); x.lineTo(px2, HUD_H + 16); x.stroke();
+    x.fillStyle = '#5b5b62'; x.beginPath(); x.arc(px2, HUD_H + 28, 10, 0, 7); x.fill();
+    x.fillStyle = 'rgba(255,255,255,.12)'; x.beginPath(); x.arc(px2 - 3, HUD_H + 25, 4, 0, 7); x.fill();
+  }
+  // wooden worktop
+  const tg = x.createLinearGradient(0, wallH, 0, h);
+  tg.addColorStop(0, '#9a5f3a'); tg.addColorStop(0.12, '#8a5330'); tg.addColorStop(1, '#3f2617');
+  x.fillStyle = tg; x.fillRect(0, wallH, w, tableH);
+  x.fillStyle = 'rgba(255,255,255,.12)'; x.fillRect(0, wallH, w, 3);
+  x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 1;
+  for (let i = 1; i < 5; i++) { x.beginPath(); x.moveTo(0, wallH + i * (tableH / 5)); x.lineTo(w, wallH + i * (tableH / 5)); x.stroke(); }
+  // mixing bowl + rolling pin on the bench
+  x.fillStyle = '#e8dccb'; x.beginPath(); x.ellipse(w * 0.14, wallH + 26, 26, 12, 0, 0, 7); x.fill();
+  x.fillStyle = '#d8c9b4'; x.beginPath(); x.ellipse(w * 0.14, wallH + 22, 22, 9, 0, 0, 7); x.fill();
+  x.fillStyle = '#c9a26a'; rrect(x, w * 0.26, wallH + 14, 46, 9, 5); x.fill();
+  // mug
+  x.fillStyle = '#e5d6c0'; rrect(x, w * 0.86, wallH + 12, 20, 24, 5); x.fill();
+  x.strokeStyle = '#e5d6c0'; x.lineWidth = 4; x.beginPath(); x.arc(w * 0.86 + 13, wallH + 22, 7, -1.2, 1.2); x.stroke();
+}
+function ovenCanvas(w, h, glow) {
+  const key = w + 'x' + h + ':' + (glow ? 1 : 0);
+  if (ovenCache.has(key)) return ovenCache.get(key);
+  const c = cv(w, h), x = c.getContext('2d');
+  x.clearRect(0, 0, w, h);
+  const bw = w * 0.86, bh = h * 0.84, bx = (w - bw) / 2, by = h - bh;
+  x.fillStyle = '#5c5a63'; rrect(x, bx, by, bw, bh, 10); x.fill();
+  x.fillStyle = '#75737e'; rrect(x, bx + 3, by + 3, bw - 6, bh * 0.22, 8); x.fill();
+  // knobs
+  x.fillStyle = '#d8d3c8';
+  for (let i = 0; i < 2; i++) { x.beginPath(); x.arc(bx + bw * (0.28 + i * 0.44), by + bh * 0.12, bw * 0.07, 0, 7); x.fill(); }
+  // door glass
+  const gx = bx + 8, gy = by + bh * 0.28, gw = bw - 16, gh = bh * 0.6;
+  x.fillStyle = '#20232b'; rrect(x, gx, gy, gw, gh, 8); x.fill();
+  if (glow) {
+    const gg = x.createLinearGradient(0, gy, 0, gy + gh);
+    gg.addColorStop(0, 'rgba(255,170,70,.85)'); gg.addColorStop(1, 'rgba(255,110,40,.45)');
+    x.fillStyle = gg; rrect(x, gx + 3, gy + 3, gw - 6, gh - 6, 6); x.fill();
+    const halo = x.createRadialGradient(w / 2, gy + gh / 2, 4, w / 2, gy + gh / 2, gh);
+    halo.addColorStop(0, 'rgba(255,180,80,.35)'); halo.addColorStop(1, 'rgba(255,180,80,0)');
+    x.fillStyle = halo; x.fillRect(0, 0, w, h);
+  }
+  // tray silhouette
+  x.fillStyle = glow ? 'rgba(120,60,20,.75)' : 'rgba(120,130,150,.35)';
+  rrect(x, gx + 10, gy + gh * 0.55, gw - 20, gh * 0.16, 4); x.fill();
+  // handle
+  x.fillStyle = '#c9c4ba'; rrect(x, bx + 6, gy - 8, bw - 12, 8, 4); x.fill();
+  // feet
+  x.fillStyle = '#3a3840'; rrect(x, bx + 8, by + bh - 6, 14, 8, 3); x.fill();
+  rrect(x, bx + bw - 22, by + bh - 6, 14, 8, 3); x.fill();
+  ovenCache.set(key, c);
+  return c;
+}
+function rackCanvas(w, h, items) {
+  const sig = w + 'x' + h + ':' + items.map((i) => i.id + i.qty).join(',');
+  if (rackCache.has(sig)) return rackCache.get(sig);
+  const c = cv(w, h), x = c.getContext('2d');
+  x.clearRect(0, 0, w, h);
+  const rw = w * 0.92, rh = h * 0.5, rx = (w - rw) / 2, ry = h - rh;
+  // wires
+  x.strokeStyle = 'rgba(210,215,230,.75)'; x.lineWidth = 2;
+  for (let i = 0; i <= 8; i++) { const px = rx + (rw / 8) * i; x.beginPath(); x.moveTo(px, ry); x.lineTo(px, ry + rh); x.stroke(); }
+  for (let i = 0; i <= 3; i++) { const py = ry + (rh / 3) * i; x.beginPath(); x.moveTo(rx, py); x.lineTo(rx + rw, py); x.stroke(); }
+  x.strokeStyle = 'rgba(180,190,210,.8)'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(rx - 6, ry + rh); x.lineTo(rx + rw + 6, ry + rh); x.stroke();
+  // baked goods on the rack
+  items.slice(0, 6).forEach((it, i) => {
+    const size = Math.min(28, rw / 6);
+    const px = rx + 6 + i * (rw / 6), py = ry - size * 0.6;
+    x.drawImage(it.icon, px, py, size, size);
+    if (it.qty > 1) {
+      x.font = 'bold 11px Trebuchet MS, sans-serif'; x.textAlign = 'center';
+      x.strokeStyle = 'rgba(0,0,0,.7)'; x.lineWidth = 3;
+      x.strokeText('×' + it.qty, px + size / 2, py + size + 4);
+      x.fillStyle = '#ffd45e'; x.fillText('×' + it.qty, px + size / 2, py + size + 4);
+    }
+  });
+  rackCache.set(sig, c);
+  return c;
+}
+function phoneCanvas(w, h, ring) {
+  const key = w + 'x' + h + ':' + (ring ? 1 : 0);
+  if (phoneCache.has(key)) return phoneCache.get(key);
+  const c = cv(w, h), x = c.getContext('2d');
+  x.clearRect(0, 0, w, h);
+  const bw = w * 0.8, bh = h * 0.66, bx = (w - bw) / 2, by = h - bh;
+  x.fillStyle = '#b8342f'; rrect(x, bx, by, bw, bh, 8); x.fill();
+  x.fillStyle = '#d94b44'; rrect(x, bx + 3, by + 3, bw - 6, bh * 0.4, 6); x.fill();
+  x.fillStyle = 'rgba(255,255,255,.25)'; x.beginPath(); x.ellipse(bx + bw * 0.3, by + bh * 0.18, bw * 0.2, bh * 0.1, -0.4, 0, 7); x.fill();
+  // handset
+  x.strokeStyle = '#2b2b31'; x.lineWidth = 7; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(bx - 4, by + 4); x.lineTo(bx + bw + 4, by + 4); x.stroke();
+  x.fillStyle = '#2b2b31';
+  rrect(x, bx - 10, by - 4, 12, 14, 4); x.fill();
+  rrect(x, bx + bw - 2, by - 4, 12, 14, 4); x.fill();
+  // dial
+  x.fillStyle = '#f2ead8'; x.beginPath(); x.arc(bx + bw / 2, by + bh * 0.68, bh * 0.16, 0, 7); x.fill();
+  x.fillStyle = '#3a3a42'; x.beginPath(); x.arc(bx + bw / 2, by + bh * 0.68, bh * 0.07, 0, 7); x.fill();
+  if (ring) {
+    x.strokeStyle = 'rgba(255,214,120,.9)'; x.lineWidth = 3;
+    for (let i = 0; i < 2; i++) {
+      x.beginPath(); x.arc(bx + bw / 2, by - 2, 16 + i * 8, Math.PI * 1.15, Math.PI * 1.85); x.stroke();
+    }
+  }
+  phoneCache.set(key, c);
+  return c;
+}
+const ovenCache = new Map(), rackCache = new Map(), phoneCache = new Map();
+
+/* ---------- shop furniture ---------- */
+let wallCanvas = null, counterCanvas = null;
+let HUD_H = 66;   // measured height of the HUD overlay, keeps wall art clear of it
+function buildBackdrop(w, h) {
+  wallCanvas = cv(w, h); const x = wallCanvas.getContext('2d');
+  const wallH = Math.round(h * 0.62);
+  // wall
+  const g = x.createLinearGradient(0, 0, 0, wallH);
+  g.addColorStop(0, '#3b2350'); g.addColorStop(0.6, '#2c1a3d'); g.addColorStop(1, '#241634');
+  x.fillStyle = g; x.fillRect(0, 0, w, wallH);
+  x.globalAlpha = 0.16; x.strokeStyle = '#c39bff'; x.lineWidth = 2;
+  for (let i = 0; i < w; i += 26) { x.beginPath(); x.moveTo(i + 8, HUD_H); x.lineTo(i + 8, wallH); x.stroke(); }
+  x.globalAlpha = 1;
+  // awning + signage (only when there is room below the HUD)
+  const aw = 26, ay = HUD_H + 4;
+  if (wallH - ay < aw + 34) { drawFloor(x, w, h, wallH); return; }
+  for (let i = 0; i < w; i += 34) { x.fillStyle = i % 68 === 0 ? '#ffe3ef' : '#ff6fa5'; x.fillRect(i, ay, 17, aw); }
+  x.fillStyle = 'rgba(0,0,0,.28)'; x.fillRect(0, ay + aw, w, 5);
+  x.fillStyle = '#ffd45e';
+  x.font = 'bold ' + Math.round(aw * 0.52) + 'px Trebuchet MS, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('SWEET TYCOON', w / 2, ay + aw / 2);
+  // hanging bulbs
+  for (let i = 0; i < 4; i++) {
+    const bx = w * (0.12 + i * 0.25);
+    x.strokeStyle = 'rgba(255,255,255,.2)'; x.lineWidth = 1;
+    x.beginPath(); x.moveTo(bx, ay + aw); x.lineTo(bx, ay + aw + 12); x.stroke();
+    const bg = x.createRadialGradient(bx, ay + aw + 16, 0, bx, ay + aw + 16, 18);
+    bg.addColorStop(0, 'rgba(255,214,140,.7)'); bg.addColorStop(1, 'rgba(255,214,140,0)');
+    x.fillStyle = bg; x.beginPath(); x.arc(bx, ay + aw + 16, 18, 0, 7); x.fill();
+    x.fillStyle = '#ffe6a8'; x.beginPath(); x.arc(bx, ay + aw + 16, 3.2, 0, 7); x.fill();
+  }
+  // shelf plank under the display jars
+  x.fillStyle = 'rgba(0,0,0,.35)'; x.fillRect(0, h * 0.53, w, 5);
+  x.fillStyle = 'rgba(255,255,255,.07)'; x.fillRect(0, h * 0.53 - 2, w, 2);
+  drawFloor(x, w, h, wallH);
+}
+function drawFloor(x, w, h, wallH) {
+  const fg = x.createLinearGradient(0, wallH, 0, h);
+  fg.addColorStop(0, '#2a1a38'); fg.addColorStop(1, '#170e22');
+  x.fillStyle = fg; x.fillRect(0, wallH, w, h - wallH);
+  x.strokeStyle = 'rgba(255,255,255,.05)'; x.lineWidth = 1;
+  for (let i = -h; i < w; i += 44) { x.beginPath(); x.moveTo(i, wallH); x.lineTo(i + (w - wallH) * 0.6, h); x.stroke(); }
+  for (let i = 0; i < 4; i++) { x.beginPath(); x.moveTo(0, wallH + i * ((h - wallH) / 4) + 1); x.lineTo(w, wallH + i * ((h - wallH) / 4) + 1); x.stroke(); }
+}
+function buildCounter(w, h) {
+  counterCanvas = cv(w, h); const x = counterCanvas.getContext('2d');
+  const g = x.createLinearGradient(0, 0, 0, h);
+  g.addColorStop(0, '#6b3f2a'); g.addColorStop(0.18, '#8a5336'); g.addColorStop(1, '#3d2317');
+  x.fillStyle = g; x.fillRect(0, 0, w, h);
+  x.fillStyle = 'rgba(255,255,255,.14)'; x.fillRect(0, 0, w, 5);
+  // glass front
+  x.fillStyle = 'rgba(160,220,255,.14)'; x.fillRect(0, h * 0.18, w, h * 0.62);
+  x.strokeStyle = 'rgba(255,255,255,.25)'; x.lineWidth = 2; x.strokeRect(1, h * 0.18, w - 2, h * 0.62);
+  for (let i = 0; i < w; i += 56) { x.fillStyle = 'rgba(255,255,255,.08)'; x.fillRect(i, h * 0.18, 2, h * 0.62); }
+}
+
+/* ---------- jar for display case ---------- */
+const jarCache = new Map();
+function jarCanvas(recipe, fill, w, h) {
+  const key = recipe ? recipe.id + ':' + Math.round(fill * 10) : 'empty';
+  if (jarCache.has(key)) return jarCache.get(key);
+  const c = cv(w, h), x = c.getContext('2d');
+  x.clearRect(0, 0, w, h);
+  const jw = w * 0.72, jh = h * 0.78, jx = (w - jw) / 2, jy = h - jh;
+  // jar body
+  x.fillStyle = 'rgba(190,225,255,.16)'; rrect(x, jx, jy, jw, jh, 8); x.fill();
+  x.strokeStyle = 'rgba(230,245,255,.55)'; x.lineWidth = 2; rrect(x, jx, jy, jw, jh, 8); x.stroke();
+  // lid
+  x.fillStyle = '#c9a227'; rrect(x, jx - 3, jy - h * 0.08, jw + 6, h * 0.09, 4); x.fill();
+  // sweets inside
+  if (recipe) {
+    const candy = sweetIcon(recipe, 30);
+    const rows = Math.ceil(jh / 26);
+    const total = Math.max(0, Math.round(fill * rows * 3));
+    for (let i = 0; i < total; i++) {
+      const col = i % 3, row = Math.floor(i / 3) % rows;
+      x.drawImage(candy, jx + 4 + col * (jw - 12) / 3, jy + 5 + row * 26, 24, 24);
+    }
+    // label
+    x.fillStyle = 'rgba(20,12,30,.72)'; rrect(x, jx + 3, jy + jh * 0.62, jw - 6, h * 0.16, 4); x.fill();
+    x.fillStyle = '#ffd45e'; x.font = 'bold ' + Math.round(Math.max(7, h * 0.1)) + 'px Trebuchet MS, sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('★'.repeat(recipe.tier), w / 2, jy + jh * 0.62 + h * 0.08);
+  } else {
+    x.fillStyle = 'rgba(255,255,255,.2)'; x.font = 'bold ' + Math.round(h * 0.1) + 'px sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('EMPTY', w / 2, jy + jh / 2);
+  }
+  jarCache.set(key, c);
+  return c;
+}
+
+/* ---------- customers ---------- */
+const custCache = new Map();
+function customerCanvas(arch, w, h) {
+  const key = arch + ':' + w + ':' + h;
+  if (custCache.has(key)) return custCache.get(key);
+  const c = cv(w, h), x = c.getContext('2d');
+  const A = ARCH[arch];
+  x.clearRect(0, 0, w, h);
+  const cx = w / 2;
+  // body
+  x.fillStyle = A.hue; x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2;
+  rrect(x, cx - w * 0.24, h * 0.42, w * 0.48, h * 0.5, 10); x.fill(); x.stroke();
+  // arms
+  x.strokeStyle = A.hue; x.lineWidth = Math.max(4, w * 0.09); x.lineCap = 'round';
+  x.beginPath(); x.moveTo(cx - w * 0.24, h * 0.52); x.lineTo(cx - w * 0.33, h * 0.72); x.stroke();
+  x.beginPath(); x.moveTo(cx + w * 0.24, h * 0.52); x.lineTo(cx + w * 0.33, h * 0.72); x.stroke();
+  // legs
+  x.strokeStyle = '#2c2038'; x.lineWidth = Math.max(4, w * 0.1);
+  x.beginPath(); x.moveTo(cx - w * 0.12, h * 0.9); x.lineTo(cx - w * 0.14, h * 0.99); x.stroke();
+  x.beginPath(); x.moveTo(cx + w * 0.12, h * 0.9); x.lineTo(cx + w * 0.14, h * 0.99); x.stroke();
+  // head
+  x.fillStyle = '#f2c9a0'; x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 2;
+  x.beginPath(); x.arc(cx, h * 0.26, w * 0.24, 0, 7); x.fill(); x.stroke();
+  // hair
+  x.fillStyle = arch === 'kids' ? '#8a4b2a' : arch === 'foodie' ? '#2b2b33' : arch === 'tourist' ? '#d9b26a' : arch === 'health' ? '#7a5230' : '#43302a';
+  x.beginPath(); x.arc(cx, h * 0.24, w * 0.245, Math.PI * 1.05, Math.PI * 1.95); x.fill();
+  // eyes
+  x.fillStyle = '#241a18';
+  x.beginPath(); x.arc(cx - w * 0.085, h * 0.25, w * 0.022, 0, 7); x.fill();
+  x.beginPath(); x.arc(cx + w * 0.085, h * 0.25, w * 0.022, 0, 7); x.fill();
+  // accessory
+  x.save();
+  if (arch === 'office') { x.fillStyle = '#c0392b'; rrect(x, cx + w * 0.22, h * 0.5, w * 0.2, h * 0.22, 3); x.fill(); }
+  if (arch === 'gift') { x.fillStyle = '#ffcf5c'; rrect(x, cx - w * 0.34, h * 0.44, w * 0.18, h * 0.16, 3); x.fill(); }
+  if (arch === 'tourist') { x.fillStyle = '#e0653a'; rrect(x, cx - w * 0.32, h * 0.46, w * 0.16, h * 0.14, 3); x.fill(); }
+  if (arch === 'health') { x.fillStyle = '#6ee7a0'; rrect(x, cx - w * 0.32, h * 0.44, w * 0.16, h * 0.14, 3); x.fill(); }
+  if (arch === 'foodie') { x.fillStyle = '#e8d3b0'; x.beginPath(); x.arc(cx, h * 0.2, w * 0.26, 0, 7); x.fill(); x.fillStyle = '#c39bff'; x.beginPath(); x.arc(cx, h * 0.2, w * 0.26, 0, 7); x.stroke(); }
+  x.restore();
+  custCache.set(key, c);
+  return c;
+}
+
+/* ---------- bubbles / particles ---------- */
+const bubCache = new Map();
+function bubbleCanvas(kind, size) {
+  const key = kind + ':' + size;
+  if (bubCache.has(key)) return bubCache.get(key);
+  const c = cv(size, size), x = c.getContext('2d');
+  x.clearRect(0, 0, size, size);
+  if (kind === 'heart') {
+    x.fillStyle = '#ff5d8f'; x.beginPath();
+    const s = size * 0.36, cx = size / 2, cy = size * 0.55;
+    x.moveTo(cx, cy + s * 0.85);
+    x.bezierCurveTo(cx - s * 1.3, cy - s * 0.15, cx - s * 0.45, cy - s * 1.1, cx, cy - s * 0.35);
+    x.bezierCurveTo(cx + s * 0.45, cy - s * 1.1, cx + s * 1.3, cy - s * 0.15, cx, cy + s * 0.85);
+    x.fill();
+  } else if (kind === 'anger') {
+    x.fillStyle = '#ff7a6b';
+    x.font = 'bold ' + Math.round(size * 0.8) + 'px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('!', size / 2, size * 0.58);
+  } else if (kind === 'star') {
+    x.fillStyle = '#ffd45e'; x.font = 'bold ' + Math.round(size * 0.7) + 'px sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('★', size / 2, size * 0.55);
+  } else if (kind === 'crate') {
+    x.strokeStyle = '#ffd45e'; x.lineWidth = 2; x.fillStyle = 'rgba(255,212,94,.2)';
+    rrect(x, size * 0.18, size * 0.28, size * 0.64, size * 0.48, 5); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(size * 0.18, size * 0.52); x.lineTo(size * 0.82, size * 0.52); x.stroke();
+  } else if (kind.indexOf('e:') === 0) {
+    x.fillStyle = 'rgba(255,255,255,.95)';
+    rrect(x, size * 0.08, size * 0.08, size * 0.84, size * 0.72, size * 0.18); x.fill();
+    x.beginPath(); x.moveTo(size * 0.34, size * 0.78); x.lineTo(size * 0.5, size * 0.96); x.lineTo(size * 0.56, size * 0.78); x.closePath(); x.fill();
+    x.font = Math.round(size * 0.42) + 'px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(kind.slice(2), size / 2, size * 0.42);
+  } else {
+    // craving bubble: rounded speech bubble with an icon glyph
+    x.fillStyle = 'rgba(255,255,255,.95)';
+    rrect(x, size * 0.08, size * 0.08, size * 0.84, size * 0.72, size * 0.18); x.fill();
+    x.beginPath(); x.moveTo(size * 0.34, size * 0.78); x.lineTo(size * 0.5, size * 0.96); x.lineTo(size * 0.56, size * 0.78); x.closePath(); x.fill();
+  }
+  bubCache.set(key, c);
+  return c;
+}
+function textCanvas(text, color, size, w, h) {
+  const c = cv(w || 96, h || 40), x = c.getContext('2d');
+  x.clearRect(0, 0, c.width, c.height);
+  x.font = 'bold ' + Math.round(size || 20) + 'px Trebuchet MS, sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.lineWidth = 4; x.strokeStyle = 'rgba(15,8,22,.85)';
+  x.strokeText(text, c.width / 2, c.height / 2);
+  x.fillStyle = color || '#ffd45e';
+  x.fillText(text, c.width / 2, c.height / 2);
+  return c;
+}
+
+/* ==================================================================
+   RENDERERS
+   ================================================================== */
+const View = (() => {
+  let stage, three = null, THREE = null, renderer = null, scene = null, camera = null, sprites = [];
+  let fb = null, fx = null, W = 0, H = 0, dpr = 1;
+  const texCache = new Map(); // canvas -> {tex, last}
+  let frameNo = 0;
+
+  function init(stageEl) {
+    stage = stageEl;
+    fb = document.getElementById('fallbackCanvas');
+    fx = fb.getContext('2d');
+    resize();
+  }
+  async function init3D() {
+    try {
+      THREE = await import('three');
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setClearColor(0x000000, 0);
+      renderer.domElement.id = 'threeCanvas';
+      renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1';
+      scene = new THREE.Scene();
+      camera = new THREE.OrthographicCamera(0, W, 0, H, -500, 500);
+      camera.position.set(0, 0, 100);
+      scene.add(camera);
+      renderer.setSize(W, H, false);
+      if (!webglWorks()) {
+        console.warn('WebGL present but not rasterising — falling back to the 2D renderer.');
+        renderer.dispose();
+        renderer = null;
+        return false;
+      }
+      stage.appendChild(renderer.domElement);
+      fb.style.display = 'none';
+      return true;
+    } catch (e) {
+      console.warn('Three.js unavailable, using 2D fallback renderer.', e);
+      renderer = null;
+      return false;
+    }
+  }
+  /* capability probe: some environments expose WebGL but never rasterise */
+  function webglWorks() {
+    try {
+      const c = document.createElement('canvas');
+      c.width = 4; c.height = 4;
+      const x = c.getContext('2d');
+      x.fillStyle = '#ff0000'; x.fillRect(0, 0, 4, 4);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: false });
+      const sp = new THREE.Sprite(mat);
+      sp.position.set(W / 2, H / 2, 0);
+      sp.scale.set(4, 4, 1);
+      scene.add(sp);
+      renderer.render(scene, camera);
+      const gl = renderer.getContext();
+      const px = new Uint8Array(4);
+      gl.readPixels(Math.round(W / 2), Math.round(H / 2), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      scene.remove(sp);
+      mat.dispose(); tex.dispose();
+      return px[3] > 0 && (px[0] > 100 || px[1] > 100);
+    } catch (e) { return false; }
+  }
+  function resize() {
+    W = stage.clientWidth || 360; H = stage.clientHeight || 300;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (fb) { fb.width = W * dpr; fb.height = H * dpr; fb.style.width = W + 'px'; fb.style.height = H + 'px'; fx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+    if (renderer) { renderer.setSize(W, H, false); camera.left = 0; camera.right = W; camera.top = 0; camera.bottom = H; camera.updateProjectionMatrix(); }
+    const hud = document.getElementById('hud');
+    HUD_H = hud ? Math.round(hud.getBoundingClientRect().height) : 66;
+    if (typeof S !== 'undefined' && S.phase === PHASE_HOME) {
+      buildHomeBackdrop(W, H);
+    } else {
+      buildBackdrop(W, H);
+      buildCounter(W, Math.max(40, Math.round(H * 0.16)));
+    }
+  }
+  function texFor(canvas) {
+    let e = texCache.get(canvas);
+    if (!e) {
+      const t = new THREE.CanvasTexture(canvas);
+      t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
+      t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
+      e = { tex: t, last: frameNo }; texCache.set(canvas, e);
+    }
+    e.last = frameNo;
+    return e.tex;
+  }
+  function render3D(list) {
+    while (sprites.length < list.length) {
+      const m = new THREE.SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false });
+      const s = new THREE.Sprite(m);
+      s.center.set(0.5, 0.5);
+      scene.add(s); sprites.push(s);
+    }
+    for (let i = 0; i < sprites.length; i++) {
+      const sp = sprites[i];
+      if (i >= list.length) { sp.visible = false; continue; }
+      const it = list[i];
+      sp.visible = true;
+      sp.material.map = texFor(it.canvas);
+      sp.material.opacity = it.alpha === undefined ? 1 : it.alpha;
+      sp.material.needsUpdate = true;
+      sp.position.set(it.x, it.y, it.z || 0);
+      sp.scale.set(it.w, it.h, 1);
+    }
+    renderer.render(scene, camera);
+    // dispose stale textures
+    if ((frameNo & 31) === 0) {
+      texCache.forEach((e, k) => { if (frameNo - e.last > 60) { e.tex.dispose(); texCache.delete(k); } });
+    }
+  }
+  function render2D(list) {
+    fx.clearRect(0, 0, W, H);
+    for (const it of list) {
+      fx.globalAlpha = it.alpha === undefined ? 1 : it.alpha;
+      fx.drawImage(it.canvas, it.x - it.w / 2, it.y - it.h / 2, it.w, it.h);
+    }
+    fx.globalAlpha = 1;
+  }
+  function render(list) {
+    frameNo++;
+    if (renderer) render3D(list); else render2D(list);
+  }
+  return {
+    init, init3D, resize, render,
+    get three() { return renderer; },
+    hudHeight: () => HUD_H,
+    homeCanvas: () => homeCanvas,
+    counterCanvas: () => counterCanvas,
+    debug: () => ({
+      hasRenderer: !!renderer, sprites: sprites.length, W, H,
+      cam: camera ? [camera.left, camera.right, camera.top, camera.bottom, camera.position.x, camera.position.y, camera.position.z] : null,
+      texCount: texCache.size,
+      sprite0: sprites[0] ? { x: sprites[0].position.x, y: sprites[0].position.y, z: sprites[0].position.z, sx: sprites[0].scale.x, sy: sprites[0].scale.y, vis: sprites[0].visible, map: !!sprites[0].material.map, op: sprites[0].material.opacity } : null,
+    }),
+  };
+})();
+/* ==================================================================
+   SIM — market, customers, satisfaction, crafting, day cycle
+   ================================================================== */
+const FX = [];   // floating particles in shop space
+
+const MARKET_EVENTS = [
+  { id: 'cocoa', n: 'Cocoa Shortage',      mult: { cocoa: 1.55, chocolate: 1.2 }, d: 'Cocoa futures spike 55%.' },
+  { id: 'berry', n: 'Berry Harvest Surplus', mult: { strawberry: 0.55, yuzu: 0.62 }, d: 'Berries glut the market.' },
+  { id: 'sugar', n: 'Sugar Glut',          mult: { sugar: 0.55, powder: 0.6 }, d: 'Sugar floods the warehouses.' },
+  { id: 'dairy', n: 'Dairy Shortage',      mult: { butter: 1.5, honey: 1.25 }, d: 'Butter and honey cost more.' },
+  { id: 'chili', n: 'Chili Craze',         mult: { chili: 0.55, espresso: 1.2 }, d: 'Chili is cheap and hot.' },
+  { id: 'calm',  n: 'Stable Market',       mult: {}, d: 'Prices are steady today.' },
+];
+
+function stageW() { return document.getElementById('stage').clientWidth || 360; }
+function stageH() { return document.getElementById('stage').clientHeight || 300; }
+
+function addFloat(text, color, x, y, w, h) {
+  FX.push({ canvas: textCanvas(text, color, h ? h * 0.62 : 18, w || 96, h || 34), x, y, vy: -34, life: 1.2, max: 1.2, kind: 'text' });
+}
+function addBubble(kind, x, y) {
+  FX.push({ canvas: bubbleCanvas(kind, 30), x, y, vy: -16, life: 1.4, max: 1.4, kind: 'bubble' });
+}
+
+/* ---------------- MARKET ---------------- */
+function refreshMarket(firstDay) {
+  const ev = MARKET_EVENTS[(Math.random() * MARKET_EVENTS.length) | 0];
+  S.marketEvent = ev;
+  for (const id of ING_IDS) {
+    const base = ING[id].c;
+    const m = S.market[id];
+    m.prev = m.price;
+    let p = base * (firstDay ? 1 : m.price * rnd(0.85, 1.15));
+    if (ev.mult[id]) p *= ev.mult[id];
+    p = clamp(p, base * 0.45, base * 1.9);
+    m.price = Math.round(p * 1000) / 1000;
+    m.delta = m.price - m.prev;
+    S.ing[id].price = m.price;
+  }
+}
+function wholesalePrice(id) { return S.market[id].price * 0.88; }
+function retailPrice(id) { return S.market[id].price * 1.2; }
+function supplierMult() { return S.supplier && S.supplier.daysLeft > 0 ? 0.85 : 1; }
+
+/* purchases are made in 1 kg packs (1000 g); ingredient stock is tracked in grams */
+function buyNow(id, packs) {
+  packs = packs || 1;
+  const cost = retailPrice(id) * packs;
+  if (S.cash < cost) { toast('Not enough cash'); Audio.bad(); return false; }
+  S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
+  S.ing[id].lots.push({ qty: packs * 1000, exp: S.day + (SHELF_DAYS[id] || 10), buy: retailPrice(id) });
+  Audio.pour();
+  return true;
+}
+function buyWholesale(id, packs) {
+  packs = packs || 20;
+  const disc = packs >= 20 ? 0.82 : packs >= 10 ? 0.88 : 0.94;
+  const price = S.market[id].price * disc * supplierMult();
+  const cost = price * packs;
+  if (S.cash < cost) { toast('Not enough cash'); Audio.bad(); return false; }
+  S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
+  S.pendingOrders = S.pendingOrders || [];
+  S.pendingOrders.push({ id, grams: packs * 1000, price });
+  toast('Order placed — arrives tomorrow');
+  Audio.click();
+  return true;
+}
+function deliverPending() {
+  S.pendingOrders = S.pendingOrders || [];
+  for (const o of S.pendingOrders) S.ing[o.id].lots.push({ qty: o.grams, exp: S.day + (SHELF_DAYS[o.id] || 10), buy: o.price });
+  if (S.pendingOrders.length) toast('Wholesale delivery arrived');
+  S.pendingOrders = [];
+}
+
+/* ---------------- DEMAND ---------------- */
+function advertVolMult(arch) {
+  let m = 1, tagBoost = 0;
+  for (const a of S.adverts) {
+    const A = ADVERTS[a.type];
+    if (!A) continue;
+    if (!A.target || A.target.includes(arch)) m *= A.vol;
+    if (a.tag) tagBoost = Math.max(tagBoost, A.tagBoost);
+  }
+  return { m, tagBoost };
+}
+function weatherBoost(tag) { return (WEATHER[S.weather] && WEATHER[S.weather].boost[tag]) || 0; }
+function isRushHour() { return (S.clock >= 12 * 60 && S.clock < 14 * 60) || (S.clock >= 15 * 60 + 30 && S.clock < 17 * 60); }
+function spawnRatePerMin() {
+  // walk-in foot traffic only exists once the retail shop is open
+  if (S.phase !== PHASE_SHOP || !S.shopOpen) return 0;
+  let base = 0.04;                                  // customers per game-minute baseline
+  base *= 0.42 + S.rep * 0.42;                      // reputation
+  const a = advertVolMult('kids');
+  base *= a.m;
+  if (isRushHour()) base *= 1.9;
+  if (WEATHER[S.weather]) base *= WEATHER[S.weather].mult;
+  if (S.event && S.event.id === 'festival') base *= 1.6;
+  if (S.event && S.event.id === 'pricewar') base *= 1.35;
+  if (S.adverts.some((x) => x.type === 'influencer')) base *= 1.25;
+  return base;
+}
+function pickCraving(arch) {
+  const A = ARCH[arch];
+  const tags = [];
+  const n = 1 + (Math.random() < 0.45 ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const t = A.tags[(Math.random() * A.tags.length) | 0];
+    if (!tags.includes(t)) tags.push(t);
+  }
+  if (S.trend && Math.random() < 0.45 && !tags.includes(S.trend)) tags.push(S.trend);
+  return tags;
+}
+function spawnCustomer() {
+  if (S.customers.length >= SPAWN_CAP) return;
+  const { m: volMult } = advertVolMult('foodie');
+  // weighted archetype pick (foodie boost ignored here, kept for clarity)
+  const weights = ARCH_IDS.map((k) => ARCH[k].vol * (k === 'foodie' && volMult > 1 ? volMult : 1));
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total, arch = ARCH_IDS[0];
+  for (let i = 0; i < ARCH_IDS.length; i++) { r -= weights[i]; if (r <= 0) { arch = ARCH_IDS[i]; break; } }
+  const A = ARCH[arch];
+  let tier = A.tier;
+  if (S.adverts.some((a) => a.type === 'influencer')) tier = Math.max(tier, 4);
+  const craving = pickCraving(arch);
+  const qty = arch === 'gift' ? 2 + ((Math.random() * 4) | 0) : 1;
+  const c = {
+    id: uid('c'), arch, x: stageW() + 50, targetX: 0, state: 'entering',
+    craving, budget: Math.round(rnd(A.budget[0], A.budget[1]) * (arch === 'gift' ? qty : 1) * 100) / 100,
+    qty, tier, maxPatience: A.patience * rnd(0.8, 1.2), patience: 0, wait: 0, served: false, anim: rnd(0, 6),
+  };
+  c.patience = c.maxPatience;
+  S.stats.demo[arch] = (S.stats.demo[arch] || 0) + 1;
+  S.customers.push(c);
+}
+
+/* ---------------- PRICING / DEMAND ---------------- */
+function priceOf(r) { return Math.round((r.bv * (S.prices[r.id] || 1)) * 100) / 100; }
+function tolerance(r) {
+  let tol = 0.55 + (S.rep / 5) * 0.75;
+  if (S.event && S.event.id === 'pricewar') tol -= 0.12;
+  if (r && S.trend && r.tags.includes(S.trend)) tol += 0.2;   // trending flavours command a premium
+  return tol;
+}
+function elasticity(r) {
+  const p = priceOf(r), ratio = p / (r.bv || 1);
+  const tol = tolerance(r);
+  if (ratio <= 1) return { pct: Math.round((1 - ratio) * 70), label: 'Cheap', cls: 'g', demand: 1 + (1 - ratio) * 0.5 };
+  if (ratio <= tol) return { pct: Math.round((ratio - 1) * 60), label: 'Fair', cls: '', demand: 1 - (ratio - 1) * 0.35 };
+  return { pct: Math.round((ratio - tol) * 120), label: 'Premium', cls: 'r', demand: Math.max(0.15, 1 - (ratio - tol) * 1.6) };
+}
+function demandMult(r) {
+  let m = 1;
+  for (const t of r.tags) m *= 1 + weatherBoost(t);
+  if (S.trend && r.tags.includes(S.trend)) m *= 1.35;
+  for (const a of S.adverts) {
+    if (a.tag && r.tags.includes(a.tag)) m *= 1 + ADVERTS[a.type].tagBoost;
+  }
+  m *= elasticity(r).demand;
+  if (S.event && S.event.id === 'pricewar') m *= 0.85;
+  return m;
+}
+
+/* ---------------- SERVING ---------------- */
+function bestMatch(c) {
+  const candidates = [];
+  for (const r of S.recipes) {
+    const st = S.stock[r.id];
+    if (!st || st.qty <= 0) continue;
+    if (!S.caseSlots.includes(r.id)) continue;
+    const overlap = r.tags.filter((t) => c.craving.includes(t)).length;
+    const dm = demandMult(r);
+    const tierFit = r.tier >= c.tier ? (r.tier - c.tier) * 2 : -(c.tier - r.tier) * 6;
+    const score = overlap * 14 + tierFit + r.appeal * 8 + dm * 8 - (priceOf(r) / (r.bv || 1) - 1) * 6;
+    candidates.push({ r, score, overlap, dm, tierFit });
+  }
+  candidates.sort((a, b) => b.score - a.score);
+  return candidates[0] || null;
+}
+/* reputation follows a smoothed average of customer satisfaction */
+function repUpdate(sat) {
+  S.satAvg = (S.satAvg === undefined ? 50 : S.satAvg) * 0.94 + sat * 0.06;
+  const target = 1 + S.satAvg / 25;
+  S.rep = clamp(S.rep + (target - S.rep) * 0.07, 1, 5);
+}
+function serveCustomer(c) {
+  if (c.state !== 'queue') return;
+  c.state = 'served'; c.served = true;
+  const W = stageW();
+  const match = bestMatch(c);
+  let sat = 68, revenue = 0, label = '';
+  if (!match) {
+    sat = 34; S.stats.angry++; S.stats.dayAngry++;
+    c.mood = 'anger';
+    addBubble('anger', c.x, c.floorY - 58);
+    addFloat('NO STOCK', '#ff7a6b', c.x, c.floorY - 78);
+    if ((S.noStockNotice || 0) <= 0) { notify('Nothing on display — craft stock and fill your case'); S.noStockNotice = 30; }
+    Audio.angry();
+    S.lastEventText = 'Customer left — nothing matched their craving.';
+  } else {
+    const r = match.r, st = S.stock[r.id];
+    const unit = priceOf(r);
+    const qty = Math.min(c.qty, st.qty);
+    const total = unit * qty;
+    const over = total - c.budget;
+    const effTier = r.tier + (st.bonusTier || 0);
+    sat += match.overlap * 8 + (effTier - 1) * 6 + (r.appeal - 0.5) * 10;
+    if (match.overlap === 0) sat -= 26;                       // not what they craved
+    if (effTier < c.tier) sat -= (c.tier - effTier) * 9;       // below their quality bar
+    sat += (c.patience / c.maxPatience) * 22 - 14;
+    sat += (S.hygiene - 50) / 6;
+    if (over > 0) sat -= Math.min(45, (over / Math.max(1, c.budget)) * 60);
+    else sat += Math.min(12, (-over / Math.max(1, c.budget)) * 25);
+    if (st.fresh < 55) sat -= 12;
+    if (match.dm < 0.7) sat -= (0.7 - match.dm) * 22;   // unpopular / overpriced item
+    sat = clamp(sat, 0, 100);
+    if (sat < 32) {
+      // refuses / complains
+      S.stats.angry++; S.stats.dayAngry++;
+      c.mood = 'anger';
+      addBubble('anger', c.x, c.floorY - 58);
+      addFloat('TOO DEAR', '#ff7a6b', c.x, c.floorY - 78);
+      Audio.angry();
+      S.lastEventText = 'Customer balked at the price.';
+    } else {
+      st.qty -= qty;
+      revenue = total;
+      S.cash += revenue;
+      S.stats.rev += revenue; S.stats.dayRev += revenue;
+      S.stats.served++; S.stats.dayServed++;
+      if (sat > 80) { const tip = revenue * 0.12; S.cash += tip; S.stats.tips += tip; S.stats.rev += tip; S.stats.dayRev += tip; revenue += tip; }
+      for (const a of S.adverts) { S.stats.adRev[a.type] = (S.stats.adRev[a.type] || 0) + revenue; }
+      c.mood = sat > 70 ? 'heart' : 'star';
+      addFloat('+' + money0(revenue), '#ffd45e', c.x, c.floorY - 78);
+      if (sat > 70) addBubble('heart', c.x, c.floorY - 58);
+      Audio.cash();
+    }
+  }
+  S.stats.satSum += sat; S.stats.satCount++;
+  S.stats.daySat += sat; S.stats.daySatN++;
+  S.stats.waitAcc = (S.stats.waitAcc || 0) + c.wait; S.stats.waitN = (S.stats.waitN || 0) + 1;
+  S.stats.matchAcc = (S.stats.matchAcc || 0) + (match ? match.overlap : 0); S.stats.matchN = (S.stats.matchN || 0) + 1;
+  repUpdate(sat);
+  S.hygiene = clamp(S.hygiene - 0.12, 0, 100);
+  c.leaveTo = -60;
+  S.lastEventText = (S.lastEventText || '') + (S.lastEventText ? ' ' : '') + 'Customer: ' + Math.round(sat) + '% satisfaction.';
+}
+
+/* ---------------- CRAFTING ---------------- */
+function craftCost(r, qty) {
+  let c = 0;
+  for (const id of [r.base, ...r.flavors, r.coat]) if (ING[id]) c += (GRAMS[id] || 10) * ING[id].c / 1000 * qty;
+  return Math.round(c * 1000) / 1000;
+}
+function haveIngredients(r, qty) {
+  for (const id of [r.base, ...r.flavors, r.coat]) {
+    if (!ING[id]) continue;
+    const need = (GRAMS[id] || 10) * qty;
+    if (ingQty(id) < need) return false;
+  }
+  return true;
+}
+function consumeIngredients(r, qty) {
+  for (const id of [r.base, ...r.flavors, r.coat]) {
+    if (!ING[id]) continue;
+    let need = (GRAMS[id] || 10) * qty;
+    for (const lot of S.ing[id].lots) {
+      if (need <= 0) break;
+      const take = Math.min(lot.qty, need);
+      lot.qty -= take; need -= take;
+    }
+    S.ing[id].lots = S.ing[id].lots.filter((l) => l.qty > 0);
+  }
+}
+function queueCraft(r, qty, rush) {
+  if (!haveIngredients(r, qty)) { toast('Missing ingredients'); Audio.bad(); return false; }
+  const cost = craftCost(r, qty);
+  if (S.cash < cost) { toast('Not enough cash for materials'); Audio.bad(); return false; }
+  S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
+  consumeIngredients(r, qty);
+  const mixerBoost = 1 + S.upgrades.mixer * 0.25;
+  const total = Math.max(1, r.prepTime * qty * (rush ? 0.5 : 1) / mixerBoost);
+  S.queue.push({ id: uid('j'), rid: r.id, qty, rush: !!rush, prog: 0, total, state: 'queued' });
+  Audio.pour();
+  return true;
+}
+const CASE_CAP = 24;   // units a display slot can hold
+function finishJob(job) {
+  const r = S.recipes.find((x) => x.id === job.rid);
+  if (!r) return;
+  const ts = techStat(r);
+  const rushRisk = job.rush ? ts.risk * 2.2 + 0.06 : ts.risk * 0.35;
+  if (Math.random() < rushRisk) {
+    S.stats.waste += craftCost(r, job.qty) * 0.8; S.stats.dayWaste += craftCost(r, job.qty) * 0.8;
+    toast('BURNED BATCH! ' + r.name);
+    Audio.bad();
+    S.rep = clamp(S.rep - 0.05, 1, 5);
+    return;
+  }
+  const st = S.stock[r.id] || (S.stock[r.id] = { qty: 0, fresh: 100, tier: r.tier });
+  st.qty += job.qty;
+  st.tier = Math.max(st.tier || 0, r.tier);
+  st.bonusTier = Math.max(st.bonusTier || 0, S.staff.baker >= 2 ? 1 : 0);
+  st.fresh = 100;
+  // anything beyond the case capacity goes to the pantry (contracts only)
+  if (st.qty > CASE_CAP && S.phase === PHASE_SHOP && S.shopOpen) {
+    const overflow = st.qty - CASE_CAP;
+    st.qty = CASE_CAP;
+    S.pantry = S.pantry || {};
+    S.pantry[r.id] = (S.pantry[r.id] || 0) + overflow;
+  }
+  // freshly baked goods go straight on display if a slot is free
+  const freeSlot = S.caseSlots.findIndex((x) => !x);
+  if (freeSlot >= 0 && !S.caseSlots.includes(r.id)) S.caseSlots[freeSlot] = r.id;
+  S.xp += 4 + r.tier;
+  while (S.xp >= 40) { S.xp -= 40; S.skill = Math.min(6, S.skill + 1); toast('Skill up! Level ' + S.skill); }
+  Audio.timer();
+  addFloat('+' + job.qty + ' ' + r.name, '#6ee7a0', stageW() * 0.5, stageH() * 0.45, 220, 30);
+}
+function jobSlots() { return 2 + S.staff.baker; }
+
+/* ---------------- PHONE / MESSAGE ORDERS (Phase 1) ---------------- */
+function activeCalls() { return (S.phoneOrders || []).filter((o) => !o.done); }
+function phoneTitle(r, qty) {
+  const flav = r.flavors.length ? (NAME_B[r.flavors[0]] || '') : '';
+  const noun = CAT_NOUN[r.category] || 'Sweets';
+  return qty + ' ' + (flav ? flav + ' ' : '') + noun;
+}
+/* gentle call generator: max 3 live calls, no rush, generous deadline */
+function generatePhoneOrder() {
+  S.phoneOrders = S.phoneOrders || [];
+  if (activeCalls().length >= MAX_CALLS) return false;
+  const pool = S.recipes.length ? S.recipes : null;
+  if (!pool || !pool.length) return false;
+  const r = pool[(Math.random() * pool.length) | 0];
+  const qty = 1 + ((Math.random() * 7) | 0);
+  // gentle tier curve for Phase 1: mostly 1-2 star asks, occasional 3 star
+  const tier = clamp(1 + ((Math.random() * 2.4) | 0), 1, 3);
+  const tag = (r.tags.find((t) => t !== 'Artisan') || r.tags[0] || 'Sweet');
+  const pay = Math.round(r.bv * qty * 1.8 * 100) / 100;
+  S.phoneOrders.push({
+    id: uid('p'), title: phoneTitle(r, qty), qty, tier, tag,
+    due: S.day + 5, pay, done: false, fresh: true,
+  });
+  S.stats.callsMade++;
+  S.lastCallAt = S.clock;
+  Audio.chime();
+  notify('📞 New order: ' + qty + ' ' + (r.flavors.length ? (NAME_B[r.flavors[0]] || '') + ' ' : '') + (CAT_NOUN[r.category] || 'sweets'));
+  return true;
+}
+function callMatch(o) {
+  for (const r of S.recipes) {
+    if (r.tier < o.tier) continue;
+    if (!r.tags.includes(o.tag)) continue;
+    const st = S.stock[r.id];
+    const pantry = (S.pantry || {})[r.id] || 0;
+    if (st && st.qty + pantry >= o.qty) return r;
+  }
+  return null;
+}
+function deliverPhoneOrder(o) {
+  const r = callMatch(o);
+  if (!r) { toast('Not enough bakes for that order'); Audio.bad(); return false; }
+  let need = o.qty;
+  const fromCase = Math.min(S.stock[r.id].qty, need);
+  S.stock[r.id].qty -= fromCase;
+  need -= fromCase;
+  if (need > 0 && S.pantry && S.pantry[r.id]) {
+    const take = Math.min(S.pantry[r.id], need);
+    S.pantry[r.id] -= take;
+    if (S.pantry[r.id] <= 0) delete S.pantry[r.id];
+  }
+  S.cash += o.pay;
+  S.stats.rev += o.pay; S.stats.dayRev += o.pay;
+  S.stats.callsDone++;
+  S.phoneOrders = S.phoneOrders.filter((x) => x.id !== o.id);
+  S.lastEventText = 'Delivered ' + o.title + ' for ' + money(o.pay) + '.';
+  toast('Delivered! +' + money0(o.pay));
+  Audio.cash();
+  return true;
+}
+
+/* ---------------- OPEN RETAIL SHOP (phase transition) ---------------- */
+function openRetailShop() {
+  if (S.phase === PHASE_SHOP && S.shopOpen) return false;
+  if (S.cash < SHOP_LEASE) {
+    toast('Lease needs ' + money0(SHOP_LEASE) + ' — bake orders to raise it');
+    Audio.bad();
+    return false;
+  }
+  S.cash -= SHOP_LEASE;
+  S.stats.cost += SHOP_LEASE; S.stats.dayCost += SHOP_LEASE;
+  S.phase = PHASE_SHOP;
+  S.shopOpen = true;
+  S.leasePaid = true;
+  S.rentPerDay = SHOP_RENT;
+  Audio.good();
+  return true;
+}
+
+/* ---------------- CONTRACTS ---------------- */
+function generateOffer() {
+  const names = ['Matcha Truffle Box', 'Espresso Assortment', 'Yuzu Celebration Pack', 'Hazelnut Gift Hamper', 'Seasonal Mixed Box', 'Catering Sweet Tray'];
+  const r = S.recipes[(Math.random() * S.recipes.length) | 0];
+  if (!r) return;
+  const tier = clamp(1 + ((Math.random() * 3) | 0), 1, 5);
+  const qty = 4 + ((Math.random() * 7) | 0);
+  const due = S.day + 2 + ((Math.random() * 3) | 0);
+  const unit = Math.max(r.bv, 1);
+  S.offers.push({
+    id: uid('o'), title: names[(Math.random() * names.length) | 0],
+    qty, tier, tag: r.tags[0] || 'Sweet', due,
+    pay: Math.round(unit * qty * 2.5 * 100) / 100, need: r.tags[0],
+  });
+}
+function canDeliver(o) {
+  for (const r of S.recipes) {
+    if (r.tier < o.tier) continue;
+    if (!r.tags.includes(o.tag)) continue;
+    const st = S.stock[r.id];
+    const pantry = (S.pantry || {})[r.id] || 0;
+    if (st && st.qty + pantry >= o.qty) return r;
+  }
+  return null;
+}
+function deliverContract(o) {
+  const r = canDeliver(o);
+  if (!r) { toast('Not enough stock'); Audio.bad(); return false; }
+  const need = o.qty;
+  const fromCase = Math.min(S.stock[r.id].qty, need);
+  S.stock[r.id].qty -= fromCase;
+  const fromPantry = need - fromCase;
+  if (fromPantry > 0 && S.pantry && S.pantry[r.id]) {
+    S.pantry[r.id] -= fromPantry;
+    if (S.pantry[r.id] <= 0) delete S.pantry[r.id];
+  }
+  S.cash += o.pay; S.stats.rev += o.pay; S.stats.dayRev += o.pay;
+  S.contracts = S.contracts.filter((x) => x.id !== o.id);
+  S.rep = clamp(S.rep + 0.25, 1, 5);
+  toast('Contract fulfilled: +' + money0(o.pay));
+  Audio.good();
+  return true;
+}
+
+/* ---------------- WEATHER / EVENTS ---------------- */
+function newDayWeather() {
+  const w = pick(WEATHER_IDS);
+  S.weather = w;
+  const boostKeys = Object.keys(WEATHER[w].boost);
+  S.trend = boostKeys.length ? pick(boostKeys) : '';
+  const e = Math.random() < 0.45 ? pick(EVENTS) : null;
+  S.event = e ? { id: e.id, n: e.n, d: e.d, kind: e.kind } : null;
+  if (e && e.id === 'festival') { S.weather = 'festival'; S.trend = 'Fun'; }
+}
+
+/* ---------------- DAY CYCLE ---------------- */
+function dayWages() { return S.staff.cashier * 15 + S.staff.baker * 18 + S.staff.cleaner * 12; }
+function endDay() {
+  const st = S.stats;
+  const wages = dayWages();
+  S.cash -= wages; st.wages += wages; st.dayWages += wages;
+  // shop rent starts only after the retail shop is opened
+  const rent = (S.phase === PHASE_SHOP && S.shopOpen) ? (S.rentPerDay || SHOP_RENT) : 0;
+  if (rent) { S.cash -= rent; st.rent += rent; st.dayRent += rent; }
+  // overnight spoilage of ingredients
+  let spoiledIng = 0;
+  for (const id of ING_IDS) {
+    const lots = S.ing[id].lots.filter((l) => l.qty > 0);
+    const keep = [];
+    for (const l of lots) {
+      if (l.exp <= S.day) { spoiledIng += (l.qty / 1000) * (l.buy || 0); }
+      else keep.push(l);
+    }
+    S.ing[id].lots = keep;
+  }
+  st.waste += spoiledIng; st.dayWaste += spoiledIng;
+  // finished goods: lose freshness overnight, discount bin
+  let discountRevenue = 0, wasteGoods = 0;
+  for (const rid of Object.keys(S.stock)) {
+    const s = S.stock[rid];
+    s.fresh -= 25;
+    if (s.fresh <= 0) { wasteGoods += craftCost(S.recipes.find((r) => r.id === rid) || { cost: 0 }, s.qty); s.qty = 0; }
+    else if (s.fresh <= 25 && s.qty > 0) {
+      const r = S.recipes.find((x) => x.id === rid);
+      if (r) {
+        const sold = Math.floor(s.qty * 0.5);
+        const rev = sold * priceOf(r) * 0.6;
+        discountRevenue += rev; s.qty -= sold;
+      }
+    }
+  }
+  if (discountRevenue) { S.cash += discountRevenue; st.rev += discountRevenue; st.dayRev += discountRevenue; }
+  st.waste += wasteGoods; st.dayWaste += wasteGoods;
+
+  // contracts deadline
+  const missed = S.contracts.filter((c) => c.due < S.day);
+  for (const m of missed) S.rep = clamp(S.rep - 0.3, 1, 5);
+
+  st.days.push({
+    day: S.day, rev: st.dayRev, cost: st.dayCost + st.dayWages + st.dayAd,
+    waste: st.dayWaste, served: st.dayServed, angry: st.dayAngry,
+    sat: st.daySatN ? Math.round(st.daySat / st.daySatN) : 0, discount: discountRevenue,
+  });
+  const summary = {
+    day: S.day, rev: st.dayRev, cost: st.dayCost, wages: st.dayWages, ad: st.dayAd, rent,
+    waste: st.dayWaste, net: st.dayRev - st.dayCost - st.dayWages - st.dayAd - rent, served: st.dayServed,
+    angry: st.dayAngry, sat: st.daySatN ? Math.round(st.daySat / st.daySatN) : 0,
+    discount: discountRevenue, missed: missed.length, calls: st.callsDone, phase: S.phase,
+  };
+
+  // rollover
+  S.day++;
+  S.clock = OPEN_MIN;
+  st.dayRev = 0; st.dayCost = 0; st.dayWages = 0; st.dayAd = 0; st.dayRent = 0; st.dayWaste = 0; st.dayServed = 0; st.dayAngry = 0; st.daySat = 0; st.daySatN = 0;
+  st.callsDone = 0;
+  S.offers = [];
+  if (S.phase === PHASE_SHOP && S.shopOpen) {
+    S.hygiene = clamp(S.hygiene - 8 + S.staff.cleaner * 12 + S.upgrades.decor * 3, 10, 100);
+  }
+  S.adverts = S.adverts.filter((a) => { a.daysLeft--; return a.daysLeft > 0; });
+  if (S.supplier) { S.supplier.daysLeft--; if (S.supplier.daysLeft <= 0) S.supplier = null; }
+  // overdue phone calls lapse quietly — no rush, no penalty, they call back
+  const lapsed = (S.phoneOrders || []).filter((o) => o.due < S.day);
+  if (lapsed.length) {
+    S.phoneOrders = (S.phoneOrders || []).filter((o) => o.due >= S.day);
+    toast(lapsed.length + ' order' + (lapsed.length > 1 ? 's' : '') + ' lapsed — no rush, they will call back');
+  }
+  deliverPending();
+  refreshMarket(false);
+  newDayWeather();
+  generateOffer();
+  if (S.phase === PHASE_SHOP && S.shopOpen) {
+    if (S.event && S.event.id === 'inspector') runInspector();
+    if (S.event && S.event.id === 'critic') runCritic();
+  }
+  showDaySummary(summary, missed);
+  saveGame();
+}
+function runInspector() {
+  if (S.hygiene >= 60 && ingLotsFresh()) { toast('Health Inspector: PASSED'); Audio.good(); S.rep = clamp(S.rep + 0.15, 1, 5); }
+  else { const fine = Math.min(S.cash * 0.25, 60); S.cash -= fine; S.stats.cost += fine; S.stats.dayCost += fine; toast('Health Inspector: FINE ' + money0(fine)); Audio.bad(); S.rep = clamp(S.rep - 0.2, 1, 5); }
+}
+function runCritic() {
+  const stocked = S.recipes.filter((r) => S.stock[r.id] && S.stock[r.id].qty > 0);
+  if (!stocked.length) { toast('Critic found nothing to review'); return; }
+  stocked.sort((a, b) => b.tier - a.tier);
+  const best = stocked[0];
+  const score = Math.round(best.tier * 20 + best.appeal * 40 + S.hygiene * 0.2);
+  toast('Critic: ' + best.name + ' scored ' + score + '/100');
+  if (score >= 70) { S.rep = clamp(S.rep + 0.35, 1, 5); S.cash += 40; S.stats.rev += 40; S.stats.dayRev += 40; }
+  else { S.rep = clamp(S.rep - 0.15, 1, 5); }
+}
+
+/* ---------------- MAIN STEP ---------------- */
+function simStep(dtReal) {
+  const speed = S.speed;
+  if (speed === 0) return;
+  const mins = dtReal * MIN_PER_SEC * speed;   // game minutes (clock, crafting)
+  const rsec = dtReal * speed;                 // real seconds (patience, cashier, walking)
+  const prevClock = S.clock;
+  S.clock += mins;
+
+  // spawning (retail foot traffic only — Phase 1 home kitchen spawns nothing)
+  S.spawnAcc = (S.spawnAcc || 0) + spawnRatePerMin() * mins;
+  while (S.spawnAcc >= 1) { S.spawnAcc--; spawnCustomer(); }
+
+  // gentle phone calls (home phase + bulk orders after the shop opens)
+  S.callAcc = (S.callAcc || 0) + mins;
+  while (S.callAcc >= CALL_INTERVAL) {
+    S.callAcc -= CALL_INTERVAL;
+    if (generatePhoneOrder()) { /* new call */ }
+  }
+
+  // customers — HARD GATE: no walk-in queue AI before the shop is opened
+  if (S.phase === PHASE_SHOP && S.shopOpen) {
+  const W = stageW();
+  const queue = S.customers.filter((c) => c.state === 'queue' || c.state === 'entering');
+  queue.forEach((c, i) => {
+    const spacing = 54;
+    c.targetX = Math.max(30, W - 90 - i * spacing);
+    c.floorY = stageH() - 26;
+    if (c.state === 'entering') {
+      c.x += (c.targetX - c.x) * Math.min(1, rsec * 1.4);
+      if (Math.abs(c.targetX - c.x) < 4) c.state = 'queue';
+    } else if (c.state === 'queue') {
+      c.x += (c.targetX - c.x) * Math.min(1, rsec * 2.0);
+      c.wait += rsec;
+      c.patience -= rsec * (c.arch === 'kids' ? 1.5 : c.arch === 'office' ? 1.4 : 1);
+      if (c.patience <= 0) {
+        c.state = 'angry'; c.leaveTo = -70; c.mood = 'anger';
+        S.stats.angry++; S.stats.dayAngry++;
+        repUpdate(10);
+        S.stats.satSum += 10; S.stats.satCount++; S.stats.daySat += 10; S.stats.daySatN++;
+        addBubble('anger', c.x, c.floorY - 58); addFloat('TOO SLOW', '#ff7a6b', c.x, c.floorY - 78);
+        Audio.angry();
+        S.lastEventText = 'Customer walked out — waited too long.';
+      }
+    }
+  });
+  // leaving / cleanup
+  for (const c of S.customers) {
+    if (c.state === 'served' || c.state === 'angry' || c.state === 'leaving') {
+      c.x -= rsec * 85;
+      if (c.x < -60) c.dead = true;
+    }
+  }
+  S.customers = S.customers.filter((c) => !c.dead);
+
+  // auto-cashier (interval measured in real seconds)
+  if (S.settings.autoCashier && S.staff.cashier > 0) {
+    S.autoTimer = (S.autoTimer || 0) + rsec;
+    const gap = Math.max(0.6, 2.2 - S.staff.cashier * 0.5);
+    if (S.autoTimer >= gap) {
+      S.autoTimer = 0;
+      const q = S.customers.find((c) => c.state === 'queue');
+      if (q) serveCustomer(q);
+    }
+  }
+  }  // end HARD GATE (phase === SHOP && shopOpen)
+
+  // craft queue
+  const running = S.queue.filter((j) => j.state === 'running');
+  for (const j of S.queue) {
+    if (j.state === 'queued' && running.length + S.queue.filter((x) => x.state === 'running').length < jobSlots()) {
+      j.state = 'running';
+    }
+  }
+  for (const j of S.queue) {
+    if (j.state !== 'running') continue;
+    j.prog += mins;
+    if (j.prog >= j.total) { finishJob(j); j.state = 'done'; }
+  }
+  S.queue = S.queue.filter((j) => j.state !== 'done');
+
+  S.noStockNotice = (S.noStockNotice || 0) - mins;
+
+  // hygiene drift (shop only)
+  if (S.phase === PHASE_SHOP && S.shopOpen) S.hygiene = clamp(S.hygiene - mins * 0.0025, 0, 100);
+
+  // particles
+  for (const p of FX) { p.y += p.vy * mins * 0.5; p.life -= mins * 0.6; p.vy *= 0.985; }
+  for (let i = FX.length - 1; i >= 0; i--) if (FX[i].life <= 0) FX.splice(i, 1);
+
+  // day end
+  if (prevClock < CLOSE_MIN && S.clock >= CLOSE_MIN) endDay();
+}
+/* ==================================================================
+   UI — tabs, panels, modals, recipe creator, scene builder
+   ================================================================== */
+const TABS = [
+  { id: 'counter', ic: '🍬', n: 'Counter' },
+  { id: 'kitchen', ic: '🍳', n: 'Kitchen' },
+  { id: 'market', ic: '🧺', n: 'Market' },
+  { id: 'growth', ic: '📈', n: 'Growth' },
+  { id: 'ledger', ic: '📒', n: 'Ledger' },
+];
+let activeTab = 'counter';
+
+/* ---------- tiny helpers ---------- */
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+const urlCache = new Map();
+function iconURL(recipe, size) {
+  const key = recipe.id + ':' + size + ':' + recipe.tier;
+  if (urlCache.has(key)) return urlCache.get(key);
+  const u = sweetIcon(recipe, size || 72).toDataURL();
+  urlCache.set(key, u);
+  return u;
+}
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.getElementById('toast').appendChild(t);
+  setTimeout(() => { t.style.transition = 'opacity .3s'; t.style.opacity = '0'; setTimeout(() => t.remove(), 320); }, 1900);
+}
+function notify(msg) {
+  const n = document.getElementById('notif');
+  const d = document.createElement('div');
+  d.className = 'notif-item'; d.textContent = msg;
+  n.appendChild(d);
+  setTimeout(() => { d.style.transition = 'opacity .4s'; d.style.opacity = '0'; setTimeout(() => d.remove(), 420); }, 2400);
+  while (n.children.length > 3) n.removeChild(n.firstChild);
+}
+
+/* ---------- modal ---------- */
+function openModal(html) {
+  const m = document.getElementById('modal'), c = document.getElementById('modalCard');
+  c.innerHTML = html; m.classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modal').classList.add('hidden'); }
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'modal') closeModal();
+});
+
+/* ==================================================================
+   TABS + PANELS
+   ================================================================== */
+function renderTabs() {
+  const el = document.getElementById('tabs');
+  const queueN = S.customers.filter((c) => c.state === 'queue').length;
+  const offerN = S.offers.length;
+  el.innerHTML = TABS.map((t) => {
+    let badge = '';
+    if (t.id === 'counter' && queueN) badge = '<span class="badge">' + queueN + '</span>';
+    if (t.id === 'counter' && offerN) badge = '<span class="badge">' + offerN + '</span>';
+    if (t.id === 'kitchen' && S.queue.length) badge = '<span class="badge">' + S.queue.length + '</span>';
+    return '<button class="tab' + (t.id === activeTab ? ' on' : '') + '" data-act="tab" data-v="' + t.id + '">' +
+      '<span class="ic">' + t.ic + '</span><span>' + t.n + '</span>' + badge + '</button>';
+  }).join('');
+}
+function renderPanel(scrollTop) {
+  const p = document.getElementById('panel');
+  const fn = { counter: panelCounter, kitchen: panelKitchen, market: panelMarket, growth: panelGrowth, ledger: panelLedger }[activeTab];
+  p.innerHTML = fn();
+  p.scrollTop = scrollTop === undefined ? 0 : scrollTop;
+  renderTabs();
+}
+function refresh() { renderPanel(); updateHUD(); }
+
+/* ---------- shared: phone order board ---------- */
+function phoneBoard() {
+  const calls = activeCalls();
+  let h = '<div class="card"><h3>📞 Phone Orders <span class="pill ' + (calls.length ? 'y' : '') + '">' + calls.length + ' call' + (calls.length === 1 ? '' : 's') + '</span></h3>';
+  if (!calls.length) h += '<div class="empty">No calls on the board. The phone rings when a new order comes in — nothing is rushed.</div>';
+  for (const o of calls) {
+    const ready = !!callMatch(o);
+    h += '<div class="item"><div class="ic" style="display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>' +
+      '<div class="bd"><div class="nm">' + esc(o.title) + ' <span class="pill v">' + o.tier + '★+</span></div>' +
+      '<div class="mt">' + o.tag + ' · <span class="pill g">No Rush</span> · by Day ' + o.due + '</div>' +
+      '<div class="mt" style="color:var(--gold)">Pays ' + money(o.pay) + '</div>' +
+      (ready ? '' : '<div class="mt" style="color:var(--violet)">Bake ' + o.qty + '× a ' + o.tier + '★+ ' + o.tag + ' sweet</div>') + '</div>' +
+      '<button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver-phone" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver Order</button></div>';
+  }
+  h += '</div>';
+  return h;
+}
+function showCallsModal() {
+  openModal('<h2>📞 Phone Orders</h2>' + phoneBoard() +
+    '<div class="sep"></div><button class="btn wide" data-act="close-modal">Back to the kitchen</button>');
+}
+
+/* ---------- COUNTER ---------- */
+function panelCounter() {
+  const home = S.phase === PHASE_HOME;
+  const W = S.caseSlots.length;
+  const queue = S.customers.filter((c) => c.state === 'queue');
+  const listed = S.recipes.filter((r) => S.caseSlots.includes(r.id));
+  let h = '';
+
+  h += phoneBoard();
+
+  if (home) {
+    h += '<div class="card" style="border-color:#8a5a1e"><h3>🏪 Retail Counter · Locked</h3>' +
+      '<p>Your display cases, adverts and walk-in customers unlock when you open the retail shop.</p>' +
+      '<button class="btn wide gold" data-act="open-shop">Open Retail Shop — ' + money0(SHOP_LEASE) + ' lease</button>' +
+      '<p class="tiny">Currently ' + money0(S.cash) + ' in the tin. Bake phone orders to raise the lease money.</p></div>';
+    return h;
+  }
+
+  h += '<div class="card"><h3>Queue <span class="pill ' + (queue.length ? 'y' : '') + '">' + queue.length + ' waiting</span></h3>';
+  if (!queue.length) h += '<div class="empty">No customers yet. They arrive as reputation & adverts grow.</div>';
+  for (const c of queue) {
+    const pat = clamp(c.patience / c.maxPatience, 0, 1);
+    const craving = c.craving.map((t) => '<span class="pill v">' + t + '</span>').join(' ');
+    h += '<div class="queue-item"><div class="av"><img src="' + customerDataURL(c.arch) + '" alt=""></div>' +
+      '<div class="bd"><div class="nm">' + ARCH[c.arch].n + ' <span class="pill b">x' + c.qty + '</span> ' +
+      '<span class="pill ' + (c.tier >= 3 ? 'v' : '') + '">need ' + c.tier + '★</span></div>' +
+      '<div class="mt">' + craving + ' · budget ' + money(c.budget) + '</div>' +
+      '<div class="qbar"><i style="width:' + (pat * 100) + '%"></i></div></div>' +
+      '<button class="btn sm pri" data-act="serve" data-v="' + c.id + '">Serve</button></div>';
+  }
+  h += '<div class="row between" style="margin-top:8px">' +
+    '<span class="kv">Auto-cashier ' + (S.staff.cashier ? 'Lv' + S.staff.cashier : 'not hired') + '</span>' +
+    '<button class="btn sm ' + (S.settings.autoCashier ? 'gold' : '') + '" data-act="autocash">' + (S.settings.autoCashier ? 'ON' : 'OFF') + '</button></div>';
+  h += '</div>';
+
+  if (S.offers.length) {
+    h += '<div class="card"><h3>Special Orders</h3>';
+    for (const o of S.offers) {
+      h += '<div class="item"><div class="ic">📋</div><div class="bd"><div class="nm">' + esc(o.title) + '</div>' +
+        '<div class="mt">' + o.qty + 'x · ' + o.tier + '★+ · ' + o.tag + ' · due Day ' + o.due + '</div>' +
+        '<div class="mt" style="color:var(--gold)">Payout ' + money(o.pay) + ' <span class="pill y">2.5×</span></div></div>' +
+        '<button class="btn sm gold" data-act="accept-offer" data-v="' + o.id + '">Accept</button></div>';
+    }
+    h += '</div>';
+  }
+  if (S.contracts.length) {
+    h += '<div class="card"><h3>Active Contracts</h3>';
+    for (const o of S.contracts) {
+      const ready = canDeliver(o);
+      h += '<div class="item"><div class="ic">🤝</div><div class="bd"><div class="nm">' + esc(o.title) + '</div>' +
+        '<div class="mt">' + o.qty + 'x ' + o.tier + '★ ' + o.tag + ' · due Day ' + o.due +
+        (ready ? ' <span class="pill g">ready</span>' : ' <span class="pill r">need stock</span>') + '</div></div>' +
+        '<button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver</button></div>';
+    }
+    h += '</div>';
+  }
+
+  h += '<div class="h2">Display Case (' + W + ' slots)</div><div class="card"><div class="grid3">';
+  for (let i = 0; i < W; i++) {
+    const rid = S.caseSlots[i];
+    const r = rid ? S.recipes.find((x) => x.id === rid) : null;
+    h += '<button class="chipbtn" style="min-height:74px;flex-direction:column;display:flex;align-items:center;justify-content:center;gap:3px" data-act="slot" data-v="' + i + '">' +
+      (r ? '<img src="' + iconURL(r, 40) + '" style="width:34px;height:34px;border-radius:8px">' + '<span style="font-size:9px">' + esc(r.name.slice(0, 14)) + '</span>'
+         : '<span style="font-size:18px">➕</span><span style="font-size:9px">slot ' + (i + 1) + '</span>') + '</button>';
+  }
+  h += '</div><button class="btn wide blue" style="margin-top:8px" data-act="autofill">Auto-fill empty slots with stocked sweets</button>' +
+    '<p class="tiny" style="margin-top:6px">Each slot holds up to 24 units. Overflow moves to the pantry and can only fill catering contracts.</p></div>';
+
+  h += '<div class="h2">Pricing</div>';
+  if (!listed.length) h += '<div class="empty">Put sweets in the display case to price them.</div>';
+  for (const r of listed) {
+    const el = elasticity(r);
+    const st = S.stock[r.id] || { qty: 0, fresh: 100 };
+    h += '<div class="card"><div class="row between"><div class="row" style="gap:8px">' +
+      '<img src="' + iconURL(r, 44) + '" style="width:40px;height:40px;border-radius:10px">' +
+      '<div><div class="nm" style="font-size:13px;font-weight:800">' + esc(r.name) + '</div>' +
+      '<div class="mt">' + r.tier + '★ · stock ' + st.qty + ' · fresh ' + st.fresh + '%</div></div></div>' +
+      '<div style="text-align:right"><div style="font-weight:800;color:var(--gold)">' + money(priceOf(r)) + '</div>' +
+      '<div class="pill ' + el.cls + '">' + el.label + ' ' + (el.pct > 0 ? '+' + el.pct + '%' : '') + '</div></div></div>' +
+      '<input type="range" min="0.5" max="2.5" step="0.05" value="' + (S.prices[r.id] || 1) + '" data-act="price" data-v="' + r.id + '">' +
+      '<div class="row between tiny"><span>0.5×</span><span>1× base ' + money(r.bv) + '</span><span>2.5×</span></div></div>';
+  }
+  return h;
+}
+
+/* ---------- KITCHEN ---------- */
+function panelKitchen() {
+  let h = '';
+  h += '<div class="card"><h3>Batch size <span class="pill y">' + CFG.batch + ' units</span></h3><div class="row">' +
+    [1, 3, 5, 10, 12].map((n) => '<button class="chipbtn' + (CFG.batch === n ? ' on' : '') + '" data-act="batch" data-v="' + n + '">' + n + '</button>').join('') +
+    '</div><p>Queue slots: ' + jobSlots() + ' · assist baker levels: ' + S.staff.baker + '</p></div>';
+
+  h += '<div class="card"><h3>Craft Queue</h3>';
+  if (!S.queue.length) h += '<div class="empty">Queue empty. Tap CRAFT below to start a batch.</div>';
+  for (const j of S.queue) {
+    const r = S.recipes.find((x) => x.id === j.rid);
+    const p = clamp(j.prog / j.total, 0, 1);
+    h += '<div style="margin-bottom:9px"><div class="row between"><b style="font-size:12px">' + esc(r ? r.name : '?') + ' ×' + j.qty + '</b>' +
+      '<span class="pill ' + (j.rush ? 'r' : 'b') + '">' + (j.rush ? 'RUSH' : 'normal') + ' ' + Math.round(p * 100) + '%</span></div>' +
+      '<div class="bar ' + (j.rush ? 'r' : '') + '"><i style="width:' + (p * 100) + '%"></i></div></div>';
+  }
+  h += '</div>';
+
+  h += '<div class="h2">Recipes (' + S.recipes.length + ')</div>';
+  for (const r of S.recipes) {
+    const st = S.stock[r.id] || { qty: 0, fresh: 100 };
+    const tech = r.techniques.map((t) => '<span class="pill v">' + TECH[t].n + '</span>').join(' ');
+    const have = haveIngredients(r, CFG.batch);
+    h += '<div class="item"><img class="ic" src="' + iconURL(r, 44) + '" alt="">' +
+      '<div class="bd"><div class="nm">' + esc(r.name) + ' <span class="pill y">' + r.tier + '★</span>' +
+      (st.qty ? '<span class="pill g">stock ' + st.qty + '</span>' : '') +
+      (S.pantry && S.pantry[r.id] ? '<span class="pill b">pantry ' + S.pantry[r.id] + '</span>' : '') + '</div>' +
+      '<div class="mt">' + r.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
+      '<div class="mt">cost ' + money(r.cost * CFG.batch) + ' · ' + r.prepTime + 'min · shelf ' + r.shelfLife + 'd · appeal ' + r.appeal + '</div>' +
+      (tech ? '<div class="mt">' + tech + '</div>' : '') +
+      '<div class="row" style="margin-top:6px">' +
+      '<button class="btn sm ' + (have ? 'green' : '') + '" data-act="craft" data-v="' + r.id + '"' + (have ? '' : ' disabled') + '>Craft ×' + CFG.batch + '</button>' +
+      '<button class="btn sm red" data-act="craft-rush" data-v="' + r.id + '"' + (have ? '' : ' disabled') + '>Rush</button>' +
+      '<button class="btn sm" data-act="tech" data-v="' + r.id + '">Techniques</button></div>' +
+      '</div></div>';
+  }
+  h += '<button class="btn wide gold" data-act="new-recipe">+ Create New Sweet</button>';
+  return h;
+}
+
+/* ---------- MARKET ---------- */
+function panelMarket() {
+  let h = '';
+  const ev = S.marketEvent;
+  h += '<div class="card" style="border-color:#8a5a1e"><h3>' + (ev ? ev.n : 'Market') + '</h3><p>' + (ev ? ev.d : 'Stable prices.') + '</p>' +
+    '<div class="row" style="margin-top:6px"><span class="pill b">Buy now: +20%</span><span class="pill g">Wholesale: -6% to -18%</span>' +
+    (S.supplier ? '<span class="pill v">Supplier -15% (' + S.supplier.daysLeft + 'd)</span>' : '') + '</div></div>';
+
+  if (!S.supplier && S.day >= 3) {
+    h += '<div class="card"><h3>Supplier Contract</h3><p>Sign a 7-day supply deal: 15% off every wholesale order.</p>' +
+      '<button class="btn wide gold" data-act="supplier">Sign Contract — ' + money0(150) + '</button></div>';
+  }
+
+  h += '<div class="h2">Ingredients</div>';
+  for (const id of ING_IDS) {
+    const m = S.market[id], qty = ingQty(id), fresh = ingFresh(id);
+    const up = m.delta >= 0;
+    h += '<div class="item"><div class="ic" style="display:flex;align-items:center;justify-content:center;font-size:22px">' +
+      '<span style="width:22px;height:22px;border-radius:50%;background:' + HUE[id] + ';border:1px solid rgba(0,0,0,.4)"></span></div>' +
+      '<div class="bd"><div class="nm">' + ING[id].n + (ING[id].base ? ' <span class="pill">base</span>' : ING[id].flav ? ' <span class="pill v">flavour</span>' : ' <span class="pill b">coating</span>') + '</div>' +
+      '<div class="mt">own ' + (qty / 1000).toFixed(2) + ' kg · fresh ' + fresh + '% · shelf ' + SHELF_DAYS[id] + 'd</div>' +
+      '<div class="mt" style="color:' + (up ? 'var(--red)' : 'var(--green)') + '">$' + m.price.toFixed(2) + '/kg ' + (up ? '▲' : '▼') + ' ' + Math.abs(m.delta).toFixed(2) + '</div>' +
+      '<div class="row" style="margin-top:5px">' +
+      '<button class="btn sm blue" data-act="buy-retail" data-v="' + id + '">1 kg · ' + money0(retailPrice(id)) + '</button>' +
+      '<button class="btn sm green" data-act="buy-wholesale" data-v="' + id + '">20 kg · ' + money0(wholesalePrice(id) * 0.82 * supplierMult() * 20) + '</button>' +
+      '</div></div></div>';
+  }
+  if ((S.pendingOrders || []).length) {
+    h += '<div class="card"><h3>Inbound</h3>';
+    for (const o of S.pendingOrders) h += '<p>' + ING[o.id].n + ' ×' + o.qty + ' · arrives tomorrow</p>';
+    h += '</div>';
+  }
+  return h;
+}
+
+/* ---------- GROWTH ---------- */
+function panelGrowth() {
+  const home = S.phase === PHASE_HOME;
+  let h = '';
+  if (home) {
+    h += '<div class="card" style="border-color:#8a6a1e"><h3>🏪 Open Retail Shop</h3>' +
+      '<p>Phase 2. Pay the lease and the street shop opens: display cases, adverts and walk-in customers all come online.</p>' +
+      '<div class="statgrid" style="margin-bottom:8px"><div class="stat"><div class="k">Lease</div><div class="v">' + money0(SHOP_LEASE) + '</div></div>' +
+      '<div class="stat"><div class="k">Your cash</div><div class="v">' + money0(S.cash) + '</div></div>' +
+      '<div class="stat"><div class="k">Daily rent</div><div class="v">' + money0(SHOP_RENT) + '</div></div>' +
+      '<div class="stat"><div class="k">Calls done</div><div class="v">' + (S.stats.callsDone || 0) + '</div></div></div>' +
+      '<button class="btn wide gold" data-act="open-shop"' + (S.cash < SHOP_LEASE ? ' disabled' : '') + '>' +
+      (S.cash < SHOP_LEASE ? 'Need ' + money0(SHOP_LEASE - S.cash) + ' more' : 'Open Retail Shop — ' + money0(SHOP_LEASE)) + '</button>' +
+      '<p class="tiny">Baking phone orders pays 1.8× base value. No rush — calls never expire on you.</p></div>';
+  } else {
+    h += '<div class="card" style="border-color:#2f7a52"><h3>🏪 Retail Shop · Open</h3>' +
+      '<p>Walk-in customers, display cases and campaigns are live. Daily rent ' + money0(S.rentPerDay || SHOP_RENT) + ' is charged at closing time.</p></div>';
+  }
+  h += '<div class="h2">Marketing Campaigns</div>';
+  if (home) h += '<div class="note">🔒 Adverts unlock when the retail shop opens.</div>';
+  for (const k of Object.keys(ADVERTS)) {
+    const A = ADVERTS[k];
+    const active = S.adverts.find((a) => a.type === k);
+    const roi = active ? Math.round((((S.stats.adRev[k] || 0) - A.cost) / A.cost) * 100) : null;
+    h += '<div class="card"><div class="row between"><div><b>' + A.n + '</b><div class="mt">' + A.d + '</div>' +
+      '<div class="mt">cost ' + money0(A.cost) + ' · ' + A.days + ' days · traffic ×' + A.vol +
+      (A.margin !== 1 ? ' · margin ×' + A.margin : '') + (A.tagBoost ? ' · flavour hype' : '') + '</div></div>' +
+      (active ? '<div style="text-align:right"><span class="pill g">' + active.daysLeft + 'd left</span>' +
+        '<div class="mt" style="color:' + (roi >= 0 ? 'var(--green)' : 'var(--red)') + '">ROI ' + roi + '%</div></div>'
+        : home ? '<span class="pill r">locked</span>'
+        : '<button class="btn sm gold" data-act="advert" data-v="' + k + '">Run</button>') + '</div></div>';
+  }
+  h += '<div class="h2">Staff</div>';
+  const STAFF = {
+    cashier: { n: 'Cashier', d: 'Auto-serves the queue. Lv2 faster, Lv3 instant.', c: 80, step: 60 },
+    baker: { n: 'Chocolatier', d: 'Runs extra craft slots. Lv2+ adds +1 star quality.', c: 110, step: 80 },
+    cleaner: { n: 'Cleaner', d: '+12 hygiene per day, keeps fines away.', c: 70, step: 55 },
+  };
+  for (const k of Object.keys(STAFF)) {
+    const st = STAFF[k], lvl = S.staff[k];
+    h += '<div class="card"><div class="row between"><div><b>' + st.n + ' <span class="pill y">Lv ' + lvl + '</span></b><div class="mt">' + st.d + '</div></div>' +
+      (home ? '<span class="pill r">shop only</span>'
+        : '<button class="btn sm ' + (lvl ? 'blue' : 'gold') + '" data-act="staff" data-v="' + k + '">' + (lvl ? 'Upgrade ' + money0(st.c + st.step * lvl) : 'Hire ' + money0(st.c)) + '</button>') + '</div></div>';
+  }
+  h += '<div class="h2">Shop Upgrades</div>';
+  for (const k of Object.keys(UPGRADES)) {
+    const U = UPGRADES[k], lvl = S.upgrades[k] || 0;
+    const maxed = lvl >= U.max;
+    h += '<div class="card"><div class="row between"><div><b>' + U.n + ' <span class="pill y">Lv ' + lvl + '</span></b><div class="mt">' + U.d + '</div></div>' +
+      (maxed ? '<span class="pill g">MAX</span>'
+        : home ? '<span class="pill r">shop only</span>'
+        : '<button class="btn sm ' + (lvl ? 'blue' : 'gold') + '" data-act="upgrade" data-v="' + k + '">' + money0(U.base + U.step * lvl) + '</button>') + '</div></div>';
+  }
+  return h;
+}
+
+/* ---------- LEDGER ---------- */
+function panelLedger() {
+  const st = S.stats;
+  const avgSat = st.satCount ? Math.round(st.satSum / st.satCount) : 0;
+  const net = st.dayRev - st.dayCost - st.dayWages - st.dayAd - st.dayRent;
+  let h = '';
+  h += '<div class="card"><h3>Day ' + S.day + ' P&amp;L <span class="pill ' + (S.phase === PHASE_HOME ? 'v' : 'y') + '">' +
+    (S.phase === PHASE_HOME ? '🏠 home kitchen' : '🏪 retail shop') + '</span></h3><div class="statgrid">' +
+    '<div class="stat"><div class="k">Revenue</div><div class="v" style="color:var(--green)">+' + money(st.dayRev) + '</div></div>' +
+    '<div class="stat"><div class="k">Materials</div><div class="v" style="color:var(--red)">-' + money(st.dayCost) + '</div></div>' +
+    '<div class="stat"><div class="k">Wages</div><div class="v" style="color:var(--red)">-' + money(st.dayWages) + '</div></div>' +
+    (st.dayRent ? '<div class="stat"><div class="k">Rent</div><div class="v" style="color:var(--red)">-' + money(st.dayRent) + '</div></div>' : '') +
+    '<div class="stat"><div class="k">Net</div><div class="v" style="color:' + (net >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (net >= 0 ? '+' : '') + money(net) + '</div></div>' +
+    '</div><div class="row" style="margin-top:8px"><span class="pill g">served ' + st.dayServed + '</span>' +
+    '<span class="pill r">walkouts ' + st.dayAngry + '</span>' +
+    '<span class="pill b">satisfaction ' + avgSat + '%</span>' +
+    '<span class="pill y">waste ' + money0(st.dayWaste) + '</span></div></div>';
+
+  h += '<div class="card"><h3>Lifetime</h3><div class="statgrid">' +
+    '<div class="stat"><div class="k">Revenue</div><div class="v">' + money(st.rev) + '</div></div>' +
+    '<div class="stat"><div class="k">Costs</div><div class="v">' + money(st.cost) + '</div></div>' +
+    '<div class="stat"><div class="k">Customers</div><div class="v">' + st.served + '</div></div>' +
+    '<div class="stat"><div class="k">Avg sat</div><div class="v">' + avgSat + '%</div></div>' +
+    '<div class="stat"><div class="k">Reputation</div><div class="v">' + S.rep.toFixed(2) + '★</div></div>' +
+    '<div class="stat"><div class="k">Skill</div><div class="v">Lv ' + S.skill + '</div></div>' +
+    '</div></div>';
+
+  h += '<div class="card"><h3>Customer Mix</h3>';
+  const total = ARCH_IDS.reduce((a, k) => a + (st.demo[k] || 0), 0) || 1;
+  for (const k of ARCH_IDS) {
+    const n = st.demo[k] || 0, p = (n / total) * 100;
+    h += '<div style="margin-bottom:6px"><div class="row between tiny"><span>' + ARCH[k].n + '</span><span>' + n + ' (' + p.toFixed(0) + '%)</span></div>' +
+      '<div class="bar b"><i style="width:' + p + '%"></i></div></div>';
+  }
+  h += '</div>';
+
+  h += '<div class="card"><h3>Satisfaction Drivers</h3><div class="statgrid">' +
+    '<div class="stat"><div class="k">Wait</div><div class="v">' + (st.waitN ? Math.round(st.waitAcc / st.waitN) : 0) + ' s avg</div></div>' +
+    '<div class="stat"><div class="k">Match</div><div class="v">' + (st.matchN ? Math.round((st.matchAcc / st.matchN) * 34) : 0) + '%</div></div>' +
+    '<div class="stat"><div class="k">Hygiene</div><div class="v">' + Math.round(S.hygiene) + '%</div></div>' +
+    '<div class="stat"><div class="k">Walkouts</div><div class="v">' + st.angry + '</div></div>' +
+    '</div></div>';
+
+  if (st.days.length) {
+    h += '<div class="card"><h3>Daily Log</h3>';
+    for (let i = st.days.length - 1; i >= Math.max(0, st.days.length - 7); i--) {
+      const d = st.days[i];
+      h += '<div class="row between tiny" style="padding:3px 0;border-bottom:1px solid var(--line)">' +
+        '<span>Day ' + d.day + '</span><span>' + money0(d.rev) + ' rev · ' + d.served + ' served</span>' +
+        '<span style="color:' + (d.rev - d.cost >= 0 ? 'var(--green)' : 'var(--red)') + '">' + money0(d.rev - d.cost) + '</span></div>';
+    }
+    h += '</div>';
+  }
+
+  h += '<div class="card"><h3>Save &amp; Data</h3><div class="row">' +
+    '<button class="btn sm green" data-act="save">Save</button>' +
+    '<button class="btn sm blue" data-act="export">Export</button>' +
+    '<button class="btn sm" data-act="import">Import</button>' +
+    '<button class="btn sm red" data-act="reset">Reset</button></div>' +
+    '<p class="tiny">Auto-saves every 10s and at each day close.</p></div>';
+  return h;
+}
+
+/* ==================================================================
+   MODALS
+   ================================================================== */
+function showDaySummary(s, missed) {
+  const net = s.net;
+  openModal(
+    '<h2>Day ' + s.day + ' Closed</h2>' +
+    '<div class="statgrid">' +
+    '<div class="stat"><div class="k">Revenue</div><div class="v" style="color:var(--green)">' + money(s.rev) + '</div></div>' +
+    '<div class="stat"><div class="k">Materials</div><div class="v" style="color:var(--red)">' + money(s.cost) + '</div></div>' +
+    '<div class="stat"><div class="k">Wages</div><div class="v" style="color:var(--red)">' + money(s.wages) + '</div></div>' +
+    '<div class="stat"><div class="k">Net</div><div class="v" style="color:' + (net >= 0 ? 'var(--green)' : 'var(--red)') + '">' + money(net) + '</div></div>' +
+    '</div><div class="sep"></div>' +
+    '<div class="row">' +
+    (s.phase === PHASE_HOME
+      ? '<span class="pill g">phone orders ' + (s.calls || 0) + '</span><span class="pill v">home kitchen</span>'
+      : '<span class="pill g">served ' + s.served + '</span><span class="pill r">walkouts ' + s.angry + '</span>' +
+        '<span class="pill b">satisfaction ' + s.sat + '%</span><span class="pill y">discount-bin ' + money0(s.discount) + '</span>') +
+    (s.rent ? '<span class="pill r">rent ' + money0(s.rent) + '</span>' : '') +
+    '<span class="pill r">waste ' + money0(s.waste) + '</span></div>' +
+    (missed && missed.length ? '<p style="color:var(--red)">Missed ' + missed.length + ' contract deadline — reputation hit.</p>' : '') +
+    (S.marketEvent ? '<p>Tomorrow: <b>' + S.marketEvent.n + '</b> — ' + S.marketEvent.d + '</p>' : '') +
+    '<div class="sep"></div><button class="btn wide gold" data-act="close-modal">Open Day ' + (S.day + 1) + '</button>'
+  );
+}
+
+const RC = { base: null, flavors: [], coat: null, name: '' };
+function showRecipeCreator() {
+  RC.base = null; RC.flavors = []; RC.coat = null; RC.name = '';
+  renderCreator();
+}
+function renderCreator() {
+  const preview = RC.base ? calcRecipe(RC.base, RC.flavors, RC.coat || 'powder', []) : null;
+  let h = '<h2>Recipe Creator Lab</h2>';
+  h += '<label class="lb">1 · Base (required)</label><div class="slots">';
+  for (const id of BASE_IDS) h += '<button class="chipbtn' + (RC.base === id ? ' on' : '') + '" data-act="rc-base" data-v="' + id + '">' + ING[id].n + '</button>';
+  h += '</div>';
+  h += '<label class="lb">2 · Flavour / mix-in (up to 2)</label><div class="slots">';
+  for (const id of FLAV_IDS) h += '<button class="chipbtn' + (RC.flavors.includes(id) ? ' on' : '') + '" data-act="rc-flav" data-v="' + id + '">' + ING[id].n + '</button>';
+  h += '</div>';
+  h += '<label class="lb">3 · Finish / coating (1)</label><div class="slots">';
+  for (const id of COAT_IDS) h += '<button class="chipbtn gold' + (RC.coat === id ? ' on' : '') + '" data-act="rc-coat" data-v="' + id + '">' + ING[id].n + '</button>';
+  h += '</div>';
+  h += '<label class="lb">4 · Name (optional)</label><input type="text" id="rcName" maxlength="26" placeholder="' + (preview ? preview.name : 'auto-generated') + '" value="' + esc(RC.name) + '">';
+  if (preview) {
+    h += '<div class="sep"></div><div class="item"><img class="ic" src="' + iconURL(preview, 44) + '" alt="">' +
+      '<div class="bd"><div class="nm">' + esc(RC.name || preview.name) + '</div>' +
+      '<div class="mt">' + preview.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
+      '<div class="mt">cost ' + money(preview.cost) + ' · prep ' + preview.prepTime + 'min · shelf ' + preview.shelfLife + 'd · appeal ' + preview.appeal + '</div>' +
+      '<div class="mt">base value ' + money(preview.bv) + '</div></div></div>';
+  }
+  h += '<div class="sep"></div><div class="row"><button class="btn wide gold" style="flex:1" data-act="rc-create"' + (RC.base ? '' : ' disabled') + '>Create Sweet</button>' +
+    '<button class="btn" data-act="close-modal">Cancel</button></div>';
+  openModal(h);
+}
+
+function showTechniquePicker(rid) {
+  const r = S.recipes.find((x) => x.id === rid);
+  if (!r) return;
+  let h = '<h2>Techniques · ' + esc(r.name) + '</h2><p class="tiny">Skill level ' + S.skill + ' · max 3 techniques per recipe</p>';
+  for (const k of TECH_IDS) {
+    const T = TECH[k];
+    const on = r.techniques.includes(k);
+    const locked = S.skill < T.skill;
+    const need = T.need && !S.upgrades[T.need];
+    const needName = T.need === 'freezer' ? 'Freezer Unit' : 'Shop Decor';
+    h += '<div class="card"><div class="row between"><div><b>' + T.n + '</b><div class="mt">' + T.d + '</div>' +
+      '<div class="mt">+tier ' + T.tier + ' · shelf ×' + T.shelf + ' · time ×' + T.time + ' · risk ' + Math.round(T.risk * 100) + '%' +
+      (T.need ? ' · needs ' + needName : '') + '</div></div>' +
+      (locked ? '<span class="pill r">skill ' + T.skill + '</span>'
+        : need ? '<span class="pill r">need upgrade</span>'
+        : '<button class="btn sm ' + (on ? 'red' : 'green') + '" data-act="toggle-tech" data-v="' + k + '" data-r="' + rid + '">' + (on ? 'Remove' : 'Apply ' + money0(T.cost)) + '</button>') +
+      '</div></div>';
+  }
+  h += '<button class="btn wide" data-act="close-modal">Done</button>';
+  openModal(h);
+}
+
+function showSlotPicker(slot) {
+  const used = S.caseSlots.filter((x) => x && x !== S.caseSlots[slot]);
+  let h = '<h2>Display Slot ' + (slot + 1) + '</h2><div class="slots">';
+  for (const r of S.recipes) {
+    if (used.includes(r.id)) continue;
+    const st = S.stock[r.id];
+    h += '<button class="chipbtn' + (S.caseSlots[slot] === r.id ? ' on' : '') + '" data-act="assign-slot" data-v="' + r.id + '" data-s="' + slot + '">' +
+      (st && st.qty ? '' : '⚠ ') + esc(r.name.slice(0, 16)) + ' (' + r.tier + '★)</button>';
+  }
+  h += '</div><div class="sep"></div><div class="row"><button class="btn wide" data-act="assign-slot" data-v="" data-s="' + slot + '">Clear slot</button>' +
+    '<button class="btn" data-act="close-modal">Close</button></div>';
+  openModal(h);
+}
+
+/* ==================================================================
+   ACTIONS
+   ================================================================== */
+function onAction(act, el) {
+  const v = el.getAttribute('data-v');
+  switch (act) {
+    case 'tab': activeTab = v; Audio.click(); renderPanel(); break;
+    case 'speed': S.speed = +v; Audio.click(); renderTabs(); updateHUD(); break;
+    case 'audio': { const on = Audio.toggleBgm(); toast(on ? 'Music on' : 'Music off'); updateHUD(); break; }
+    case 'batch': CFG.batch = +v; renderPanel(); break;
+    case 'serve': { const c = S.customers.find((x) => x.id === v); if (c) serveCustomer(c); refresh(); break; }
+    case 'autocash': {
+      if (!S.staff.cashier) { toast('Hire a Cashier in Growth tab'); Audio.bad(); break; }
+      S.settings.autoCashier = !S.settings.autoCashier; renderPanel(); break;
+    }
+    case 'price': break; // handled by input listener
+    case 'slot': showSlotPicker(+v); break;
+    case 'autofill': {
+      const stocked = S.recipes.filter((r) => S.stock[r.id] && S.stock[r.id].qty > 0 && !S.caseSlots.includes(r.id));
+      let n = 0;
+      for (let i = 0; i < S.caseSlots.length && n < stocked.length; i++) {
+        if (!S.caseSlots[i]) { S.caseSlots[i] = stocked[n++].id; }
+      }
+      toast(n ? n + ' sweets displayed' : 'No stock to display');
+      refresh(); break;
+    }
+    case 'assign-slot': {
+      const slot = +el.getAttribute('data-s');
+      S.caseSlots[slot] = v || null;
+      closeModal(); refresh(); break;
+    }
+    case 'accept-offer': {
+      const o = S.offers.find((x) => x.id === v);
+      if (o) { S.contracts.push(o); S.offers = S.offers.filter((x) => x.id !== v); toast('Contract accepted'); Audio.good(); }
+      refresh(); break;
+    }
+    case 'deliver': { deliverContract(S.contracts.find((x) => x.id === v)); refresh(); break; }
+    case 'craft': { const r = S.recipes.find((x) => x.id === v); if (r) queueCraft(r, CFG.batch, false); refresh(); break; }
+    case 'craft-rush': { const r = S.recipes.find((x) => x.id === v); if (r) queueCraft(r, CFG.batch, true); refresh(); break; }
+    case 'tech': showTechniquePicker(v); break;
+    case 'toggle-tech': {
+      const rid = el.getAttribute('data-r');
+      const r = S.recipes.find((x) => x.id === rid);
+      const T = TECH[v];
+      if (!r) break;
+      const i = r.techniques.indexOf(v);
+      if (i >= 0) { r.techniques.splice(i, 1); refreshRecipe(r); }
+      else {
+        if (r.techniques.length >= 3) { toast('Max 3 techniques'); Audio.bad(); break; }
+        if (S.skill < T.skill) { toast('Skill too low'); Audio.bad(); break; }
+        if (T.need && !S.upgrades[T.need]) { toast('Missing upgrade'); Audio.bad(); break; }
+        if (S.cash < T.cost) { toast('Not enough cash'); Audio.bad(); break; }
+        S.cash -= T.cost; S.stats.cost += T.cost; S.stats.dayCost += T.cost;
+        r.techniques.push(v); refreshRecipe(r);
+      }
+      showTechniquePicker(rid); refresh(); break;
+    }
+    case 'new-recipe': showRecipeCreator(); break;
+    case 'rc-base': RC.base = v; renderCreator(); break;
+    case 'rc-flav': {
+      const i = RC.flavors.indexOf(v);
+      if (i >= 0) RC.flavors.splice(i, 1);
+      else { if (RC.flavors.length >= 2) { toast('Max 2 flavours'); Audio.bad(); } else RC.flavors.push(v); }
+      renderCreator(); break;
+    }
+    case 'rc-coat': RC.coat = RC.coat === v ? null : v; renderCreator(); break;
+    case 'rc-create': {
+      if (!RC.base) break;
+      const nm = (document.getElementById('rcName').value || '').trim();
+      const r = calcRecipe(RC.base, RC.flavors, RC.coat || 'powder', [], nm || undefined);
+      S.recipes.push(r); S.prices[r.id] = 1;
+      closeModal(); refresh(); toast('Created: ' + r.name); Audio.good(); break;
+    }
+    case 'open-shop': {
+      if (S.phase === PHASE_SHOP) { toast('Shop already open'); break; }
+      if (!openRetailShop()) break;
+      // stock the display case with whatever was already baked at home
+      const stocked = S.recipes.filter((r) => S.stock[r.id] && S.stock[r.id].qty > 0 && !S.caseSlots.includes(r.id));
+      let n = 0;
+      for (let i = 0; i < S.caseSlots.length && n < stocked.length; i++) {
+        if (!S.caseSlots[i]) S.caseSlots[i] = stocked[n++].id;
+      }
+      View.resize();                       // swap the scene to the retail storefront
+      refresh();
+      openModal(
+        '<h2>🎉 Your shop is OPEN!</h2>' +
+        '<p>The awning is up, the jars are stocked and the street is busy. Walk-in customers, ' +
+        'display cases and adverts are all live from now on.</p>' +
+        '<div class="sep"></div><div class="row"><span class="pill y">daily rent ' + money0(S.rentPerDay || SHOP_RENT) + '</span>' +
+        '<span class="pill g">walk-ins on</span><span class="pill b">adverts on</span></div>' +
+        '<div class="sep"></div><button class="btn wide gold" data-act="close-modal">Open the doors</button>'
+      );
+      break;
+    }
+    case 'deliver-phone': {
+      const o = activeCalls().find((x) => x.id === v);
+      if (o) { deliverPhoneOrder(o); refresh(); }
+      break;
+    }
+    case 'calls': showCallsModal(); break;
+    case 'close-modal': closeModal(); break;
+    case 'buy-retail': buyNow(v, 1); refresh(); break;
+    case 'buy-wholesale': buyWholesale(v, 20); refresh(); break;
+    case 'supplier': {
+      if (S.cash < 150) { toast('Not enough cash'); Audio.bad(); break; }
+      S.cash -= 150; S.stats.cost += 150; S.stats.dayCost += 150;
+      S.supplier = { daysLeft: 7 }; toast('Supplier contract signed (7 days)');
+      Audio.good(); refresh(); break;
+    }
+    case 'advert': {
+      const A = ADVERTS[v];
+      if (S.cash < A.cost) { toast('Not enough cash'); Audio.bad(); break; }
+      S.cash -= A.cost; S.stats.adSpend += A.cost; S.stats.dayAd += A.cost;
+      const tag = (v === 'social' || v === 'influencer') ? pick(FLAV_IDS) : null;
+      S.adverts.push({ type: v, daysLeft: A.days, tag });
+      toast(A.n + ' running — ' + A.days + ' days');
+      Audio.good(); refresh(); break;
+    }
+    case 'staff': {
+      const base = { cashier: [80, 60], baker: [110, 80], cleaner: [70, 55] }[v];
+      const lvl = S.staff[v];
+      const cost = base[0] + base[1] * lvl;
+      if (S.cash < cost) { toast('Not enough cash'); Audio.bad(); break; }
+      S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
+      S.staff[v] = lvl + 1;
+      if (v === 'cashier' && lvl === 0) S.settings.autoCashier = true;
+      toast('Hired / upgraded');
+      Audio.good(); refresh(); break;
+    }
+    case 'upgrade': {
+      const U = UPGRADES[v];
+      const lvl = S.upgrades[v] || 0;
+      if (lvl >= U.max) { toast('Max level'); Audio.bad(); break; }
+      const cost = U.base + U.step * lvl;
+      if (S.cash < cost) { toast('Not enough cash'); Audio.bad(); break; }
+      S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
+      S.upgrades[v] = lvl + 1;
+      if (v === 'case') {
+        S.caseSlots.push(null, null);
+      }
+      if (v === 'decor') { /* ambiance up */ }
+      toast(U.n + ' upgraded to Lv ' + (lvl + 1));
+      Audio.good(); refresh(); break;
+    }
+    case 'save': toast(saveGame() ? 'Saved' : 'Save failed'); break;
+    case 'export': exportSave(); break;
+    case 'import': {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'application/json';
+      inp.onchange = () => {
+        const f = inp.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try { importSave(rd.result); refresh(); toast('Imported'); }
+          catch (e) { toast('Bad file'); }
+        };
+        rd.readAsText(f);
+      };
+      inp.click(); break;
+    }
+    case 'reset': {
+      if (confirm('Reset the shop? All progress is lost.')) { resetGame(); refresh(); toast('New shop opened'); }
+      break;
+    }
+  }
+}
+
+/* ---------- HUD ---------- */
+function updateHUD() {
+  document.getElementById('chipCash').textContent = money0(S.cash);
+  document.getElementById('chipRep').textContent = '★ ' + S.rep.toFixed(1);
+  document.getElementById('chipClock').textContent = 'Day ' + S.day + ' · ' + clockStr(S.clock);
+  const home = S.phase === PHASE_HOME;
+  const phaseChip = document.getElementById('chipPhase');
+  if (phaseChip) {
+    phaseChip.innerHTML = home ? '🏠 HOME' : '🏪 SHOP';
+    phaseChip.className = 'chip ' + (home ? 'rep' : 'money');
+    phaseChip.style.display = home ? '' : 'none';   // shop phase is obvious from the storefront
+  }
+  const callChip = document.getElementById('chipCalls');
+  if (callChip) {
+    const n = activeCalls().length;
+    callChip.innerHTML = '📞 ' + n;
+    callChip.className = 'chip tap ' + (n ? 'money' : '');
+    callChip.style.display = n ? '' : 'none';
+  }
+  const net = S.stats.dayRev - S.stats.dayCost - S.stats.dayWages - S.stats.dayAd - S.stats.dayRent;
+  const t = document.getElementById('tickProfit');
+  t.innerHTML = 'P&amp;L <b class="' + (net < 0 ? 'neg' : '') + '">' + (net >= 0 ? '+' : '') + money0(net) + '</b>';
+  const w = WEATHER[S.weather] || WEATHER.cloud;
+  const rush = isRushHour();
+  document.getElementById('tickWeather').innerHTML = w.icon + ' ' + w.n +
+    (S.trend ? ' <span class="pill v">' + S.trend + '</span>' : '') +
+    (rush ? ' <span class="pill r">' + (S.clock < 14 * 60 ? 'LUNCH RUSH' : 'AFTER-SCHOOL') + '</span>' : '');
+  const hygChip = document.getElementById('tickHyg');
+  if (hygChip) {
+    hygChip.textContent = 'Hyg ' + Math.round(S.hygiene) + '%';
+    hygChip.style.display = home ? 'none' : '';   // hygiene is a shop metric
+  }
+  document.getElementById('chipAudio').textContent = Audio.isBgm() ? '♫' : '♪';
+  const sp = document.querySelectorAll('#speedBox button');
+  sp.forEach((b) => b.classList.toggle('on', +b.getAttribute('data-v') === S.speed));
+  if (S.event) document.getElementById('tickWeather').innerHTML += ' <span class="pill y">' + S.event.n + '</span>';
+}
+
+/* ==================================================================
+   SCENE BUILDER — assembles the draw list for Three.js / 2D
+   ================================================================== */
+const custURL = new Map();
+function customerDataURL(arch) {
+  if (!custURL.has(arch)) custURL.set(arch, customerCanvas(arch, 44, 58).toDataURL());
+  return custURL.get(arch);
+}
+const priceLabelCache = new Map();
+function priceLabelCanvas(text) {
+  if (!priceLabelCache.has(text)) priceLabelCache.set(text, textCanvas(text, '#ffd45e', 13, 56, 20));
+  return priceLabelCache.get(text);
+}
+let homePhoneRect = null;
+function buildHomeScene() {
+  const list = [];
+  const W = stageW(), H = stageH();
+  const hudH = View.hudHeight();
+  const back = View.homeCanvas();
+  if (back) list.push({ canvas: back, x: W / 2, y: H / 2, w: W, h: H, z: 0 });
+
+  // oven — glows while a batch is baking
+  const baking = S.queue.some((j) => j.state === 'running');
+  const ow = Math.min(140, W * 0.36), oh = Math.round(ow * 0.92);
+  list.push({ canvas: ovenCanvas(ow, oh, baking), x: W * 0.25, y: H - 34 - oh / 2, w: ow, h: oh, z: 2 });
+
+  // cooling rack with the actual baked goods
+  const items = S.recipes
+    .filter((r) => S.stock[r.id] && S.stock[r.id].qty > 0)
+    .map((r) => ({ id: r.id, qty: S.stock[r.id].qty, icon: sweetIcon(r, 30) }))
+    .slice(0, 6);
+  const rw = Math.min(132, W * 0.34), rh = Math.round(rw * 0.78);
+  list.push({ canvas: rackCanvas(rw, rh, items), x: W * 0.72, y: H - 30 - rh / 2, w: rw, h: rh, z: 2 });
+
+  // phone on the bench — rings when a call comes in
+  const ring = S.lastCallAt !== undefined && (S.clock - S.lastCallAt) < 45;
+  const pw = Math.min(70, W * 0.19), ph = Math.round(pw * 0.78);
+  const px = W * 0.47, py = H - 26 - ph / 2;
+  list.push({ canvas: phoneCanvas(pw, ph, ring), x: px, y: py, w: pw, h: ph, z: 3 });
+  homePhoneRect = { x: px, y: py, w: pw, h: ph };
+
+  for (const p of FX) {
+    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width, h: p.canvas.height, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
+  }
+  return list;
+}
+function buildScene() {
+  if (S.phase === PHASE_HOME) return buildHomeScene();
+  const list = [];
+  const W = stageW(), H = stageH();
+  const hudH = View.hudHeight();
+  const slotsN = Math.max(1, S.caseSlots.length);
+  const jw0 = Math.min(70, (W - 20) / slotsN);
+  const jh0 = Math.min(92, jw0 * 1.25);
+  // shelf row sits directly under the HUD, wall grows to fit
+  const shelfY = Math.round(hudH + 30 + jh0 / 2);
+  const wallH = Math.round(Math.max(H * 0.62, shelfY + jh0 / 2 + 12));
+  const counterY = wallH + Math.round(H * 0.16) / 2;
+
+  // room backdrop (wall + floor)
+  if (wallCanvas) list.push({ canvas: wallCanvas, x: W / 2, y: H / 2, w: W, h: H, z: 0 });
+  if (counterCanvas) list.push({ canvas: counterCanvas, x: W / 2, y: counterY, w: W, h: Math.round(H * 0.16), z: 2 });
+
+  // display case jars on the wall shelf
+  const slots = S.caseSlots.length;
+  const jw = jw0;
+  for (let i = 0; i < slots; i++) {
+    const rid = S.caseSlots[i];
+    const r = rid ? S.recipes.find((x) => x.id === rid) : null;
+    const st = r && S.stock[r.id] ? S.stock[r.id] : null;
+    const fill = st ? clamp(st.qty / 12, 0.05, 1) : 0;
+    const jh = jh0;
+    list.push({ canvas: jarCanvas(r, fill, Math.round(jw), Math.round(jh)), x: (W / slots) * (i + 0.5), y: shelfY, w: jw, h: jh, z: 1 });
+    if (r) {
+      const price = priceOf(r);
+      list.push({ canvas: priceLabelCanvas('$' + price.toFixed(1)), x: (W / slots) * (i + 0.5), y: shelfY + jh * 0.58, w: 56, h: 20, z: 3 });
+    }
+  }
+
+  // customers
+  for (const c of S.customers) {
+    const ch = 62, cw = 46;
+    const bob = Math.sin((performance.now() / 220) + c.anim) * 1.6;
+    list.push({ canvas: customerCanvas(c.arch, cw, ch), x: c.x, y: (c.floorY || H - 26) - ch / 2 + bob, w: cw, h: ch, z: 4 });
+    // craving bubble
+    if (c.state === 'queue') {
+      const glyph = cravingGlyph(c.craving[0]);
+      list.push({ canvas: bubbleCanvas(glyph, 30), x: c.x, y: (c.floorY || H - 26) - ch - 16, w: 30, h: 30, z: 5 });
+      // patience bar
+      const p = clamp(c.patience / c.maxPatience, 0, 1);
+      const bw = 34;
+      list.push({ canvas: barCanvas(p, bw, 5), x: c.x, y: (c.floorY || H - 26) - 12, w: bw, h: 5, z: 5 });
+    }
+    if (c.mood === 'heart') { /* bubble particle handles */ }
+  }
+
+  // particles
+  for (const p of FX) {
+    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width, h: p.canvas.height, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
+  }
+
+  return list;
+}
+const barCache = new Map();
+function barCanvas(p, w, h) {
+  const key = Math.round(p * 20) + ':' + w + ':' + h;
+  if (barCache.has(key)) return barCache.get(key);
+  const c = cv(w, h), x = c.getContext('2d');
+  x.fillStyle = 'rgba(0,0,0,.45)'; rrect(x, 0, 0, w, h, h / 2); x.fill();
+  x.fillStyle = p > 0.45 ? '#6ee7a0' : p > 0.2 ? '#ffcf5c' : '#ff7a6b';
+  rrect(x, 0, 0, Math.max(2, w * p), h, h / 2); x.fill();
+  barCache.set(key, c);
+  return c;
+}
+function cravingGlyph(tag) {
+  const map = { Sweet: '🧁', Sour: '🍋', Rich: '🍫', Bitter: '☕', Exotic: '🌿', Spicy: '🌶️', Salty: '🧂', Fun: '🍭', Luxury: '👑', Fresh: '🍏', Artisan: '⭐' };
+  return map[tag] ? 'e:' + map[tag] : 'e:⭐';
+}
+/* ==================================================================
+   BOOT — wiring, main loop, persistence hooks
+   ================================================================== */
+const stageEl = document.getElementById('stage');
+let booted = false;
+
+function boot() {
+  if (booted) return;
+  booted = true;
+  View.init(stageEl);
+  if (!loadGame()) resetGame();
+  // ensure prices exist for all recipes
+  for (const r of S.recipes) if (S.prices[r.id] === undefined) S.prices[r.id] = 1;
+  if (!S.caseSlots || !S.caseSlots.length) S.caseSlots = [null, null, null, null, null, null];
+  while (S.caseSlots.length < 6) S.caseSlots.push(null);
+  if (!S.offers.length) generateOffer();
+  if (!S.marketEvent) refreshMarket(true);
+  if (!S.weather) newDayWeather();
+  // Phase 1: start with a friendly call on the board, never a walk-in customer
+  S.phoneOrders = S.phoneOrders || [];
+  if (S.phase === PHASE_HOME && !activeCalls().length) generatePhoneOrder();
+
+  renderPanel();
+  updateHUD();
+
+  // global click delegation
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    if (el.tagName === 'INPUT') return;
+    onAction(el.getAttribute('data-act'), el);
+  });
+  // price sliders
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.getAttribute && el.getAttribute('data-act') === 'price') {
+      const rid = el.getAttribute('data-v');
+      S.prices[rid] = Math.round(parseFloat(el.value) * 100) / 100;
+      const r = S.recipes.find((x) => x.id === rid);
+      if (r) {
+        const el2 = elasticity(r);
+        const card = el.closest('.card');
+        const pill = card && card.querySelector('.pill.r, .pill.g, .pill');
+        if (pill) { pill.className = 'pill ' + el2.cls; pill.textContent = el2.label + ' ' + (el2.pct > 0 ? '+' + el2.pct + '%' : ''); }
+        const priceEl = card && card.querySelector('div[style*="text-align:right"] > div');
+        if (priceEl) priceEl.textContent = money(priceOf(r));
+      }
+    }
+    if (el.id === 'rcName' && el.closest('#modalCard')) { RC.name = el.value; }
+  });
+
+  // tap a customer in the shop view to serve them (retail phase only)
+  stageEl.addEventListener('pointerdown', (e) => {
+    const rect = stageEl.getBoundingClientRect();
+    const wx = ((e.clientX - rect.left) / rect.width) * stageW();
+    const wy = ((e.clientY - rect.top) / rect.height) * stageH();
+    if (S.phase === PHASE_HOME) {
+      // tap the phone on the kitchen bench to open the call board
+      if (homePhoneRect) {
+        const r = homePhoneRect;
+        if (Math.abs(wx - r.x) < r.w * 0.7 && Math.abs(wy - r.y) < r.h * 0.8) {
+          showCallsModal();
+          Audio.click();
+        }
+      }
+      return;
+    }
+    const c = S.customers.find((k) => k.state === 'queue' && Math.abs(k.x - wx) < 30 && wy > (k.floorY || 0) - 76 && wy < (k.floorY || 0) + 8);
+    if (c) { serveCustomer(c); refresh(); }
+  });
+
+  // keyboard shortcuts (desktop convenience)
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === '1') { S.speed = 0; updateHUD(); }
+    if (e.key === '2') { S.speed = 1; updateHUD(); }
+    if (e.key === '3') { S.speed = 2; updateHUD(); }
+  });
+
+  window.addEventListener('resize', () => { View.resize(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => View.resize(), 220));
+
+  // unlock audio on first gesture
+  const unlock = () => { Audio.unlock(); document.removeEventListener('pointerdown', unlock); };
+  document.addEventListener('pointerdown', unlock);
+
+  View.init3D().then(() => { View.resize(); });
+
+  // welcome
+  openModal(
+    '<h2>🍬 Sweet Tycoon</h2>' +
+    '<p><b>Phase 1 — Home Kitchen.</b> No shop yet, no crowds, no stress. Your phone rings with gentle ' +
+    'orders: bake the batch, tap <b>Deliver Order</b>, get paid.</p>' +
+    '<div class="sep"></div>' +
+    '<p class="tiny">Buy ingredients in MARKET, invent sweets in KITCHEN, deliver phone orders in COUNTER. ' +
+    'When the tin holds ' + money0(SHOP_LEASE) + ', tap <b>Open Retail Shop</b> (GROWTH tab or the counter card) ' +
+    'to unlock display cases, adverts and walk-in customers.</p>' +
+    '<div class="sep"></div><button class="btn wide gold" data-act="close-modal">Start baking</button>'
+  );
+
+  let last = performance.now(), hudT = 0, saveT = 0;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    simStep(dt);
+    View.render(buildScene());
+    hudT += dt; saveT += dt;
+    if (hudT > 0.25) { hudT = 0; updateHUD(); refreshDynamic(); }
+    if (saveT > 10) { saveT = 0; saveGame(); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
+
+/* light-weight live updates inside the current panel (no full re-render) */
+function refreshDynamic() {
+  const p = document.getElementById('panel');
+  if (!p) return;
+  // craft queue progress
+  const bars = p.querySelectorAll('.bar');
+  let i = 0;
+  for (const j of S.queue) {
+    const el = bars[i++];
+    if (el) el.firstElementChild.style.width = clamp(j.prog / j.total, 0, 1) * 100 + '%';
+  }
+  // queue count badge
+  const qn = S.customers.filter((c) => c.state === 'queue').length;
+  const tab = document.querySelector('.tab.on');
+  if (tab && tab.getAttribute('data-v') === 'counter' && qn) {
+    let b = tab.querySelector('.badge');
+    if (!b) { b = document.createElement('span'); b.className = 'badge'; tab.appendChild(b); }
+    b.textContent = qn;
+  }
+  // hygiene / profit
+  const t = document.getElementById('tickHyg');
+  if (t) t.textContent = 'Hygiene ' + Math.round(S.hygiene) + '%';
+}
+
+/* expose a small debug/automation surface */
+Object.defineProperty(window, 'S', { get: () => S, configurable: true });
+window.ING = ING; window.TECH = TECH; window.ARCH = ARCH; window.ADVERTS = ADVERTS;
+window.__G = {
+  get state() { return S; },
+  refresh, renderPanel, updateHUD, saveGame, loadGame, resetGame,
+  queueCraft, serveCustomer, canDeliver, deliverContract, priceOf, elasticity,
+  craftCost, haveIngredients, endDay, generateOffer, ingQty, ingFresh, bestMatch, demandMult, spawnCustomer,
+  importSave, exportSave,
+  scene: () => buildScene(), view: View, size: () => [stageW(), stageH()], sceneProbe: () => buildScene(), three: () => (typeof THREE !== 'undefined' ? THREE : null),
+};
+
+document.addEventListener('DOMContentLoaded', boot);
+if (document.readyState !== 'loading') boot();
+
+</script>
+</body>
+</html>
