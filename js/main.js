@@ -7,6 +7,7 @@ import { simStep } from './sim/step.js';
 import { setupEvents } from './events.js';
 import { buildScene } from './ui/scene.js';
 import { panelEl, renderPanel } from './ui/panels.js';
+import { updateQueueLive } from './ui/queue.js';
 import { updateHUD } from './ui/hud.js';
 import { openTitleMenu, setupPWA } from './pwa/menu.js';
 import { loadGame, resetGame, saveGame } from './storage.js';
@@ -76,13 +77,7 @@ function boot() {
 function refreshDynamic() {
   const p = panelEl();
   if (!p) return;
-  // craft queue progress
-  const bars = p.querySelectorAll('.bar');
-  let i = 0;
-  for (const j of S.queue) {
-    const el = bars[i++];
-    if (el) el.firstElementChild.style.width = clamp(j.prog / j.total, 0, 1) * 100 + '%';
-  }
+  updateQueueLive();
   // queue count badge
   const qn = S.customers.filter((c) => c.state === 'queue').length;
   const tab = document.querySelector('.tab.on');

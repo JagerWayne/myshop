@@ -78,9 +78,8 @@ export function simStep(dtReal) {
   }  // end HARD GATE (phase === SHOP && shopOpen)
 
   // craft queue
-  const running = S.queue.filter((j) => j.state === 'running');
   for (const j of S.queue) {
-    if (j.state === 'queued' && running.length + S.queue.filter((x) => x.state === 'running').length < jobSlots()) {
+    if (j.state === 'queued' && S.queue.filter((x) => x.state === 'running').length < jobSlots()) {
       j.state = 'running';
     }
   }

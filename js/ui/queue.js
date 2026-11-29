@@ -1,0 +1,72 @@
+/* Sweet Tycoon — the craft queue: rows with a live countdown, the oven pop-up and the HUD chip. */
+import { MIN_PER_SEC } from '../config.js';
+import { S } from '../state.js';
+import { clamp, esc } from '../utils.js';
+import { $, openModal } from '../dom.js';
+
+/* "12 min", "1h 05m" */
+export function fmtMin(m) {
+  m = Math.max(0, Math.ceil(m - 1e-6));
+  return m >= 60 ? Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm' : m + ' min';
+}
+/* the same wait in real seconds at the current game speed */
+function realLeft(m) {
+  if (S.speed === 0) return 'paused';
+  const s = Math.ceil(m / (MIN_PER_SEC * S.speed));
+  return s >= 60 ? Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') : s + ' s';
+}
+function jobTime(j) {
+  const left = j.total - j.prog;
+  return j.state === 'running'
+    ? '⏱ ' + fmtMin(left) + ' left · ' + realLeft(left) + ' real'
+    : '⌛ waits for a free oven slot · takes ' + fmtMin(j.total);
+}
+export function queueRowsHTML() {
+  if (!S.queue.length) return '<div class="empty">Queue empty. Tap CRAFT on a recipe to start a batch.</div>';
+  let h = '';
+  for (const j of S.queue) {
+    const r = S.recipes.find((x) => x.id === j.rid);
+    const p = clamp(j.prog / j.total, 0, 1);
+    h += '<div class="qrow" data-j="' + j.id + '"><div class="row between"><b style="font-size:12px">' + esc(r ? r.name : '?') + ' ×' + j.qty + '</b>' +
+      '<span class="pill ' + (j.rush ? 'r' : 'b') + '">' + (j.rush ? 'RUSH' : 'normal') + ' <span class="qp">' + Math.round(p * 100) + '</span>%</span></div>' +
+      '<div class="bar ' + (j.rush ? 'r' : '') + '"><i style="width:' + (p * 100) + '%"></i></div>' +
+      '<div class="tiny qt">' + jobTime(j) + '</div></div>';
+  }
+  return h;
+}
+/* the oven pop-up (tap the oven, or the 🍳 chip) */
+export function showQueueModal() {
+  openModal('<h2>🍳 Craft Queue <span class="pill y">' + S.queue.length + '/' + (2 + S.staff.baker) + ' slots</span></h2>' +
+    '<div id="queueBox">' + queueRowsHTML() + '</div>' +
+    '<div class="sep"></div><div class="row"><button class="btn wide gold" style="flex:1" data-act="tab" data-v="kitchen">Open Kitchen</button><button class="btn" data-act="close-modal">Close</button></div>');
+}
+/* the soonest running job, for the oven label and the chip */
+export function nextDone() {
+  let best = null;
+  for (const j of S.queue) if (j.state === 'running' && (best === null || j.total - j.prog < best)) best = j.total - j.prog;
+  return best;
+}
+/* cheap per-tick refresh: bars, percentages and countdowns of every visible queue row */
+export function updateQueueLive() {
+  const rows = document.querySelectorAll('[data-j]');
+  if (rows.length || S.queue.length) {
+    const ids = [...rows].map((r) => r.getAttribute('data-j')).join(',');
+    if (rows.length && ids !== S.queue.map((j) => j.id).join(',')) {       // a job finished or started: rebuild the lists
+      document.querySelectorAll('#queueBox, #queueBox2').forEach((b) => { b.innerHTML = queueRowsHTML(); });
+    } else {
+      for (const j of S.queue) {
+        document.querySelectorAll('[data-j="' + j.id + '"]').forEach((row) => {
+          const p = clamp(j.prog / j.total, 0, 1);
+          row.querySelector('.bar > i').style.width = p * 100 + '%';
+          row.querySelector('.qp').textContent = Math.round(p * 100);
+          row.querySelector('.qt').textContent = jobTime(j);
+        });
+      }
+    }
+  }
+  if (!S.queue.length && document.querySelector('#queueBox .qrow, #queueBox2 .qrow')) {
+    document.querySelectorAll('#queueBox, #queueBox2').forEach((b) => { b.innerHTML = queueRowsHTML(); });
+  }
+  const chip = $('chipQueue');
+  if (chip) { const n = nextDone(); chip.textContent = '🍳 ' + S.queue.length + (n === null ? '' : ' · ' + fmtMin(n)); }
+}

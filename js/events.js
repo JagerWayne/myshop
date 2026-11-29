@@ -9,7 +9,8 @@ import { elasticity, priceOf } from './sim/pricing.js';
 import { serveCustomer } from './sim/serving.js';
 import { refresh } from './ui/panels.js';
 import { showCallsModal } from './ui/panel-counter.js';
-import { homePhoneRect } from './ui/scene.js';
+import { showQueueModal } from './ui/queue.js';
+import { homeOvenRect, homePhoneRect } from './ui/scene.js';
 import { RC } from './ui/modals.js';
 import { KF, recipeListHTML } from './ui/panel-kitchen.js';
 import { MK, marketListHTML } from './ui/panel-market.js';
@@ -54,6 +55,11 @@ export function setupEvents(stageEl) {
     const wy = ((e.clientY - rect.top) / rect.height) * stageH();
     if (S.phase === PHASE_HOME) {
       // tap the phone on the kitchen bench to open the call board
+      if (homeOvenRect && Math.abs(wx - homeOvenRect.x) < homeOvenRect.w * 0.55 && Math.abs(wy - homeOvenRect.y) < homeOvenRect.h * 0.55) {
+        showQueueModal();                 // tap the oven to see the craft queue
+        Audio.click();
+        return;
+      }
       if (homePhoneRect) {
         const r = homePhoneRect;
         if (Math.abs(wx - r.x) < r.w * 0.7 && Math.abs(wy - r.y) < r.h * 0.8) {

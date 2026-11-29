@@ -6,6 +6,7 @@ import { S, CFG, ingQty } from '../state.js';
 import { recipeIngs } from '../recipes.js';
 import { clamp, esc, money } from '../utils.js';
 import { haveIngredients, jobSlots } from '../sim/crafting.js';
+import { queueRowsHTML } from './queue.js';
 import { iconURL } from './icons.js';
 
 export function panelKitchen() {
@@ -14,16 +15,7 @@ export function panelKitchen() {
     [1, 3, 5, 10, 12].map((n) => '<button class="chipbtn' + (CFG.batch === n ? ' on' : '') + '" data-act="batch" data-v="' + n + '">' + n + '</button>').join('') +
     '</div><p>Queue slots: ' + jobSlots() + ' · assist baker levels: ' + S.staff.baker + '</p></div>';
 
-  side += '<div class="card"><h3>Craft Queue</h3>';
-  if (!S.queue.length) side += '<div class="empty">Queue empty. Tap CRAFT on a recipe to start a batch.</div>';
-  for (const j of S.queue) {
-    const r = S.recipes.find((x) => x.id === j.rid);
-    const p = clamp(j.prog / j.total, 0, 1);
-    side += '<div style="margin-bottom:9px"><div class="row between"><b style="font-size:12px">' + esc(r ? r.name : '?') + ' ×' + j.qty + '</b>' +
-      '<span class="pill ' + (j.rush ? 'r' : 'b') + '">' + (j.rush ? 'RUSH' : 'normal') + ' ' + Math.round(p * 100) + '%</span></div>' +
-      '<div class="bar ' + (j.rush ? 'r' : '') + '"><i style="width:' + (p * 100) + '%"></i></div></div>';
-  }
-  side += '</div>';
+  side += '<div class="card" id="queueCard"><h3>Craft Queue</h3><div id="queueBox2">' + queueRowsHTML() + '</div></div>';
 
   side += '<div class="card kfbar"><input type="text" id="kfSearch" maxlength="26" placeholder="Search recipes or ingredients" value="' + esc(KF.q) + '">' +
     '<div class="slots">' + [['all', 'All'], ['craft', 'Can craft'], ['stock', 'In stock']].map(([k, n]) =>

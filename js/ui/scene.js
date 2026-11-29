@@ -12,6 +12,7 @@ import { wallCanvas } from '../view/backdrops.js';
 import { View } from '../view/renderer.js';
 import { FX } from '../sim/effects.js';
 import { priceOf } from '../sim/pricing.js';
+import { fmtMin, nextDone } from './queue.js';
 
 const custURL = new Map();
 export function customerDataURL(arch) {
@@ -23,7 +24,14 @@ function priceLabelCanvas(text) {
   if (!priceLabelCache.has(text)) priceLabelCache.set(text, textCanvas(text, '#ffd45e', 13, 56, 20));
   return priceLabelCache.get(text);
 }
+const ovenLabelCache = new Map();
+function ovenLabelCanvas(text) {
+  if (ovenLabelCache.size > 300) ovenLabelCache.clear();
+  if (!ovenLabelCache.has(text)) ovenLabelCache.set(text, textCanvas(text, '#7cf0b0', 13, 112, 22));
+  return ovenLabelCache.get(text);
+}
 export let homePhoneRect = null;
+export let homeOvenRect = null;
 
 function buildHomeScene() {
   const list = [];
@@ -35,6 +43,13 @@ function buildHomeScene() {
   const baking = S.queue.some((j) => j.state === 'running');
   const ow = Math.min(140, W * 0.36), oh = Math.round(ow * 0.92);
   list.push({ canvas: ovenCanvas(ow, oh, baking), x: W * 0.25, y: H - 34 - oh / 2, w: ow, h: oh, z: 2 });
+  homeOvenRect = { x: W * 0.25, y: H - 34 - oh / 2, w: ow, h: oh };
+  // countdown above the oven: the soonest batch to finish, plus how many are waiting
+  const nd = nextDone();
+  if (S.queue.length) {
+    const label = nd === null ? '⌛ ' + S.queue.length + ' waiting' : '⏱ ' + fmtMin(nd) + (S.queue.length > 1 ? ' · +' + (S.queue.length - 1) : '');
+    list.push({ canvas: ovenLabelCanvas(label), x: W * 0.25, y: H - 34 - oh - 8, w: 112, h: 22, z: 4 });
+  }
 
   // cooling rack with the actual baked goods
   const items = S.recipes
