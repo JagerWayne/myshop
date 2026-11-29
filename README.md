@@ -85,9 +85,11 @@ the app itself. To publish a release:
 
 ## Layout
 
+How the **screen** is laid out (stage, drawer, dock, full-screen views, modals, breakpoints) is documented in [`docs/GUI-LAYOUT.md`](docs/GUI-LAYOUT.md). The source tree:
+
 ```
 index.html            semantic shell: markup + asset links (the only entry point)
-css/                  styles, split by domain (base, stage, drawer, components, items, modal, pwa)
+css/                  styles, split by domain (base, stage, drawer, components, items, modal, full, pwa, responsive)
 js/                   the game, ES2022 modules with explicit imports/exports
   main.js             boot sequence, main loop, wiring
   state.js            live game state + ingredient helpers
