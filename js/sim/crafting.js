@@ -83,6 +83,7 @@ export function finishJob(job) {
   S.xp += 4 + r.tier;
   while (S.xp >= 40) { S.xp -= 40; S.skill = Math.min(6, S.skill + 1); toast('Skill up! Level ' + S.skill); }
   Audio.timer();
+  try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
   addFloat('+' + job.qty + ' ' + r.name, '#6ee7a0', stageW() * 0.5, stageH() * 0.45, 220, 30);
 }
 export function jobSlots() { return S.phase === PHASE_HOME ? 1 : 2 + S.staff.baker; }   // one home oven: batches bake one after the other

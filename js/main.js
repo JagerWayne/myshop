@@ -6,7 +6,8 @@ import { View } from './view/renderer.js';
 import { simStep } from './sim/step.js';
 import { setupEvents } from './events.js';
 import { buildScene } from './ui/scene.js';
-import { panelEl, renderPanel } from './ui/panels.js';
+import { getActiveTab, panelEl, renderPanel } from './ui/panels.js';
+import { phoneBoard } from './ui/panel-counter.js';
 import { updateQueueLive } from './ui/queue.js';
 import { updateHUD } from './ui/hud.js';
 import { openTitleMenu, setupPWA } from './pwa/menu.js';
@@ -29,6 +30,16 @@ import { installDebugSurface } from './debug.js';
 
 const stageEl = $('stage');
 let booted = false;
+
+/* orders arrived, changed or became deliverable: redraw the phone board / counter right away */
+function refreshOrders() {
+  const box = document.getElementById('callsBox');
+  if (box && !document.getElementById('modal').classList.contains('hidden')) box.innerHTML = phoneBoard();
+  const dragging = document.activeElement && document.activeElement.type === 'range';   // never yank a slider away
+  if (getActiveTab() === 'counter' && !dragging) { const p = panelEl(); renderPanel(p ? p.scrollTop : 0); }
+  updateHUD();
+}
+window.addEventListener('orders-changed', refreshOrders);
 
 function boot() {
   if (booted) return;

@@ -28,7 +28,7 @@ export function phoneBoard() {
   return h;
 }
 export function showCallsModal() {
-  openModal('<h2>📞 Phone Orders</h2>' + phoneBoard() +
+  openModal('<h2>📞 Phone Orders</h2><div id="callsBox">' + phoneBoard() + '</div>' +
     '<div class="sep"></div><button class="btn wide" data-act="close-modal">Back to the kitchen</button>');
 }
 

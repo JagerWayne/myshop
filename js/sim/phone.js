@@ -36,6 +36,7 @@ export function generatePhoneOrder() {
   S.stats.callsMade++;
   S.lastCallAt = S.clock;
   Audio.chime();
+  try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
   notify('📞 New order: ' + qty + ' ' + (r.flavors.length ? (NAME_B[r.flavors[0]] || '') + ' ' : '') + (r.noun || CAT_NOUN[r.category] || 'sweets'));
   return true;
 }
@@ -67,6 +68,7 @@ export function deliverPhoneOrder(o) {
   S.phoneOrders = S.phoneOrders.filter((x) => x.id !== o.id);
   S.lastEventText = 'Delivered ' + o.title + ' for ' + money(o.pay) + '.';
   toast('Delivered! +' + money0(o.pay));
+  try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
   Audio.cash();
   return true;
 }

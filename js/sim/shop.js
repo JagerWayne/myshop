@@ -36,6 +36,7 @@ export function generateOffer() {
     qty, tier, tag: r.tags[0] || 'Sweet', due,
     pay: Math.round(unit * qty * 2.5 * 100) / 100, need: r.tags[0],
   });
+  try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
 }
 export function canDeliver(o) {
   for (const r of S.recipes) {
