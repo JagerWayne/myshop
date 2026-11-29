@@ -1,0 +1,20 @@
+/* Sweet Tycoon — layout adaptations for short screens and landscape phones. */
+@media (max-height:640px){#stage{flex:0 0 45%;height:45%}#drawer{flex:1 1 55%}}
+
+/* short screens (landscape phone): two columns, smaller logo, nothing clipped */
+@media (max-height:520px){
+  .pwa-screen{padding:calc(8px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom))}
+  .pwa-titlecard{max-width:720px;display:grid;grid-template-columns:auto 1fr;grid-template-areas:"logo head" "logo menu" "logo foot";gap:6px 16px;align-items:center;text-align:left}
+  #titleMenu .pwa-logo{grid-area:logo;width:72px;height:72px;border-radius:16px}
+  #titleMenu h1{grid-area:head;margin:0;font-size:21px;justify-self:start}
+  #titleMenu .pwa-ver{grid-area:head;justify-self:end;align-self:center}
+  #titleMenu .pwa-tag{grid-area:head;display:none}
+  #titleMenu .pwa-menu{grid-area:menu;max-width:none;flex-direction:row;flex-wrap:wrap;gap:8px;margin-top:2px}
+  #titleMenu .pwa-btn{width:auto;flex:1 1 120px;min-height:48px}
+  #titleMenu .pwa-foot{grid-area:foot;margin-top:0;text-align:left}
+  #optionsMenu h1,#exitScreen h1{grid-area:head;justify-self:start}
+  #optionsMenu .pwa-menu,#exitScreen .pwa-menu{grid-area:menu;max-width:none;flex-direction:row;flex-wrap:wrap;gap:8px}
+  #optionsMenu .pwa-btn,#exitScreen .pwa-btn{width:auto;flex:1 1 150px}
+  #optionsMenu .pwa-foot,#exitScreen .pwa-foot{grid-area:foot;margin-top:0;text-align:left}
+  #optionsMenu .pwa-status{grid-area:foot;text-align:left}
+}

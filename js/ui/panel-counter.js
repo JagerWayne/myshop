@@ -1,0 +1,118 @@
+/* Sweet Tycoon — the Counter panel: phone orders, queue, contracts and display cases. */
+import { PHASE_HOME, SHOP_LEASE } from '../config.js';
+import { ARCH } from '../data/customers.js';
+import { S } from '../state.js';
+import { clamp, esc, money, money0 } from '../utils.js';
+import { openModal } from '../dom.js';
+import { activeCalls, callMatch } from '../sim/phone.js';
+import { canDeliver } from '../sim/shop.js';
+import { elasticity, priceOf } from '../sim/pricing.js';
+import { iconURL } from './icons.js';
+import { customerDataURL } from './scene.js';
+
+/* ---------- shared: phone order board ---------- */
+export function phoneBoard() {
+  const calls = activeCalls();
+  let h = '<div class="card"><h3>📞 Phone Orders <span class="pill ' + (calls.length ? 'y' : '') + '">' + calls.length + ' call' + (calls.length === 1 ? '' : 's') + '</span></h3>';
+  if (!calls.length) h += '<div class="empty">No calls on the board. The phone rings when a new order comes in — nothing is rushed.</div>';
+  for (const o of calls) {
+    const ready = !!callMatch(o);
+    h += '<div class="item"><div class="ic" style="display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>' +
+      '<div class="bd"><div class="nm">' + esc(o.title) + ' <span class="pill v">' + o.tier + '★+</span></div>' +
+      '<div class="mt">' + o.tag + ' · <span class="pill g">No Rush</span> · by Day ' + o.due + '</div>' +
+      '<div class="mt" style="color:var(--gold)">Pays ' + money(o.pay) + '</div>' +
+      (ready ? '' : '<div class="mt" style="color:var(--violet)">Bake ' + o.qty + '× a ' + o.tier + '★+ ' + o.tag + ' sweet</div>') + '</div>' +
+      '<button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver-phone" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver Order</button></div>';
+  }
+  h += '</div>';
+  return h;
+}
+export function showCallsModal() {
+  openModal('<h2>📞 Phone Orders</h2>' + phoneBoard() +
+    '<div class="sep"></div><button class="btn wide" data-act="close-modal">Back to the kitchen</button>');
+}
+
+/* ---------- COUNTER ---------- */
+export function panelCounter() {
+  const home = S.phase === PHASE_HOME;
+  const W = S.caseSlots.length;
+  const queue = S.customers.filter((c) => c.state === 'queue');
+  const listed = S.recipes.filter((r) => S.caseSlots.includes(r.id));
+  let h = '';
+
+  h += phoneBoard();
+
+  if (home) {
+    h += '<div class="card" style="border-color:#8a5a1e"><h3>🏪 Retail Counter · Locked</h3>' +
+      '<p>Your display cases, adverts and walk-in customers unlock when you open the retail shop.</p>' +
+      '<button class="btn wide gold" data-act="open-shop">Open Retail Shop — ' + money0(SHOP_LEASE) + ' lease</button>' +
+      '<p class="tiny">Currently ' + money0(S.cash) + ' in the tin. Bake phone orders to raise the lease money.</p></div>';
+    return h;
+  }
+
+  h += '<div class="card"><h3>Queue <span class="pill ' + (queue.length ? 'y' : '') + '">' + queue.length + ' waiting</span></h3>';
+  if (!queue.length) h += '<div class="empty">No customers yet. They arrive as reputation & adverts grow.</div>';
+  for (const c of queue) {
+    const pat = clamp(c.patience / c.maxPatience, 0, 1);
+    const craving = c.craving.map((t) => '<span class="pill v">' + t + '</span>').join(' ');
+    h += '<div class="queue-item"><div class="av"><img src="' + customerDataURL(c.arch) + '" alt=""></div>' +
+      '<div class="bd"><div class="nm">' + ARCH[c.arch].n + ' <span class="pill b">x' + c.qty + '</span> ' +
+      '<span class="pill ' + (c.tier >= 3 ? 'v' : '') + '">need ' + c.tier + '★</span></div>' +
+      '<div class="mt">' + craving + ' · budget ' + money(c.budget) + '</div>' +
+      '<div class="qbar"><i style="width:' + (pat * 100) + '%"></i></div></div>' +
+      '<button class="btn sm pri" data-act="serve" data-v="' + c.id + '">Serve</button></div>';
+  }
+  h += '<div class="row between" style="margin-top:8px">' +
+    '<span class="kv">Auto-cashier ' + (S.staff.cashier ? 'Lv' + S.staff.cashier : 'not hired') + '</span>' +
+    '<button class="btn sm ' + (S.settings.autoCashier ? 'gold' : '') + '" data-act="autocash">' + (S.settings.autoCashier ? 'ON' : 'OFF') + '</button></div>';
+  h += '</div>';
+
+  if (S.offers.length) {
+    h += '<div class="card"><h3>Special Orders</h3>';
+    for (const o of S.offers) {
+      h += '<div class="item"><div class="ic">📋</div><div class="bd"><div class="nm">' + esc(o.title) + '</div>' +
+        '<div class="mt">' + o.qty + 'x · ' + o.tier + '★+ · ' + o.tag + ' · due Day ' + o.due + '</div>' +
+        '<div class="mt" style="color:var(--gold)">Payout ' + money(o.pay) + ' <span class="pill y">2.5×</span></div></div>' +
+        '<button class="btn sm gold" data-act="accept-offer" data-v="' + o.id + '">Accept</button></div>';
+    }
+    h += '</div>';
+  }
+  if (S.contracts.length) {
+    h += '<div class="card"><h3>Active Contracts</h3>';
+    for (const o of S.contracts) {
+      const ready = canDeliver(o);
+      h += '<div class="item"><div class="ic">🤝</div><div class="bd"><div class="nm">' + esc(o.title) + '</div>' +
+        '<div class="mt">' + o.qty + 'x ' + o.tier + '★ ' + o.tag + ' · due Day ' + o.due +
+        (ready ? ' <span class="pill g">ready</span>' : ' <span class="pill r">need stock</span>') + '</div></div>' +
+        '<button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver</button></div>';
+    }
+    h += '</div>';
+  }
+
+  h += '<div class="h2">Display Case (' + W + ' slots)</div><div class="card"><div class="grid3">';
+  for (let i = 0; i < W; i++) {
+    const rid = S.caseSlots[i];
+    const r = rid ? S.recipes.find((x) => x.id === rid) : null;
+    h += '<button class="chipbtn" style="min-height:74px;flex-direction:column;display:flex;align-items:center;justify-content:center;gap:3px" data-act="slot" data-v="' + i + '">' +
+      (r ? '<img src="' + iconURL(r, 40) + '" style="width:34px;height:34px;border-radius:8px">' + '<span style="font-size:9px">' + esc(r.name.slice(0, 14)) + '</span>'
+         : '<span style="font-size:18px">➕</span><span style="font-size:9px">slot ' + (i + 1) + '</span>') + '</button>';
+  }
+  h += '</div><button class="btn wide blue" style="margin-top:8px" data-act="autofill">Auto-fill empty slots with stocked sweets</button>' +
+    '<p class="tiny" style="margin-top:6px">Each slot holds up to 24 units. Overflow moves to the pantry and can only fill catering contracts.</p></div>';
+
+  h += '<div class="h2">Pricing</div>';
+  if (!listed.length) h += '<div class="empty">Put sweets in the display case to price them.</div>';
+  for (const r of listed) {
+    const el = elasticity(r);
+    const st = S.stock[r.id] || { qty: 0, fresh: 100 };
+    h += '<div class="card"><div class="row between"><div class="row" style="gap:8px">' +
+      '<img src="' + iconURL(r, 44) + '" style="width:40px;height:40px;border-radius:10px">' +
+      '<div><div class="nm" style="font-size:13px;font-weight:800">' + esc(r.name) + '</div>' +
+      '<div class="mt">' + r.tier + '★ · stock ' + st.qty + ' · fresh ' + st.fresh + '%</div></div></div>' +
+      '<div style="text-align:right"><div style="font-weight:800;color:var(--gold)">' + money(priceOf(r)) + '</div>' +
+      '<div class="pill ' + el.cls + '">' + el.label + ' ' + (el.pct > 0 ? '+' + el.pct + '%' : '') + '</div></div></div>' +
+      '<input type="range" min="0.5" max="2.5" step="0.05" value="' + (S.prices[r.id] || 1) + '" data-act="price" data-v="' + r.id + '">' +
+      '<div class="row between tiny"><span>0.5×</span><span>1× base ' + money(r.bv) + '</span><span>2.5×</span></div></div>';
+  }
+  return h;
+}

@@ -1,0 +1,38 @@
+/* Sweet Tycoon — cards, buttons, pills, grids and progress bars. */
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:9px}
+.card h3{margin:0 0 6px;font-size:12.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--gold);display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card p{margin:3px 0;font-size:12px;color:var(--dim)}
+.h2{font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--violet);margin:12px 2px 6px;font-weight:800}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.kv{font-size:12px;color:var(--dim)}
+.kv b{color:var(--txt)}
+.btn{
+  min-height:44px;min-width:44px;padding:8px 14px;border-radius:12px;font-weight:800;font-size:12.5px;
+  background:var(--card2);border:1px solid var(--line);color:var(--txt);display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.btn:active{transform:scale(.97)}
+.btn.pri{background:linear-gradient(#ff8fb8,#e0457f);color:#fff;border-color:#ff9dc3}
+.btn.gold{background:linear-gradient(#ffd77e,#e2a52c);color:#3a2a08;border-color:#ffe6a8}
+.btn.green{background:linear-gradient(#7fe8a8,#2fa968);color:#08301c;border-color:#a5f2c4}
+.btn.blue{background:linear-gradient(#8fd8ff,#3a8fd0);color:#06243a;border-color:#b6e6ff}
+.btn.red{background:linear-gradient(#ff9a8f,#d1453a);color:#3a0d08;border-color:#ffb6ad}
+.btn.sm{min-height:40px;min-width:40px;padding:7px 12px;font-size:11.5px;border-radius:10px}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.4;pointer-events:none}
+.pill{
+  display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:800;
+  background:var(--card2);border:1px solid var(--line);color:var(--dim);
+}
+.pill.g{color:var(--green);border-color:#2f7a52}
+.pill.r{color:var(--red);border-color:#8a3a30}
+.pill.y{color:var(--gold);border-color:#8a6a1e}
+.pill.b{color:var(--blue);border-color:#2a5f88}
+.pill.v{color:var(--violet);border-color:#5c3f88}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.bar{height:7px;border-radius:5px;background:#3a2650;overflow:hidden;margin-top:5px}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:5px}
+.bar.g>i{background:linear-gradient(90deg,#3fae74,var(--green))}
+.bar.r>i{background:linear-gradient(90deg,#c44a3d,var(--red))}
+.bar.b>i{background:linear-gradient(90deg,#3a8fd0,var(--blue))}

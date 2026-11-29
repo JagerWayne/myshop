@@ -1,0 +1,72 @@
+/* Sweet Tycoon — phone orders: the gentle call board of the home kitchen phase. */
+import { MAX_CALLS, PHASE_HOME } from '../config.js';
+import { S } from '../state.js';
+import { clamp, money, money0, uid } from '../utils.js';
+import { notify, toast } from '../dom.js';
+import { Audio } from '../audio.js';
+import { CAT_NOUN, NAME_B } from '../recipes.js';
+
+export function activeCalls() { return (S.phoneOrders || []).filter((o) => !o.done); }
+/* The phone board always starts with one friendly call in Phase 1. Every state change
+   (new game, loaded save, imported save) goes through here, so the board is never empty. */
+export function ensureFirstCall() {
+  if (S.phase === PHASE_HOME && !activeCalls().length) generatePhoneOrder();
+}
+export function phoneTitle(r, qty) {
+  const flav = r.flavors.length ? (NAME_B[r.flavors[0]] || '') : '';
+  const noun = CAT_NOUN[r.category] || 'Sweets';
+  return qty + ' ' + (flav ? flav + ' ' : '') + noun;
+}
+/* gentle call generator: max 3 live calls, no rush, generous deadline */
+export function generatePhoneOrder() {
+  S.phoneOrders = S.phoneOrders || [];
+  if (activeCalls().length >= MAX_CALLS) return false;
+  const pool = S.recipes.length ? S.recipes : null;
+  if (!pool || !pool.length) return false;
+  const r = pool[(Math.random() * pool.length) | 0];
+  const qty = 1 + ((Math.random() * 7) | 0);
+  // gentle tier curve for Phase 1: mostly 1-2 star asks, occasional 3 star
+  const tier = clamp(1 + ((Math.random() * 2.4) | 0), 1, 3);
+  const tag = (r.tags.find((t) => t !== 'Artisan') || r.tags[0] || 'Sweet');
+  const pay = Math.round(r.bv * qty * 1.8 * 100) / 100;
+  S.phoneOrders.push({
+    id: uid('p'), title: phoneTitle(r, qty), qty, tier, tag,
+    due: S.day + 5, pay, done: false, fresh: true,
+  });
+  S.stats.callsMade++;
+  S.lastCallAt = S.clock;
+  Audio.chime();
+  notify('📞 New order: ' + qty + ' ' + (r.flavors.length ? (NAME_B[r.flavors[0]] || '') + ' ' : '') + (CAT_NOUN[r.category] || 'sweets'));
+  return true;
+}
+export function callMatch(o) {
+  for (const r of S.recipes) {
+    if (r.tier < o.tier) continue;
+    if (!r.tags.includes(o.tag)) continue;
+    const st = S.stock[r.id];
+    const pantry = (S.pantry || {})[r.id] || 0;
+    if (st && st.qty + pantry >= o.qty) return r;
+  }
+  return null;
+}
+export function deliverPhoneOrder(o) {
+  const r = callMatch(o);
+  if (!r) { toast('Not enough bakes for that order'); Audio.bad(); return false; }
+  let need = o.qty;
+  const fromCase = Math.min(S.stock[r.id].qty, need);
+  S.stock[r.id].qty -= fromCase;
+  need -= fromCase;
+  if (need > 0 && S.pantry && S.pantry[r.id]) {
+    const take = Math.min(S.pantry[r.id], need);
+    S.pantry[r.id] -= take;
+    if (S.pantry[r.id] <= 0) delete S.pantry[r.id];
+  }
+  S.cash += o.pay;
+  S.stats.rev += o.pay; S.stats.dayRev += o.pay;
+  S.stats.callsDone++;
+  S.phoneOrders = S.phoneOrders.filter((x) => x.id !== o.id);
+  S.lastEventText = 'Delivered ' + o.title + ' for ' + money(o.pay) + '.';
+  toast('Delivered! +' + money0(o.pay));
+  Audio.cash();
+  return true;
+}

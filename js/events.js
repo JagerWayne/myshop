@@ -1,0 +1,80 @@
+/* Sweet Tycoon — every user interaction: clicks, inputs, taps and keyboard. */
+import { PHASE_HOME } from './config.js';
+import { S } from './state.js';
+import { money } from './utils.js';
+import { closeModal, stageH, stageW } from './dom.js';
+import { Audio } from './audio.js';
+import { onAction } from './ui/actions.js';
+import { elasticity, priceOf } from './sim/pricing.js';
+import { serveCustomer } from './sim/serving.js';
+import { refresh } from './ui/panels.js';
+import { showCallsModal } from './ui/panel-counter.js';
+import { homePhoneRect } from './ui/scene.js';
+import { RC } from './ui/modals.js';
+import { updateHUD } from './ui/hud.js';
+import { View } from './view/renderer.js';
+
+export function setupEvents(stageEl) {
+  // global click delegation
+  document.addEventListener('click', (e) => {
+    if (e.target.id === 'modal') closeModal();
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    if (el.tagName === 'INPUT') return;
+    onAction(el.getAttribute('data-act'), el);
+  });
+
+  // price sliders and the recipe name field
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (el.getAttribute && el.getAttribute('data-act') === 'price') {
+      const rid = el.getAttribute('data-v');
+      S.prices[rid] = Math.round(parseFloat(el.value) * 100) / 100;
+      const r = S.recipes.find((x) => x.id === rid);
+      if (r) {
+        const el2 = elasticity(r);
+        const card = el.closest('.card');
+        const pill = card && card.querySelector('.pill.r, .pill.g, .pill');
+        if (pill) { pill.className = 'pill ' + el2.cls; pill.textContent = el2.label + ' ' + (el2.pct > 0 ? '+' + el2.pct + '%' : ''); }
+        const priceEl = card && card.querySelector('div[style*="text-align:right"] > div');
+        if (priceEl) priceEl.textContent = money(priceOf(r));
+      }
+    }
+    if (el.id === 'rcName' && el.closest('#modalCard')) { RC.name = el.value; }
+  });
+
+  // tap a customer in the shop view to serve them (retail phase only)
+  stageEl.addEventListener('pointerdown', (e) => {
+    const rect = stageEl.getBoundingClientRect();
+    const wx = ((e.clientX - rect.left) / rect.width) * stageW();
+    const wy = ((e.clientY - rect.top) / rect.height) * stageH();
+    if (S.phase === PHASE_HOME) {
+      // tap the phone on the kitchen bench to open the call board
+      if (homePhoneRect) {
+        const r = homePhoneRect;
+        if (Math.abs(wx - r.x) < r.w * 0.7 && Math.abs(wy - r.y) < r.h * 0.8) {
+          showCallsModal();
+          Audio.click();
+        }
+      }
+      return;
+    }
+    const c = S.customers.find((k) => k.state === 'queue' && Math.abs(k.x - wx) < 30 && wy > (k.floorY || 0) - 76 && wy < (k.floorY || 0) + 8);
+    if (c) { serveCustomer(c); refresh(); }
+  });
+
+  // keyboard shortcuts (desktop convenience)
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === '1') { S.speed = 0; updateHUD(); }
+    if (e.key === '2') { S.speed = 1; updateHUD(); }
+    if (e.key === '3') { S.speed = 2; updateHUD(); }
+  });
+
+  window.addEventListener('resize', () => { View.resize(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => View.resize(), 220));
+
+  // unlock audio on first gesture
+  const unlock = () => { Audio.unlock(); document.removeEventListener('pointerdown', unlock); };
+  document.addEventListener('pointerdown', unlock);
+}

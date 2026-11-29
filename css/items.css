@@ -1,0 +1,38 @@
+/* Sweet Tycoon — item rows, chips, form controls, stats and the customer queue. */
+.item{display:flex;gap:9px;align-items:flex-start;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.item .ic{width:44px;height:44px;flex:0 0 44px;border-radius:10px;background:#1d1229;border:1px solid var(--line)}
+.item .ic img{width:100%;height:100%;border-radius:9px;display:block}
+.item .bd{flex:1;min-width:0}
+.item .nm{font-size:13px;font-weight:800;display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.item .mt{font-size:11px;color:var(--dim);margin-top:2px}
+.slots{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
+.chipbtn{
+  min-height:34px;min-width:34px;padding:5px 10px;border-radius:10px;font-size:11px;font-weight:700;
+  background:#1d1229;border:1px solid var(--line);color:var(--dim);
+}
+.chipbtn.on{background:var(--violet);color:#231528;border-color:var(--violet)}
+.chipbtn.gold.on{background:var(--gold);color:#3a2a08}
+.chipbtn.sm{min-height:34px;min-width:34px;font-size:10.5px;padding:5px 9px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:34px;background:transparent;margin:2px 0;
+}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:#3a2650;border:1px solid var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:var(--gold);border:2px solid #7a5c12;margin-top:-11px}
+input[type=range]::-moz-range-track{height:6px;border-radius:4px;background:#3a2650}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--gold);border:2px solid #7a5c12}
+input[type=text],input[type=number]{
+  width:100%;min-height:44px;background:#1d1229;border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+}
+select{width:100%;min-height:44px;background:#1d1229;border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+label.lb{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var(--violet);font-weight:800;display:block;margin:8px 0 4px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat{background:#1d1229;border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.stat .k{font-size:9.5px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);font-weight:800}
+.stat .v{font-size:14px;font-weight:800;margin-top:1px}
+.note{font-size:11px;color:var(--dim);background:#1d1229;border:1px dashed var(--line);border-radius:10px;padding:7px 9px}
+.empty{text-align:center;color:var(--dim);font-size:12px;padding:16px 8px}
+.queue-item{display:flex;gap:8px;align-items:center;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:8px;margin-bottom:8px}
+.queue-item .av{width:38px;height:38px;border-radius:10px;flex:0 0 38px;background:#1d1229;border:1px solid var(--line)}
+.queue-item .av img{width:100%;height:100%;border-radius:9px;display:block}
+.qbar{height:6px;border-radius:4px;background:#3a2650;overflow:hidden;margin-top:4px}
+.qbar>i{display:block;height:100%;background:linear-gradient(90deg,var(--red),var(--gold))}

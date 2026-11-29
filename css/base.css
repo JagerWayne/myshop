@@ -1,0 +1,16 @@
+/* Sweet Tycoon — theme tokens, reset and base typography for the whole app. */
+:root{
+  --bg:#160f1e; --bg2:#241634; --card:#2c1c3d; --card2:#3a2650;
+  --line:#4d3568; --txt:#f6eefb; --dim:#b9a5cf; --gold:#ffcf5c; --pink:#ff6fa5;
+  --green:#6ee7a0; --red:#ff7a6b; --blue:#7cc9ff; --violet:#c39bff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
+body{
+  font-family:"Trebuchet MS",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  color:var(--txt); user-select:none; -webkit-user-select:none;
+  touch-action:manipulation; font-size:14px; line-height:1.35;
+}
+#app{display:flex;flex-direction:column;height:100dvh;height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}

@@ -1,7 +1,7 @@
 # Sweet Tycoon
 
-2D mobile sweets-shop tycoon. One self-contained HTML file — open `index.html` in any browser, no
-build step, no server, no local assets.
+2D mobile sweets-shop tycoon. Plain static files — `index.html` plus `css/` and `js/` ES modules.
+No build step, no bundler, no dependencies: serve the folder and it runs.
 
 Built for vertical phone portrait (9:16, 390×844 / 375×667), touch-first, 44px+ tap targets.
 
@@ -38,7 +38,7 @@ Tap **Open Retail Shop** (GROWTH tab or the COUNTER card, lease `$350`).
 
 ## Tech
 
-- **Three.js r187** (ES module, vendored locally in `vendor/three-0.187.0/`, import map) —
+- **Three.js r187** (ES module, vendored locally in `vendor/three-0.187.0/`, imported by relative path) —
   `OrthographicCamera` + `WebGLRenderer`, procedural `CanvasTexture` sprites for jars, sweets,
   customers and particles. No CDN at runtime.
 - **Runtime WebGL capability probe** — if the device exposes WebGL but never rasterises (headless
@@ -86,24 +86,35 @@ the app itself. To publish a release:
 ## Layout
 
 ```
-index.html            the whole game (built artifact)
+index.html            semantic shell: markup + asset links (the only entry point)
+css/                  styles, split by domain (base, stage, drawer, components, items, modal, pwa)
+js/                   the game, ES2022 modules with explicit imports/exports
+  main.js             boot sequence, main loop, wiring
+  state.js            live game state + ingredient helpers
+  dom.js              element lookup, stage metrics, toasts, modal
+  events.js           every listener: clicks, inputs, taps, keyboard
+  utils.js            pure helpers (clamp, money, ids, escaping)
+  config.js           constants (phases, rent, timings)
+  audio.js            procedural Web Audio
+  recipes.js          recipe maths, naming, starter set
+  storage.js          save, migration, import/export
+  data/               ingredient, technique, customer and world tables
+  sim/                market, demand, pricing, serving, crafting, phone, shop, day, step
+  ui/                 panels, modals, HUD, scene builder, actions
+  view/               canvas art and the Three.js renderer
+  pwa/                title menu, options, install prompt
+  boot/, share.js     PWA kit boot files and the Share Game dialog
 manifest.webmanifest  PWA manifest (icons, display, scope)
 sw.js                 service worker: precache, offline, self-update
-js/boot/              version.js, files.js, sizes.js, pwa-client.js  (PWA boot files)
-js/share.js           Share Game dialog: link + QR
 vendor/               three.js, qrcode-generator (versioned, with licences)
 icons/                app icons (SVG + PNG, incl. maskable and apple-touch)
-src/                  source parts + build.sh (concatenates into index.html)
 tools/                make-sizes.mjs, check-deps.mjs
-test/                 headless Playwright checks (phase gate, economy, persistence, PWA)
+test/                 headless Playwright checks (phase gate, economy, persistence, PWA, parity)
 docs/                 screenshots
 ```
 
-Rebuild the single file after editing `src/`:
-
-```bash
-cd src && bash build.sh      # writes ../index.html, then regenerates js/boot/sizes.js
-```
+`index.html`, `css/` and `js/` are the source of truth — edit them directly, there is no build
+step. Every path is relative, so the app also runs from a `github.io/<repo>/` sub-folder.
 
 ## Verification
 
@@ -123,4 +134,11 @@ PWA checks (service worker, offline, self-update, title menu, share + QR):
 ```bash
 python3 test/pwa_test.py      # 38 behavioural PWA checks against a local sub-folder server
 node <pwa-kit>/templates/verify-pwa.mjs . --sub myshop   # static + browser PWA audit
+```
+
+Refactor parity check — renders the old monolithic build and the new multi-file app side by side
+in the same state and compares the markup of every panel, the HUD and the pixels:
+
+```bash
+python3 test/parity.py        # 0 differences expected (new vs old) — needs the old build in /tmp/oldapp
 ```

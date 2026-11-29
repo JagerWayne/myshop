@@ -1,0 +1,121 @@
+/* Sweet Tycoon — the scene builder: assembles the draw list for Three.js / 2D. */
+import { S } from '../state.js';
+import { PHASE_HOME } from '../config.js';
+import { clamp } from '../utils.js';
+import { stageH, stageW } from '../dom.js';
+import { textCanvas } from '../view/canvas.js';
+import { sweetIcon } from '../view/icons.js';
+import { bubbleCanvas, customerCanvas } from '../view/characters.js';
+import { ovenCanvas, phoneCanvas, rackCanvas } from '../view/props.js';
+import { barCanvas, jarCanvas } from '../view/containers.js';
+import { wallCanvas } from '../view/backdrops.js';
+import { View } from '../view/renderer.js';
+import { FX } from '../sim/effects.js';
+import { priceOf } from '../sim/pricing.js';
+
+const custURL = new Map();
+export function customerDataURL(arch) {
+  if (!custURL.has(arch)) custURL.set(arch, customerCanvas(arch, 44, 58).toDataURL());
+  return custURL.get(arch);
+}
+const priceLabelCache = new Map();
+function priceLabelCanvas(text) {
+  if (!priceLabelCache.has(text)) priceLabelCache.set(text, textCanvas(text, '#ffd45e', 13, 56, 20));
+  return priceLabelCache.get(text);
+}
+export let homePhoneRect = null;
+
+function buildHomeScene() {
+  const list = [];
+  const W = stageW(), H = stageH();
+  const back = View.homeCanvas();
+  if (back) list.push({ canvas: back, x: W / 2, y: H / 2, w: W, h: H, z: 0 });
+
+  // oven — glows while a batch is baking
+  const baking = S.queue.some((j) => j.state === 'running');
+  const ow = Math.min(140, W * 0.36), oh = Math.round(ow * 0.92);
+  list.push({ canvas: ovenCanvas(ow, oh, baking), x: W * 0.25, y: H - 34 - oh / 2, w: ow, h: oh, z: 2 });
+
+  // cooling rack with the actual baked goods
+  const items = S.recipes
+    .filter((r) => S.stock[r.id] && S.stock[r.id].qty > 0)
+    .map((r) => ({ id: r.id, qty: S.stock[r.id].qty, icon: sweetIcon(r, 30) }))
+    .slice(0, 6);
+  const rw = Math.min(132, W * 0.34), rh = Math.round(rw * 0.78);
+  list.push({ canvas: rackCanvas(rw, rh, items), x: W * 0.72, y: H - 30 - rh / 2, w: rw, h: rh, z: 2 });
+
+  // phone on the bench — rings when a call comes in
+  const ring = S.lastCallAt !== undefined && (S.clock - S.lastCallAt) < 45;
+  const pw = Math.min(70, W * 0.19), ph = Math.round(pw * 0.78);
+  const px = W * 0.47, py = H - 26 - ph / 2;
+  list.push({ canvas: phoneCanvas(pw, ph, ring), x: px, y: py, w: pw, h: ph, z: 3 });
+  homePhoneRect = { x: px, y: py, w: pw, h: ph };
+
+  for (const p of FX) {
+    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width, h: p.canvas.height, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
+  }
+  return list;
+}
+
+export function buildScene() {
+  if (S.phase === PHASE_HOME) return buildHomeScene();
+  const list = [];
+  const W = stageW(), H = stageH();
+  const hudH = View.hudHeight();
+  const slotsN = Math.max(1, S.caseSlots.length);
+  const jw0 = Math.min(70, (W - 20) / slotsN);
+  const jh0 = Math.min(92, jw0 * 1.25);
+  // shelf row sits directly under the HUD, wall grows to fit
+  const shelfY = Math.round(hudH + 30 + jh0 / 2);
+  const wallH = Math.round(Math.max(H * 0.62, shelfY + jh0 / 2 + 12));
+  const counterY = wallH + Math.round(H * 0.16) / 2;
+
+  // room backdrop (wall + floor)
+  if (wallCanvas) list.push({ canvas: wallCanvas, x: W / 2, y: H / 2, w: W, h: H, z: 0 });
+  const counter = View.counterCanvas();
+  if (counter) list.push({ canvas: counter, x: W / 2, y: counterY, w: W, h: Math.round(H * 0.16), z: 2 });
+
+  // display case jars on the wall shelf
+  const slots = S.caseSlots.length;
+  const jw = jw0;
+  for (let i = 0; i < slots; i++) {
+    const rid = S.caseSlots[i];
+    const r = rid ? S.recipes.find((x) => x.id === rid) : null;
+    const st = r && S.stock[r.id] ? S.stock[r.id] : null;
+    const fill = st ? clamp(st.qty / 12, 0.05, 1) : 0;
+    const jh = jh0;
+    list.push({ canvas: jarCanvas(r, fill, Math.round(jw), Math.round(jh)), x: (W / slots) * (i + 0.5), y: shelfY, w: jw, h: jh, z: 1 });
+    if (r) {
+      const price = priceOf(r);
+      list.push({ canvas: priceLabelCanvas('$' + price.toFixed(1)), x: (W / slots) * (i + 0.5), y: shelfY + jh * 0.58, w: 56, h: 20, z: 3 });
+    }
+  }
+
+  // customers
+  for (const c of S.customers) {
+    const ch = 62, cw = 46;
+    const bob = Math.sin((performance.now() / 220) + c.anim) * 1.6;
+    list.push({ canvas: customerCanvas(c.arch, cw, ch), x: c.x, y: (c.floorY || H - 26) - ch / 2 + bob, w: cw, h: ch, z: 4 });
+    // craving bubble
+    if (c.state === 'queue') {
+      const glyph = cravingGlyph(c.craving[0]);
+      list.push({ canvas: bubbleCanvas(glyph, 30), x: c.x, y: (c.floorY || H - 26) - ch - 16, w: 30, h: 30, z: 5 });
+      // patience bar
+      const p = clamp(c.patience / c.maxPatience, 0, 1);
+      const bw = 34;
+      list.push({ canvas: barCanvas(p, bw, 5), x: c.x, y: (c.floorY || H - 26) - 12, w: bw, h: 5, z: 5 });
+    }
+    if (c.mood === 'heart') { /* bubble particle handles */ }
+  }
+
+  // particles
+  for (const p of FX) {
+    list.push({ canvas: p.canvas, x: p.x, y: p.y, w: p.canvas.width, h: p.canvas.height, alpha: clamp(p.life / p.max, 0, 1), z: 6 });
+  }
+
+  return list;
+}
+function cravingGlyph(tag) {
+  const map = { Sweet: '🧁', Sour: '🍋', Rich: '🍫', Bitter: '☕', Exotic: '🌿', Spicy: '🌶️', Salty: '🧂', Fun: '🍭', Luxury: '👑', Fresh: '🍏', Artisan: '⭐' };
+  return map[tag] ? 'e:' + map[tag] : 'e:⭐';
+}

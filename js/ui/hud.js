@@ -1,0 +1,46 @@
+/* Sweet Tycoon — the HUD: money, reputation, clock, phase, weather and speed. */
+import { WEATHER } from '../data/world.js';
+import { PHASE_HOME } from '../config.js';
+import { S } from '../state.js';
+import { clockStr, money0 } from '../utils.js';
+import { $ } from '../dom.js';
+import { Audio } from '../audio.js';
+import { activeCalls } from '../sim/phone.js';
+import { isRushHour } from '../sim/demand.js';
+
+export function updateHUD() {
+  $('chipCash').textContent = money0(S.cash);
+  $('chipRep').textContent = '★ ' + S.rep.toFixed(1);
+  $('chipClock').textContent = 'Day ' + S.day + ' · ' + clockStr(S.clock);
+  const home = S.phase === PHASE_HOME;
+  const phaseChip = $('chipPhase');
+  if (phaseChip) {
+    phaseChip.innerHTML = home ? '🏠 HOME' : '🏪 SHOP';
+    phaseChip.className = 'chip ' + (home ? 'rep' : 'money');
+    phaseChip.style.display = home ? '' : 'none';   // shop phase is obvious from the storefront
+  }
+  const callChip = $('chipCalls');
+  if (callChip) {
+    const n = activeCalls().length;
+    callChip.innerHTML = '📞 ' + n;
+    callChip.className = 'chip tap ' + (n ? 'money' : '');
+    callChip.style.display = n ? 'flex' : 'none';
+  }
+  const net = S.stats.dayRev - S.stats.dayCost - S.stats.dayWages - S.stats.dayAd - S.stats.dayRent;
+  const t = $('tickProfit');
+  t.innerHTML = 'P&amp;L <b class="' + (net < 0 ? 'neg' : '') + '">' + (net >= 0 ? '+' : '') + money0(net) + '</b>';
+  const w = WEATHER[S.weather] || WEATHER.cloud;
+  const rush = isRushHour();
+  $('tickWeather').innerHTML = w.icon + ' ' + w.n +
+    (S.trend ? ' <span class="pill v">' + S.trend + '</span>' : '') +
+    (rush ? ' <span class="pill r">' + (S.clock < 14 * 60 ? 'LUNCH RUSH' : 'AFTER-SCHOOL') + '</span>' : '');
+  const hygChip = $('tickHyg');
+  if (hygChip) {
+    hygChip.textContent = 'Hyg ' + Math.round(S.hygiene) + '%';
+    hygChip.style.display = home ? 'none' : '';   // hygiene is a shop metric
+  }
+  $('chipAudio').textContent = Audio.isBgm() ? '♫' : '♪';
+  const sp = document.querySelectorAll('#speedBox button');
+  sp.forEach((b) => b.classList.toggle('on', +b.getAttribute('data-v') === S.speed));
+  if (S.event) $('tickWeather').innerHTML += ' <span class="pill y">' + S.event.n + '</span>';
+}
