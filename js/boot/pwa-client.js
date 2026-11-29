@@ -1,9 +1,8 @@
 /* PWA client: install progress, update check, silent/explicit update, offline badge, in-app confirm.
- * Paste into the app's startup script (after js/boot/version.js and the markup in pwa-ui.html).
- * Replace sweet-tycoon- with the cache prefix used in sw.js. Needs: window.APP_VERSION, self.APP_FILES (optional),
+ * Loaded by index.html after js/boot/version.js. PWA.prefix must match PREFIX in sw.js. Needs: window.APP_VERSION, self.APP_FILES (optional),
  * buttons #btn-update (+ #update-status text), optional #app-version.  Game hook: window.pwaIsOnMenu(). */
 const APP_VER = window.APP_VERSION || '?';
-{ const el = document.getElementById('app-version'); if (el) el.textContent = 'v' + APP_VER; }   // every place that shows the version reads APP_VERSION
+['app-version', 'app-version-2'].forEach((id) => { const el = document.getElementById(id); if (el) el.textContent = APP_VER; });   // every place that shows the version reads APP_VERSION
 document.title = document.title.replace(/ v[\d.]+$/, '') + ' v' + APP_VER;
 
 const PWA = { prefix: 'sweet-tycoon-', reloadOnSwap: false, mode: null, target: null, failed: 0, hideTimer: 0 };

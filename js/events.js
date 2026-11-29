@@ -65,7 +65,7 @@ export function setupEvents(stageEl) {
 
   // keyboard shortcuts (desktop convenience)
   window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT') return;
+    if (e.target.tagName === 'INPUT' || (window.pwaIsOnMenu && window.pwaIsOnMenu())) return;
     if (e.key === '1') { S.speed = 0; updateHUD(); }
     if (e.key === '2') { S.speed = 1; updateHUD(); }
     if (e.key === '3') { S.speed = 2; updateHUD(); }

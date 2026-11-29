@@ -99,6 +99,8 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  if (url.search && /\/(css|js)\//.test(url.pathname)) return;   // cache-busted probes (version.js?t=...) go straight to the network and are never stored
+
   if (/\/(css|js)\/[^/]+(\/[^/]+)*\.(css|js)$/.test(url.pathname)) {   // the app's own code: network first, revalidated
     event.respondWith(
       fetch(req, { cache: 'no-cache' })

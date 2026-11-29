@@ -42,7 +42,7 @@ function startPlaying() {
   started = true;
   showScreen(null);
   S.speed = lastSpeed || 1;
-  try { history.replaceState({ st: 'play' }, ''); } catch (e) {}
+  try { history.pushState({ st: 'play' }, ''); } catch (e) {}   // gives the Android Back button something to pop
   saveGame();          // write the save right away: a quick exit must not lose progress
   updateHUD();
 }
@@ -106,15 +106,15 @@ export function setupPWA() {
     refresh();
     toast('Save deleted');
   });
-  // Android back / Escape returns to the menu
+  // Android back / Escape returns to the menu. Back needs a history entry to consume, so play pushes one.
   window.addEventListener('popstate', () => { if (!titleOpen) openTitleMenu(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!menuEl('nk-share').classList.contains('hidden')) return;   // share.js handles its own
-    if (menuEl('optionsMenu').classList.contains('hidden') && menuEl('titleMenu').classList.contains('hidden')) {
-      saveGame();
-      openTitleMenu();
-    }
+    if (e.key !== 'Escape' || titleOpen) return;
+    const open = (id) => { const n = document.getElementById(id); return n && getComputedStyle(n).display !== 'none'; };
+    if (open('nk-share') || open('nk-confirm') || open('nk-progress')) return;   // those handle their own Escape
+    const modal = menuEl('modal');
+    if (modal && !modal.classList.contains('hidden')) { modal.classList.add('hidden'); return; }   // close the in-game dialog first
+    openTitleMenu();
   });
   warmOfflineCache();
 }
