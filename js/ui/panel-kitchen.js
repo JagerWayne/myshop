@@ -1,6 +1,6 @@
 /* Sweet Tycoon — the Kitchen panel: batch size, craft queue and the recipe manager (search, filter, sort, edit, duplicate, delete). */
 import { TECH } from '../data/techniques.js';
-import { ING } from '../data/ingredients.js';
+import { ING, fmtAmt } from '../data/ingredients.js';
 import { FORMULAS } from '../data/formulas.js';
 import { S, CFG, ingQty } from '../state.js';
 import { recipeIngs } from '../recipes.js';
@@ -9,33 +9,34 @@ import { haveIngredients, jobSlots } from '../sim/crafting.js';
 import { iconURL } from './icons.js';
 
 export function panelKitchen() {
-  let h = '';
-  h += '<div class="card"><h3>Batch size <span class="pill y">' + CFG.batch + ' units</span></h3><div class="row">' +
+  let side = '';
+  side += '<div class="card"><h3>Batch size <span class="pill y">' + CFG.batch + ' units</span></h3><div class="row">' +
     [1, 3, 5, 10, 12].map((n) => '<button class="chipbtn' + (CFG.batch === n ? ' on' : '') + '" data-act="batch" data-v="' + n + '">' + n + '</button>').join('') +
     '</div><p>Queue slots: ' + jobSlots() + ' · assist baker levels: ' + S.staff.baker + '</p></div>';
 
-  h += '<div class="card"><h3>Craft Queue</h3>';
-  if (!S.queue.length) h += '<div class="empty">Queue empty. Tap CRAFT below to start a batch.</div>';
+  side += '<div class="card"><h3>Craft Queue</h3>';
+  if (!S.queue.length) side += '<div class="empty">Queue empty. Tap CRAFT on a recipe to start a batch.</div>';
   for (const j of S.queue) {
     const r = S.recipes.find((x) => x.id === j.rid);
     const p = clamp(j.prog / j.total, 0, 1);
-    h += '<div style="margin-bottom:9px"><div class="row between"><b style="font-size:12px">' + esc(r ? r.name : '?') + ' ×' + j.qty + '</b>' +
+    side += '<div style="margin-bottom:9px"><div class="row between"><b style="font-size:12px">' + esc(r ? r.name : '?') + ' ×' + j.qty + '</b>' +
       '<span class="pill ' + (j.rush ? 'r' : 'b') + '">' + (j.rush ? 'RUSH' : 'normal') + ' ' + Math.round(p * 100) + '%</span></div>' +
       '<div class="bar ' + (j.rush ? 'r' : '') + '"><i style="width:' + (p * 100) + '%"></i></div></div>';
   }
-  h += '</div>';
+  side += '</div>';
 
-  h += '<div class="h2">Recipes (' + S.recipes.length + ')</div>';
-  h += '<div class="card kfbar"><input type="text" id="kfSearch" maxlength="26" placeholder="Search recipes or ingredients" value="' + esc(KF.q) + '">' +
+  side += '<div class="card kfbar"><input type="text" id="kfSearch" maxlength="26" placeholder="Search recipes or ingredients" value="' + esc(KF.q) + '">' +
     '<div class="slots">' + [['all', 'All'], ['craft', 'Can craft'], ['stock', 'In stock']].map(([k, n]) =>
       '<button class="chipbtn sm' + (KF.show === k ? ' on' : '') + '" data-act="kf-show" data-v="' + k + '">' + n + '</button>').join('') + '</div>' +
     '<div class="slots">' + [['all', 'Any type']].concat(cats().map((c) => [c, c])).map(([k, n]) =>
       '<button class="chipbtn sm gold' + (KF.cat === k ? ' on' : '') + '" data-act="kf-cat" data-v="' + k + '">' + n + '</button>').join('') + '</div>' +
     '<div class="slots"><span class="tiny" style="align-self:center">Sort</span>' + [['tier', 'Stars'], ['profit', 'Profit'], ['name', 'Name'], ['new', 'Newest']].map(([k, n]) =>
       '<button class="chipbtn sm' + (KF.sort === k ? ' on' : '') + '" data-act="kf-sort" data-v="' + k + '">' + n + '</button>').join('') + '</div></div>';
-  h += '<div id="recipeList">' + recipeListHTML() + '</div>';
-  h += '<button class="btn wide gold" data-act="new-recipe">+ Create New Sweet</button>';
-  return h;
+  side += '<button class="btn wide gold" data-act="new-recipe">+ Create New Sweet</button>' +
+    '<button class="btn wide" style="margin-top:6px" data-act="list-open">🛒 Shopping list (' + (S.shopList || []).length + ')</button>';
+
+  return '<div class="fl-wrap"><aside class="fl-side">' + side + '</aside><main class="fl-main">' +
+    '<div class="h2">Recipes (' + S.recipes.length + ')</div><div class="cards" id="recipeList">' + recipeListHTML() + '</div></main></div>';
 }
 
 export const KF = { q: '', show: 'all', cat: 'all', sort: 'tier', open: {} };
@@ -76,12 +77,13 @@ export function recipeListHTML() {
           '<div class="mt">shelf ' + r.shelfLife + 'd · appeal ' + r.appeal + '</div>' +
           '<div class="mt ingline">' + Object.entries(recipeIngs(r)).map(([id, g]) => {
             const short = ingQty(id) < g * CFG.batch;
-            return '<span class="' + (short ? 'short' : '') + '">' + ING[id].n + ' ' + Math.round(g * 10) / 10 + 'g</span>';
+            return '<span class="' + (short ? 'short' : '') + '">' + ING[id].n + ' ' + fmtAmt(id, g) + '</span>';
           }).join(' · ') + '</div>' + (tech ? '<div class="mt">' + tech + '</div>' : '')
         : (tech ? '<div class="mt">' + tech + '</div>' : '')) +
       '<div class="row" style="margin-top:6px">' +
       '<button class="btn sm ' + (have ? 'green' : '') + '" data-act="craft" data-v="' + r.id + '"' + (have ? '' : ' disabled') + '>Craft ×' + CFG.batch + '</button>' +
       '<button class="btn sm red" data-act="craft-rush" data-v="' + r.id + '"' + (have ? '' : ' disabled') + '>Rush</button>' +
+      (have ? '' : '<button class="btn sm blue" data-act="list-recipe" data-v="' + r.id + '">🛒 Add missing</button>') +
       '<button class="btn sm" data-act="kf-open" data-v="' + r.id + '">' + (open ? 'Less ▲' : 'More ▼') + '</button></div>' +
       (open
         ? '<div class="row" style="margin-top:6px">' +

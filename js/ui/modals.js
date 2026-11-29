@@ -1,7 +1,7 @@
 /* Sweet Tycoon — modals: day summary, recipe creator, technique picker, slot picker. */
 import { PHASE_HOME, SHOP_RENT } from '../config.js';
-import { COAT_IDS, FILL_IDS, FLAV_IDS, GROUPS, ING } from '../data/ingredients.js';
-import { FORMULAS, FORMULA_IDS } from '../data/formulas.js';
+import { COAT_IDS, FILL_IDS, FLAV_IDS, GROUPS, ING, fmtAmt } from '../data/ingredients.js';
+import { FORMULAS, FORMULA_GROUPS, FORMULA_IDS } from '../data/formulas.js';
 import { TECH, TECH_IDS } from '../data/techniques.js';
 import { CFG, S, ingQty } from '../state.js';
 import { esc, money, money0 } from '../utils.js';
@@ -59,31 +59,36 @@ export function renderCreator() {
   const old = RC.id ? S.recipes.find((x) => x.id === RC.id) : null;
   const preview = RC.formula ? calcRecipe(RC.formula, RC.flavors, RC.coat, old ? old.techniques : [], undefined, RC.filling) : null;
   const F = RC.formula ? FORMULAS[RC.formula] : null;
-  let h = '<h2>' + (old ? 'Edit Recipe' : 'Recipe Creator Lab') + '</h2>';
-  h += step(1, 'Formula', RC.formula ? F.n : 'required',
-    '<div class="slots">' + FORMULA_IDS.map((id) => '<button class="chipbtn' + (RC.formula === id ? ' on' : '') + '" data-act="rc-formula" data-v="' + id + '">' + FORMULAS[id].n + '</button>').join('') + '</div>' +
+  let steps = '';
+  steps += step(1, 'Formula', RC.formula ? F.n : 'required',
+    FORMULA_GROUPS.map((g) => '<div class="subl">' + g + '</div><div class="slots">' +
+      FORMULA_IDS.filter((id) => FORMULAS[id].grp === g).map((id) => '<button class="chipbtn' + (RC.formula === id ? ' on' : '') + '" data-act="rc-formula" data-v="' + id + '">' + FORMULAS[id].n + '</button>').join('') + '</div>').join('') +
     (F ? '<p class="tiny">' + F.d + ' · ' + F.tier + '★ start</p>' : ''));
-  h += step(2, 'Add-ins', RC.flavors.length + '/' + MAX_ADDINS, grouped(FLAV_IDS, 'rc-flav', (id) => RC.flavors.includes(id)));
-  h += step(3, 'Filling', RC.filling ? ING[RC.filling].n : 'optional', chipRow(FILL_IDS, 'rc-fill', (id) => RC.filling === id));
-  h += step(4, 'Finish', RC.coat ? ING[RC.coat].n : 'optional', chipRow(COAT_IDS, 'rc-coat', (id) => RC.coat === id, 'gold'));
-  h += step(5, 'Name', 'optional', '<input type="text" id="rcName" maxlength="26" placeholder="' + esc(preview ? preview.name : 'auto-generated') + '" value="' + esc(RC.name) + '">');
+  steps += step(2, 'Add-ins', RC.flavors.length + '/' + MAX_ADDINS, grouped(FLAV_IDS, 'rc-flav', (id) => RC.flavors.includes(id)));
+  steps += step(3, 'Filling', RC.filling ? ING[RC.filling].n : 'optional', chipRow(FILL_IDS, 'rc-fill', (id) => RC.filling === id));
+  steps += step(4, 'Finish', RC.coat ? ING[RC.coat].n : 'optional', chipRow(COAT_IDS, 'rc-coat', (id) => RC.coat === id, 'gold'));
+  steps += step(5, 'Name', 'optional', '<input type="text" id="rcName" maxlength="26" placeholder="' + esc(preview ? preview.name : 'auto-generated') + '" value="' + esc(RC.name) + '">');
+  let side = '';
   if (preview) {
     const per = recipeIngs(preview);
-    h += '<div class="sep"></div><div class="item"><img class="ic" src="' + iconURL(preview, 44) + '" alt="">' +
+    side += '<div class="item"><img class="ic" src="' + iconURL(preview, 44) + '" alt="">' +
       '<div class="bd"><div class="nm">' + esc(RC.name || preview.name) + ' <span class="pill y">' + preview.tier + '★</span></div>' +
       '<div class="mt">' + preview.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
       '<div class="mt">cost ' + money(preview.cost) + ' each · prep ' + preview.prepTime + 'min · shelf ' + preview.shelfLife + 'd · appeal ' + preview.appeal + '</div>' +
-      '<div class="mt">base value ' + money(preview.bv) + '</div></div></div>';
-    h += '<table class="ingtbl"><tr><th>Ingredient</th><th>per unit</th><th>×' + CFG.batch + ' batch</th><th>in stock</th></tr>';
+      '<div class="mt">base value ' + money(preview.bv) + ' · profit ' + money(preview.bv - preview.cost) + ' each</div></div></div>';
+    side += '<table class="ingtbl"><tr><th>Ingredient</th><th>per unit</th><th>×' + CFG.batch + ' batch</th><th>in stock</th></tr>';
     for (const id of Object.keys(per).sort((x, y) => per[y] - per[x])) {
       const need = per[id] * CFG.batch, have = ingQty(id);
-      h += '<tr' + (have < need ? ' class="short"' : '') + '><td>' + ING[id].n + '</td><td>' + Math.round(per[id] * 10) / 10 + ' g</td><td>' + Math.round(need) + ' g</td><td>' + Math.round(have) + ' g</td></tr>';
+      side += '<tr' + (have < need ? ' class="short"' : '') + '><td>' + ING[id].n + '</td><td>' + fmtAmt(id, per[id]) + '</td><td>' + fmtAmt(id, need) + '</td><td>' + fmtAmt(id, have) + '</td></tr>';
     }
-    h += '</table>';
-  }
-  h += '<div class="sep"></div><div class="row"><button class="btn wide gold" style="flex:1" data-act="rc-create"' + (RC.formula ? '' : ' disabled') + '>' + (old ? 'Save Changes' : 'Create Sweet') + '</button>' +
-    '<button class="btn" data-act="close-modal">Cancel</button></div>';
-  openModal(h);
+    side += '</table>';
+  } else side += '<div class="empty">Pick a formula to see the cost and the ingredient list.</div>';
+  return openModal(
+    '<div class="cr-head"><h2>' + (old ? 'Edit Recipe' : 'Recipe Creator Lab') + '</h2><button class="btn sm" data-act="close-modal">✕</button></div>' +
+    '<div class="cr-scroll"><div class="cr-wrap"><div class="cr-steps">' + steps + '</div><div class="cr-side">' + side + '</div></div></div>' +
+    '<div class="cr-actions"><button class="btn gold" style="flex:2" data-act="rc-create"' + (RC.formula ? '' : ' disabled') + '>' + (old ? 'Save Changes' : 'Create Sweet') + '</button>' +
+    (preview ? '<button class="btn blue" data-act="list-preview">🛒 Add missing</button>' : '') +
+    '<button class="btn" data-act="close-modal">Cancel</button></div>', true);
 }
 
 export function showTechniquePicker(rid) {

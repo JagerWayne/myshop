@@ -5,12 +5,12 @@ import { Audio } from '../audio.js';
 import { closeModal, toast } from '../dom.js';
 import { MAX_ADDINS, autoName, calcRecipe, refreshRecipe } from '../recipes.js';
 import { queueCraft } from '../sim/crafting.js';
-import { refresh, renderPanel } from './panels.js';
+import { panelEl, refresh, renderPanel } from './panels.js';
 import { updateHUD } from './hud.js';
 import { KF } from './panel-kitchen.js';
 import { RC, renderCreator, showRecipeCreator, showTechniquePicker } from './modals.js';
 
-function keepScroll() { renderPanel(document.getElementById('panel').scrollTop); updateHUD(); }
+function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
 
 export const kitchenActions = {
   'craft': (el) => {

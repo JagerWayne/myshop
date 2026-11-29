@@ -6,7 +6,7 @@ import { View } from './view/renderer.js';
 import { simStep } from './sim/step.js';
 import { setupEvents } from './events.js';
 import { buildScene } from './ui/scene.js';
-import { renderPanel } from './ui/panels.js';
+import { panelEl, renderPanel } from './ui/panels.js';
 import { updateHUD } from './ui/hud.js';
 import { openTitleMenu, setupPWA } from './pwa/menu.js';
 import { loadGame, resetGame, saveGame } from './storage.js';
@@ -74,7 +74,7 @@ function boot() {
 
 /* light-weight live updates inside the current panel (no full re-render) */
 function refreshDynamic() {
-  const p = $('panel');
+  const p = panelEl();
   if (!p) return;
   // craft queue progress
   const bars = p.querySelectorAll('.bar');

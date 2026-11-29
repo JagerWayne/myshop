@@ -7,12 +7,17 @@ import { S } from '../state.js';
 import { Audio } from '../audio.js';
 import { openModal, toast } from '../dom.js';
 import { money0, pick } from '../utils.js';
-import { buyPortion } from '../sim/market.js';
+import { buyList, buyListItem, buyPortion, defaultPack, listAdd, listRemove, listStep } from '../sim/market.js';
+import { missingIngredients } from '../sim/crafting.js';
+import { CFG } from '../state.js';
+import { RC } from './modals.js';
+import { calcRecipe } from '../recipes.js';
+import { ING } from '../data/ingredients.js';
 import { MK } from './panel-market.js';
-import { renderPanel } from './panels.js';
+import { panelEl, renderPanel, setActiveTab } from './panels.js';
 import { updateHUD } from './hud.js';
 
-function keepScroll() { renderPanel(document.getElementById('panel').scrollTop); updateHUD(); }
+function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
 import { deliverPhoneOrder } from '../sim/phone.js';
 import { activeCalls } from '../sim/phone.js';
 import { openRetailShop } from '../sim/shop.js';
@@ -45,6 +50,31 @@ export const shopActions = {
     if (o) { deliverPhoneOrder(o); refresh(); }
   },
   'buy': (el) => { buyPortion(el.getAttribute('data-v'), +el.getAttribute('data-g')); keepScroll(); },
+  'list-add': (el) => { const id = el.getAttribute('data-v'); listAdd(id, defaultPack(id)); toast(ING[id].n + ' added to the list'); keepScroll(); },
+  'list-inc': (el) => { const id = el.getAttribute('data-v'); const e = S.shopList.find((x) => x.id === id); if (e) e.g += listStep(id); keepScroll(); },
+  'list-dec': (el) => { const id = el.getAttribute('data-v'); const e = S.shopList.find((x) => x.id === id); if (e) { e.g -= listStep(id); if (e.g <= 0.001) listRemove(id); } keepScroll(); },
+  'list-rm': (el) => { listRemove(el.getAttribute('data-v')); keepScroll(); },
+  'list-buy1': (el) => { buyListItem(el.getAttribute('data-v')); keepScroll(); },
+  'list-buyall': () => { buyList(); keepScroll(); },
+  'list-clear': () => { S.shopList = []; keepScroll(); },
+  'list-fold': () => { MK.listShut = !MK.listShut; keepScroll(); },
+  'list-open': () => { MK.listShut = false; setActiveTab('market'); renderPanel(); updateHUD(); },
+  'list-recipe': (el) => {
+    const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
+    if (!r) return;
+    const miss = missingIngredients(r, CFG.batch);
+    miss.forEach((m) => listAdd(m.id, m.g));
+    toast(miss.length ? miss.length + ' items added to the list' : 'Nothing missing');
+    keepScroll();
+  },
+  'list-preview': () => {
+    if (!RC.formula) return;
+    const r = calcRecipe(RC.formula, RC.flavors, RC.coat, [], undefined, RC.filling);
+    const miss = missingIngredients(r, CFG.batch);
+    miss.forEach((m) => listAdd(m.id, m.g));
+    toast(miss.length ? miss.length + ' items added to the list' : 'Nothing missing');
+    updateHUD();
+  },
   'mk-toggle': (el) => { const g = el.getAttribute('data-v'); MK.closed[g] = !MK.closed[g]; keepScroll(); },
   'mk-only': (el) => { MK.only = el.getAttribute('data-v'); keepScroll(); },
   'supplier': () => {

@@ -1,7 +1,7 @@
 /* Sweet Tycoon — global tuning constants shared by every module. */
 export const SAVE_KEY = 'sweet_tycoon_save_v1';
 export const OPEN_MIN = 8 * 60, CLOSE_MIN = 22 * 60;   // trading day 08:00 -> 22:00
-export const MIN_PER_SEC = 12;                          // game minutes per real second @1x
+export const MIN_PER_SEC = 1;                           // game minutes per real second @1x (1 s = 1 min, a trading day is 14 real minutes)
 export const SPAWN_CAP = 12;
 
 /* ---- PHASES ---- */

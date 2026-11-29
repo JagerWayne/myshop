@@ -39,6 +39,7 @@ export function newState() {
     },
     settings: { bgm: false, autoCashier: false },
     supplier: null, pendingOrders: [],
+    shopList: [],           // shopping list: [{ id, g }] ingredients to buy, g = grams wanted
     lastEventText: '',
   };
   for (const id of ING_IDS) {

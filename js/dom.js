@@ -20,7 +20,8 @@ export function notify(msg) {
 }
 
 /* ---------- modal ---------- */
-export function openModal(html) {
+export function openModal(html, full) {
   $('modalCard').innerHTML = html; $('modal').classList.remove('hidden');
+  $('modal').classList.toggle('full', !!full);
 }
-export function closeModal() { $('modal').classList.add('hidden'); }
+export function closeModal() { $('modal').classList.add('hidden'); $('modal').classList.remove('full'); }

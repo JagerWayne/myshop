@@ -14,6 +14,16 @@ export function craftCost(r, qty) {
   for (const id in per) c += per[id] * ING[id].c / 1000 * qty;
   return Math.round(c * 1000) / 1000;
 }
+/* what is short for `qty` units, after stock and what is already on the shopping list: [{ id, g }] */
+export function missingIngredients(r, qty) {
+  const out = [], per = recipeIngs(r), listed = {};
+  for (const e of (S.shopList || [])) listed[e.id] = e.g;
+  for (const id in per) {
+    const short = per[id] * qty - ingQty(id) - (listed[id] || 0);
+    if (short > 0.001) out.push({ id, g: Math.ceil(short * 100) / 100 });
+  }
+  return out;
+}
 export function haveIngredients(r, qty) {
   const per = recipeIngs(r);
   for (const id in per) if (ingQty(id) < per[id] * qty) return false;

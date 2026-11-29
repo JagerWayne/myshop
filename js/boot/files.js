@@ -5,6 +5,7 @@ self.APP_FILES = [
   'css/base.css',
   'css/components.css',
   'css/drawer.css',
+  'css/full.css',
   'css/items.css',
   'css/modal.css',
   'css/pwa.css',

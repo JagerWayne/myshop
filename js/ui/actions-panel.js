@@ -3,15 +3,15 @@ import { CFG, S } from '../state.js';
 import { Audio } from '../audio.js';
 import { closeModal, toast } from '../dom.js';
 import { exportSave, importSave, resetGame, saveGame } from '../storage.js';
-import { refresh, renderPanel, renderTabs, setActiveTab } from './panels.js';
+import { panelEl, refresh, renderPanel, renderTabs, setActiveTab } from './panels.js';
 import { updateHUD } from './hud.js';
 import { showCallsModal } from './panel-counter.js';
 
 export const panelActions = {
-  'tab': (el) => { setActiveTab(el.getAttribute('data-v')); Audio.click(); renderPanel(); },
+  'tab': (el) => { setActiveTab(el.getAttribute('data-v')); Audio.click(); renderPanel(); updateHUD(); },
   'speed': (el) => { S.speed = +el.getAttribute('data-v'); Audio.click(); renderTabs(); updateHUD(); },
   'audio': () => { const on = Audio.toggleBgm(); toast(on ? 'Music on' : 'Music off'); updateHUD(); },
-  'batch': (el) => { CFG.batch = +el.getAttribute('data-v'); renderPanel(); },
+  'batch': (el) => { CFG.batch = +el.getAttribute('data-v'); renderPanel(panelEl().scrollTop); },
   'price': () => { /* handled by the range input listener */ },
   'calls': () => { showCallsModal(); },
   'close-modal': () => { closeModal(); },

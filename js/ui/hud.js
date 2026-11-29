@@ -40,7 +40,10 @@ export function updateHUD() {
     hygChip.style.display = home ? 'none' : '';   // hygiene is a shop metric
   }
   $('chipAudio').textContent = Audio.isBgm() ? '♫' : '♪';
-  const sp = document.querySelectorAll('#speedBox button');
+  $('fullCash').textContent = money0(S.cash);
+  $('fullClock').textContent = 'Day ' + S.day + ' · ' + clockStr(S.clock);
+  $('fullListN').textContent = (S.shopList || []).length;
+  const sp = document.querySelectorAll('#speedBox button, #speedBox2 button');
   sp.forEach((b) => b.classList.toggle('on', +b.getAttribute('data-v') === S.speed));
   if (S.event) $('tickWeather').innerHTML += ' <span class="pill y">' + S.event.n + '</span>';
 }

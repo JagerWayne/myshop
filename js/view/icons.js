@@ -114,6 +114,11 @@ export function sweetIcon(recipe, size) {
     const g = x.createLinearGradient(cx - S1 * 0.2, cy - S1 * 0.28, cx + S1 * 0.2, cy + S1 * 0.26);
     g.addColorStop(0, 'rgba(255,255,255,.45)'); g.addColorStop(0.35, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.beginPath(); x.arc(cx, cy, S1 * 0.28, 0, 7); x.fill();
+  } else if (recipe.coat && recipe.coat !== 'powder') {   // any other finish: a speckled coat in its own colour
+    x.globalAlpha = 0.8; x.fillStyle = col.c;
+    for (let i = 0; i < 16; i++) {
+      x.beginPath(); x.arc(cx + rnd(-S1 * 0.2, S1 * 0.2), cy + rnd(-S1 * 0.2, S1 * 0.2), S1 * 0.025, 0, 7); x.fill();
+    }
   } else if (recipe.coat === 'powder') {
     x.globalAlpha = 0.55; x.fillStyle = '#ffffff';
     x.beginPath(); x.arc(cx, cy, S1 * 0.29, 0, 7); x.fill();

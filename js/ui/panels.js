@@ -16,7 +16,11 @@ export const TABS = [
   { id: 'ledger', ic: '📒', n: 'Ledger' },
 ];
 let activeTab = 'counter';
+export const FULL_TABS = ['kitchen', 'market'];
 export function setActiveTab(id) { activeTab = id; }
+export function isFull() { return FULL_TABS.includes(activeTab); }
+/* the element the current tab renders into: the full-screen body for Kitchen and Market */
+export function panelEl() { return $(isFull() ? 'fullBody' : 'panel'); }
 export function getActiveTab() { return activeTab; }
 
 export function renderTabs() {
@@ -33,7 +37,10 @@ export function renderTabs() {
   }).join('');
 }
 export function renderPanel(scrollTop) {
-  const p = $('panel');
+  const full = isFull();
+  $('full').classList.toggle('hidden', !full);
+  document.querySelectorAll('#fullNav .fbtn').forEach((b) => b.classList.toggle('on', b.getAttribute('data-v') === activeTab));
+  const p = panelEl();
   const fn = { counter: panelCounter, kitchen: panelKitchen, market: panelMarket, growth: panelGrowth, ledger: panelLedger }[activeTab];
   p.innerHTML = fn();
   p.scrollTop = scrollTop === undefined ? 0 : scrollTop;
