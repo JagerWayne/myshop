@@ -121,6 +121,6 @@ python3 test/t3.py            # shop-phase economy + day close
 PWA checks (service worker, offline, self-update, title menu, share + QR):
 
 ```bash
-python3 test/pwa_test.py      # 33 behavioural checks against a local sub-folder server
+python3 test/pwa_test.py      # 38 behavioural PWA checks against a local sub-folder server
 node <pwa-kit>/templates/verify-pwa.mjs . --sub myshop   # static + browser PWA audit
 ```
