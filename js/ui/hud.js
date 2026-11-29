@@ -24,6 +24,8 @@ export function updateHUD() {
   $('chipCalls').classList.toggle('hot', nCalls > 0);
   $('qListV').textContent = (S.shopList || []).length;
   $('quickList').classList.toggle('hot', (S.shopList || []).length > 0);
+  const hm = $('hudMarketN'), nList = (S.shopList || []).length;
+  hm.textContent = nList; hm.hidden = !nList;
   const cashEl = $('chipCash'), cashTxt = money0(S.cash);
   if (cashEl.textContent !== cashTxt && cashEl.dataset.prev !== undefined) { cashEl.classList.remove('pop'); void cashEl.offsetWidth; cashEl.classList.add('pop'); }
   cashEl.dataset.prev = cashTxt;

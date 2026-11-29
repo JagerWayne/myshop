@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#160f1e">
+<meta name="theme-color" content="#f6ebd9">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sweet Tycoon">
@@ -29,15 +29,19 @@
     <div id="hud">
       <div class="hudrow top">
         <div class="chip money" id="chipCash">€0</div>
-        <div class="chip rep" id="chipRep">★ 3.0</div>
         <div class="chip clock" id="chipClock">Day 1 · 08:00</div>
         <div class="speed" id="speedBox">
           <button data-act="speed" data-v="0" title="Pause">❚❚</button>
           <button data-act="speed" data-v="1" class="on">1×</button>
           <button data-act="speed" data-v="2">2×</button>
         </div>
+        <button id="hudMarketBtn" data-act="tab" data-v="market" aria-label="Open Market" title="Market">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4" fill="currentColor"/><circle cx="18" cy="20" r="1.4" fill="currentColor"/><path d="M2.5 3.5h2.7l2.1 11.1a1.6 1.6 0 0 0 1.6 1.3h8.6a1.6 1.6 0 0 0 1.6-1.2l1.5-7.1H6.2"/></svg>
+          <span class="nb" id="hudMarketN" hidden>0</span>
+        </button>
       </div>
       <div class="hudrow bottom">
+        <div class="chip rep" id="chipRep">★ 3.0</div>
         <div class="chip rep" id="chipPhase">🏠 HOME</div>
         <div class="tick" id="tickProfit">Profit: <b>€0</b></div>
         <div class="tick" id="tickWeather">☀ Clear</div>
@@ -49,6 +53,7 @@
   </section>
   <section id="drawer">
     <div id="quick">
+      <button class="qbtn" data-act="tab" data-v="kitchen" id="quickKitchen"><span class="qi">🥣</span><span class="qt">Kitchen</span><b>Recipes</b></button>
       <button class="qbtn" data-act="queue" id="chipQueue"><span class="qi">🍳</span><span class="qt">Oven</span><b id="qQueueV">idle</b></button>
       <button class="qbtn" data-act="calls" id="chipCalls"><span class="qi">📞</span><span class="qt">Orders</span><b id="qCallsV">0</b></button>
       <button class="qbtn" data-act="list-open" id="quickList"><span class="qi">🛒</span><span class="qt">List</span><b id="qListV">0</b></button>
@@ -84,7 +89,7 @@
   <div class="pwa-titlecard">
     <img src="./icons/icon-192.png" alt="" class="pwa-logo">
     <h1>SWEET TYCOON</h1>
-    <div class="pwa-ver">v<span id="app-version">1.5.0</span></div>
+    <div class="pwa-ver">v<span id="app-version">1.6.1</span></div>
     <p class="pwa-tag" id="pwa-tagline">Bake from your home kitchen, then open the shop.</p>
     <div class="pwa-menu">
       <button class="pwa-btn" id="btn-continue">CONTINUE</button>
@@ -109,7 +114,7 @@
       <button class="pwa-btn danger" id="btn-delete-save">DELETE SAVE DATA</button>
       <button class="pwa-btn" id="btn-back-menu">BACK TO MENU</button>
     </div>
-    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.5.0</span></div>
+    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.6.1</span></div>
   </div>
 </div>
 <div id="exitScreen" class="pwa-screen hidden">

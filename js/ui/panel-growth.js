@@ -9,7 +9,7 @@ export function panelGrowth() {
   const home = S.phase === PHASE_HOME;
   let h = '';
   if (home) {
-    h += '<div class="card" style="border-color:#8a6a1e"><h3>🏪 Open Retail Shop</h3>' +
+    h += '<div class="card" style="border-color:var(--gold)"><h3>🏪 Open Retail Shop</h3>' +
       '<p>Working from home costs no rent. Phase 2: pay the lease and the street shop opens: display cases, adverts and walk-in customers all come online.</p>' +
       '<div class="statgrid" style="margin-bottom:8px"><div class="stat"><div class="k">Lease</div><div class="v">' + money0(SHOP_LEASE) + '</div></div>' +
       '<div class="stat"><div class="k">Your cash</div><div class="v">' + money0(S.cash) + '</div></div>' +
@@ -19,7 +19,7 @@ export function panelGrowth() {
       (S.cash < SHOP_LEASE ? 'Need ' + money0(SHOP_LEASE - S.cash) + ' more' : 'Open Retail Shop — ' + money0(SHOP_LEASE)) + '</button>' +
       '<p class="tiny">Baking phone orders pays 1.8× base value. No rush — calls never expire on you.</p></div>';
   } else {
-    h += '<div class="card" style="border-color:#2f7a52"><h3>🏪 Retail Shop · Open</h3>' +
+    h += '<div class="card" style="border-color:var(--green)"><h3>🏪 Retail Shop · Open</h3>' +
       '<p>Walk-in customers, display cases and campaigns are live. Daily rent ' + money0(S.rentPerDay || SHOP_RENT) + ' is charged at closing time.</p></div>';
   }
   h += '<div class="h2">Marketing Campaigns</div>';

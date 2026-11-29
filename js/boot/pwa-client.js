@@ -69,7 +69,7 @@ function showUpdateBanner(ver, onTap) {
   const bar = document.createElement('button');
   bar.id = 'nk-update';
   bar.textContent = 'NEW VERSION ' + (ver || '') + ' — TAP TO UPDATE';
-  bar.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;padding:10px 16px;font:bold 12px monospace;letter-spacing:.08em;background:#00ff88;color:#02120a;border:0;border-radius:6px;box-shadow:0 0 14px rgba(0,255,136,.6)';
+  bar.style.cssText = 'position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:99999;padding:10px 16px;font:800 12px Nunito,system-ui,sans-serif;letter-spacing:.06em;background:linear-gradient(#ffd77e,#e2a52c);color:#3a2a08;border:1.5px solid #ffe6a8;border-bottom:3px solid rgba(0,0,0,.18);border-radius:12px;box-shadow:0 6px 18px rgba(59,35,20,.25)';
   bar.addEventListener('click', () => { bar.remove(); onTap(); });
   document.body.appendChild(bar);
 }

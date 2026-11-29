@@ -62,7 +62,7 @@ export function marketListHTML() {
 export function panelMarket() {
   const ev = S.marketEvent;
   let side = listCard();
-  side += '<div class="card" style="border-color:#8a5a1e"><h3>' + (ev ? ev.n : 'Market') + '</h3><p>' + (ev ? ev.d : 'Stable prices.') + '</p>' +
+  side += '<div class="card" style="border-color:var(--gold)"><h3>' + (ev ? ev.n : 'Market') + '</h3><p>' + (ev ? ev.d : 'Stable prices.') + '</p>' +
     '<div class="row" style="margin-top:6px"><span class="pill b">Small packs cost more per g</span><span class="pill g">Big packs are cheaper</span>' +
     (S.supplier ? '<span class="pill v">Supplier -15% (' + S.supplier.daysLeft + 'd)</span>' : '') + '</div></div>';
   if (!S.supplier && S.day >= 3) {

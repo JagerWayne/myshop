@@ -27,11 +27,11 @@ export function generatePhoneOrder() {
   const r = pool[(Math.random() * pool.length) | 0];
   const qty = 1 + ((Math.random() * 7) | 0);
   // gentle tier curve for Phase 1: mostly 1-2 star asks, occasional 3 star
-  const tier = clamp(1 + ((Math.random() * 2.4) | 0), 1, 3);
+  const tier = Math.min(r.tier, clamp(1 + ((Math.random() * 2.4) | 0), 1, 3));
   const tag = (r.tags.find((t) => t !== 'Artisan') || r.tags[0] || 'Sweet');
   const pay = Math.round(r.bv * qty * 1.8 * 100) / 100;
   S.phoneOrders.push({
-    id: uid('p'), title: phoneTitle(r, qty), qty, tier, tag,
+    id: uid('p'), rid: r.id, title: qty + ' × ' + r.name, qty, tier, tag,
     due: S.day + 5, pay, done: false, fresh: true,
   });
   S.stats.callsMade++;
@@ -42,22 +42,28 @@ export function generatePhoneOrder() {
   notify('📞 New order: ' + qty + ' ' + (r.flavors.length ? (NAME_B[r.flavors[0]] || '') + ' ' : '') + (r.noun || CAT_NOUN[r.category] || 'sweets'));
   return true;
 }
-export function callMatch(o) {
-  for (const r of S.recipes) {
-    if (r.tier < o.tier) continue;
-    if (!r.tags.includes(o.tag)) continue;
-    const st = S.stock[r.id];
-    const pantry = (S.pantry || {})[r.id] || 0;
-    if (st && st.qty + pantry >= o.qty) return r;
+/* Which recipe fills which call. Every call asks for ONE recipe (o.rid); stock is handed out in board order, so one
+   batch can never satisfy two calls. Calls saved before v1.6 have no recipe and keep the old tag match. */
+export function callAllocation() {
+  const used = {}, out = {};
+  for (const o of activeCalls()) {
+    out[o.id] = null;
+    const cands = o.rid ? S.recipes.filter((r) => r.id === o.rid) : S.recipes.filter((r) => r.tier >= o.tier && r.tags.includes(o.tag));
+    for (const r of cands) {
+      const have = ((S.stock[r.id] && S.stock[r.id].qty) || 0) + ((S.pantry || {})[r.id] || 0) - (used[r.id] || 0);
+      if (have >= o.qty) { out[o.id] = r; used[r.id] = (used[r.id] || 0) + o.qty; break; }
+    }
   }
-  return null;
+  return out;
 }
+export function callMatch(o) { return callAllocation()[o.id] || null; }
 export function deliverPhoneOrder(o) {
   const r = callMatch(o);
   if (!r) { toast('Not enough bakes for that order'); Audio.bad(); return false; }
   let need = o.qty;
-  const fromCase = Math.min(S.stock[r.id].qty, need);
-  S.stock[r.id].qty -= fromCase;
+  const st = S.stock[r.id] || (S.stock[r.id] = { qty: 0, fresh: 100, tier: r.tier });
+  const fromCase = Math.min(st.qty, need);
+  st.qty -= fromCase;
   need -= fromCase;
   if (need > 0 && S.pantry && S.pantry[r.id]) {
     const take = Math.min(S.pantry[r.id], need);

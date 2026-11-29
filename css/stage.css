@@ -1,44 +1,59 @@
-/* Sweet Tycoon — game stage, HUD overlay, chips and the notification feed. */
-#stage{position:relative;flex:0 0 45%;height:45%;min-height:0;overflow:hidden;background:linear-gradient(#2b1a3d,#160f1e)}
+/* Sweet Tycoon — game stage, frosted floating HUD, chips and the notification feed. */
+#stage{position:relative;flex:0 0 46%;height:46%;min-height:0;overflow:hidden;background:linear-gradient(#e9cfa7,#c9a077)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fallbackCanvas{z-index:0}
 #threeCanvas{z-index:1}
+/* the HUD floats over the stage: clicks pass through the container, the chips catch them */
 #hud{
   position:absolute;left:0;right:0;top:0;z-index:5;padding:6px 8px;
-  background:linear-gradient(rgba(22,15,30,.92),rgba(22,15,30,.25));
-  display:flex;flex-direction:column;gap:4px;pointer-events:none;
+  background:linear-gradient(rgba(59,35,20,.28),rgba(59,35,20,0));
+  display:flex;flex-direction:column;gap:5px;pointer-events:none;
 }
-.hudrow{display:flex;gap:6px;align-items:center;pointer-events:auto}
-.hudrow.top{flex-wrap:nowrap;overflow:hidden}
+.hudrow{display:flex;gap:6px;align-items:center;pointer-events:none}
+.hudrow>*{pointer-events:auto}
+.hudrow.top{flex-wrap:nowrap;overflow:visible}
 .chip{
-  display:flex;align-items:center;gap:4px;background:rgba(58,38,80,.85);
-  border:1px solid var(--line);border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;
-  min-height:32px;white-space:nowrap;flex:0 0 auto;
+  display:flex;align-items:center;gap:4px;background:var(--glass);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1.5px solid var(--glass-line);border-radius:var(--radius-pill);padding:3px 9px;font-size:12px;font-weight:800;
+  min-height:32px;white-space:nowrap;flex:0 0 auto;box-shadow:var(--shadow-sm);color:var(--txt);
 }
 .chip.tap{min-height:40px;min-width:40px}
 .chip button{min-height:30px;min-width:30px}
-.chip.money{color:var(--gold)}
-.chip.rep{color:var(--pink)}
-.chip.clock{color:var(--blue)}
-
-.speed{display:flex;gap:3px;background:rgba(58,38,80,.85);border:1px solid var(--line);border-radius:999px;padding:2px;flex:0 0 auto}
-.speed button{
-  min-height:40px;min-width:44px;border-radius:999px;font-size:12px;font-weight:800;color:var(--dim);
+.chip.money{color:var(--gold-ink)}
+.chip.rep{color:var(--pink-ink)}
+.chip.clock{color:var(--blue-ink)}
+.speed{display:flex;gap:2px;background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1.5px solid var(--glass-line);border-radius:var(--radius-pill);padding:2px;flex:0 0 auto;box-shadow:var(--shadow-sm)}
+.speed button{min-height:40px;min-width:38px;border-radius:var(--radius-pill);font-size:12px;font-weight:800;color:var(--dim)}
+.speed button.on{background:var(--pink);color:#fff}
+/* icon-only market (grocery cart) button, far right of the top row */
+#hudMarketBtn{
+  position:relative;flex:0 0 auto;margin-left:auto;display:flex;align-items:center;justify-content:center;
+  min-width:40px;min-height:40px;width:40px;height:40px;padding:0;border-radius:50%;
+  background:rgba(255,253,249,.88);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  border:1.5px solid rgba(222,200,171,.9);box-shadow:var(--shadow-sm);color:var(--txt);
+  transition:transform .12s ease;
 }
-.speed button.on{background:var(--pink);color:#231528}
-.hudrow.bottom{justify-content:flex-start;gap:8px;opacity:.95;align-items:center;flex-wrap:nowrap;overflow:hidden}
+#hudMarketBtn svg{width:22px;height:22px;display:block}
+#hudMarketBtn:active{transform:scale(.93)}
+#hudMarketBtn .nb{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff}
+#hudMarketBtn .nb[hidden]{display:none}
+.hudrow.bottom{justify-content:flex-start;gap:6px;align-items:center;flex-wrap:nowrap;overflow:hidden}
 .hudrow.bottom .chip.tap{flex:0 0 auto;margin-left:0}
 #chipPhase{flex:0 0 auto}
-.tick{font-size:10.5px;font-weight:700;color:var(--dim);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tick{
+  font-size:10.5px;font-weight:800;color:var(--dim);flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  background:var(--glass);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1.5px solid var(--glass-line);border-radius:var(--radius-pill);padding:3px 9px;box-shadow:var(--shadow-sm);
+}
 .tick b{color:var(--green)}
 .tick b.neg{color:var(--red)}
 #notif{
-  position:absolute;left:8px;right:8px;bottom:6px;z-index:6;pointer-events:none;
+  position:absolute;left:8px;right:8px;bottom:18px;z-index:6;pointer-events:none;
   display:flex;flex-direction:column;gap:4px;align-items:center;
 }
 .notif-item{
-  background:rgba(44,28,61,.94);border:1px solid var(--line);border-radius:12px;
-  padding:5px 11px;font-size:11.5px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.4);
+  background:rgba(255,253,249,.96);color:var(--txt);border:1.5px solid var(--line);border-radius:12px;
+  padding:5px 11px;font-size:11.5px;font-weight:800;box-shadow:var(--shadow-md);
   animation:pop .28s ease;
 }
 @keyframes pop{from{transform:translateY(8px) scale(.94);opacity:0}to{transform:none;opacity:1}}

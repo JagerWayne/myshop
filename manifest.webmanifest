@@ -10,8 +10,8 @@
     "standalone"
   ],
   "orientation": "any",
-  "background_color": "#160f1e",
-  "theme_color": "#160f1e",
+  "background_color": "#f6ebd9",
+  "theme_color": "#f6ebd9",
   "categories": [
     "games",
     "entertainment"

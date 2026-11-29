@@ -8,6 +8,7 @@ worker can never serve an old copy.
 |---|---|---|---|
 | three | 0.187.0 | https://github.com/mrdoob/three.js (build/three.module.js + build/three.core.js) | MIT — `three-0.187.0/LICENSE` |
 | qrcode-generator | 2.0.4 | https://github.com/kazuhikoarase/qrcode-generator (dist/qrcode.js) | MIT — `qrcode-generator-2.0.4/LICENSE` |
+| @fontsource-variable/nunito | 5.3.0 | https://github.com/googlefonts/nunito (files/nunito-latin-wght-normal.woff2) | SIL OFL 1.1 — `nunito-5.3.0/LICENSE.txt` |
 
 Check for newer versions with:
 

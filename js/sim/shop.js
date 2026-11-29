@@ -38,13 +38,26 @@ export function generateOffer() {
   });
   try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
 }
+/* contracts are tag asks ("4x 2-star Sweet"); stock is handed out in list order so one batch never fills two contracts */
+export function contractAllocation() {
+  const used = {}, out = {};
+  for (const o of S.contracts) {
+    out[o.id] = null;
+    for (const r of S.recipes) {
+      if (r.tier < o.tier || !r.tags.includes(o.tag)) continue;
+      const have = ((S.stock[r.id] && S.stock[r.id].qty) || 0) + ((S.pantry || {})[r.id] || 0) - (used[r.id] || 0);
+      if (have >= o.qty) { out[o.id] = r; used[r.id] = (used[r.id] || 0) + o.qty; break; }
+    }
+  }
+  return out;
+}
 export function canDeliver(o) {
-  for (const r of S.recipes) {
-    if (r.tier < o.tier) continue;
-    if (!r.tags.includes(o.tag)) continue;
+  const a = contractAllocation();
+  if (a[o.id] !== undefined) return a[o.id];
+  for (const r of S.recipes) {             // an offer that is not accepted yet
+    if (r.tier < o.tier || !r.tags.includes(o.tag)) continue;
     const st = S.stock[r.id];
-    const pantry = (S.pantry || {})[r.id] || 0;
-    if (st && st.qty + pantry >= o.qty) return r;
+    if (st && st.qty + ((S.pantry || {})[r.id] || 0) >= o.qty) return r;
   }
   return null;
 }

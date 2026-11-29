@@ -1,16 +1,31 @@
-/* Sweet Tycoon — theme tokens, reset and base typography for the whole app. */
+/* Sweet Tycoon — Bakery theme tokens, reset and base typography for the whole app. */
+@font-face{
+  font-family:"Nunito";font-style:normal;font-weight:200 1000;font-display:swap;
+  src:url("../vendor/nunito-5.3.0/nunito-latin-wght-normal.woff2") format("woff2-variations"),url("../vendor/nunito-5.3.0/nunito-latin-wght-normal.woff2") format("woff2");
+}
 :root{
-  --bg:#160f1e; --bg2:#241634; --card:#2c1c3d; --card2:#3a2650;
-  --line:#4d3568; --txt:#f6eefb; --dim:#b9a5cf; --gold:#ffcf5c; --pink:#ff6fa5;
-  --green:#6ee7a0; --red:#ff7a6b; --blue:#7cc9ff; --violet:#c39bff;
+  /* surfaces */
+  --bg:#f6ebd9; --bg2:#efe0c9; --card:#fffdf9; --card2:#f9f1e4; --line:#dec8ab;
+  --inset:#f3e6d0;                                  /* recessed fields: inputs, stat tiles, chips at rest */
+  /* ink */
+  --txt:#3b2314; --dim:#7c5c46;
+  /* accents (fills) and darker inks for small text on cream */
+  --gold:#e58e1a; --pink:#e6526f; --green:#169c65; --red:#d9383a; --blue:#2b7de9; --violet:#8b5cf6;
+  --gold-ink:#9a5a00; --pink-ink:#c23a58; --blue-ink:#1f62bd; --violet-ink:#6b3fd0;
+  /* frosted glass over the stage, scrims, elevation, shape */
+  --glass:rgba(255,253,249,.84); --glass-line:rgba(222,200,171,.92); --scrim:rgba(59,35,20,.56);
+  --shadow-sm:0 2px 6px rgba(59,35,20,.08); --shadow-md:0 6px 18px rgba(59,35,20,.12);
+  --radius-card:16px; --radius-pill:999px;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg)}
 body{
-  font-family:"Trebuchet MS",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-family:"Nunito","Quicksand",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   color:var(--txt); user-select:none; -webkit-user-select:none;
   touch-action:manipulation; font-size:14px; line-height:1.35;
 }
-#app{display:flex;flex-direction:column;height:100dvh;height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* the bottom safe-area inset is padded by the dock (.tab), so it is not doubled here */
+#app{display:flex;flex-direction:column;height:100dvh;height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}

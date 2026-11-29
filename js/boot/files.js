@@ -67,6 +67,7 @@ self.APP_FILES = [
   'js/view/props.js',
   'js/view/renderer.js',
   'js/view/webgl.js',
+  'vendor/nunito-5.3.0/nunito-latin-wght-normal.woff2',
   'vendor/three-0.187.0/three.module.js',
   'vendor/three-0.187.0/three.core.js',
   'vendor/qrcode-generator-2.0.4/qrcode.js',

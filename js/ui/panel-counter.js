@@ -4,8 +4,8 @@ import { ARCH } from '../data/customers.js';
 import { S } from '../state.js';
 import { clamp, esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
-import { activeCalls, callMatch } from '../sim/phone.js';
-import { canDeliver } from '../sim/shop.js';
+import { activeCalls, callAllocation } from '../sim/phone.js';
+import { contractAllocation } from '../sim/shop.js';
 import { elasticity, priceOf } from '../sim/pricing.js';
 import { iconURL } from './icons.js';
 import { customerDataURL } from './scene.js';
@@ -15,13 +15,15 @@ export function phoneBoard() {
   const calls = activeCalls();
   let h = '<div class="card"><h3>📞 Phone Orders <span class="pill ' + (calls.length ? 'y' : '') + '">' + calls.length + ' call' + (calls.length === 1 ? '' : 's') + '</span></h3>';
   if (!calls.length) h += '<div class="empty">No calls on the board. The phone rings when a new order comes in — nothing is rushed.</div>';
+  const alloc = callAllocation();
   for (const o of calls) {
-    const ready = !!callMatch(o);
+    const ready = !!alloc[o.id];
+    const rec = o.rid ? S.recipes.find((x) => x.id === o.rid) : null;
     h += '<div class="item"><div class="ic" style="display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>' +
       '<div class="bd"><div class="nm">' + esc(o.title) + ' <span class="pill v">' + o.tier + '★+</span></div>' +
       '<div class="mt">' + o.tag + ' · <span class="pill g">No Rush</span> · by Day ' + o.due + '</div>' +
-      '<div class="mt" style="color:var(--gold)">Pays ' + money(o.pay) + '</div>' +
-      (ready ? '' : '<div class="mt" style="color:var(--violet)">Bake ' + o.qty + '× a ' + o.tier + '★+ ' + o.tag + ' sweet</div>') + '</div>' +
+      '<div class="mt" style="color:var(--gold-ink)">Pays ' + money(o.pay) + '</div>' +
+      (ready ? '' : '<div class="mt" style="color:var(--violet-ink)">' + (o.rid ? (rec ? 'Bake ' + o.qty + '× ' + esc(rec.name) : 'That recipe was deleted — it cannot be filled') : 'Bake ' + o.qty + '× a ' + o.tier + '★+ ' + o.tag + ' sweet') + '</div>') + '</div>' +
       '<button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver-phone" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver Order</button></div>';
   }
   h += '</div>';
@@ -43,7 +45,7 @@ export function panelCounter() {
   h += phoneBoard();
 
   if (home) {
-    h += '<div class="card" style="border-color:#8a5a1e"><h3>🏪 Retail Counter · Locked</h3>' +
+    h += '<div class="card" style="border-color:var(--gold)"><h3>🏪 Retail Counter · Locked</h3>' +
       '<p>Your display cases, adverts and walk-in customers unlock when you open the retail shop.</p>' +
       '<button class="btn wide gold" data-act="open-shop">Open Retail Shop — ' + money0(SHOP_LEASE) + ' lease</button>' +
       '<p class="tiny">Currently ' + money0(S.cash) + ' in the tin. Bake phone orders to raise the lease money.</p></div>';
@@ -79,8 +81,9 @@ export function panelCounter() {
   }
   if (S.contracts.length) {
     h += '<div class="card"><h3>Active Contracts</h3>';
+    const calloc = contractAllocation();
     for (const o of S.contracts) {
-      const ready = canDeliver(o);
+      const ready = !!calloc[o.id];
       h += '<div class="item"><div class="ic">🤝</div><div class="bd"><div class="nm">' + esc(o.title) + '</div>' +
         '<div class="mt">' + o.qty + 'x ' + o.tier + '★ ' + o.tag + ' · due Day ' + o.due +
         (ready ? ' <span class="pill g">ready</span>' : ' <span class="pill r">need stock</span>') + '</div></div>' +
