@@ -1,6 +1,6 @@
 /* Sweet Tycoon — crafting: ingredient costs, the queue and the finished batch. */
 import { ING } from '../data/ingredients.js';
-import { CASE_CAP, PHASE_SHOP } from '../config.js';
+import { CASE_CAP, PHASE_HOME, PHASE_SHOP } from '../config.js';
 import { S, ingQty } from '../state.js';
 import { clamp, uid } from '../utils.js';
 import { stageH, stageW, toast } from '../dom.js';
@@ -85,4 +85,4 @@ export function finishJob(job) {
   Audio.timer();
   addFloat('+' + job.qty + ' ' + r.name, '#6ee7a0', stageW() * 0.5, stageH() * 0.45, 220, 30);
 }
-export function jobSlots() { return 2 + S.staff.baker; }
+export function jobSlots() { return S.phase === PHASE_HOME ? 1 : 2 + S.staff.baker; }   // one home oven: batches bake one after the other

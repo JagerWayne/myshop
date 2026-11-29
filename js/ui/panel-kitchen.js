@@ -13,7 +13,7 @@ export function panelKitchen() {
   let side = '';
   side += '<div class="card"><h3>Batch size <span class="pill y">' + CFG.batch + ' units</span></h3><div class="row">' +
     [1, 3, 5, 10, 12].map((n) => '<button class="chipbtn' + (CFG.batch === n ? ' on' : '') + '" data-act="batch" data-v="' + n + '">' + n + '</button>').join('') +
-    '</div><p>Queue slots: ' + jobSlots() + ' · assist baker levels: ' + S.staff.baker + '</p></div>';
+    '</div><p>' + (jobSlots() === 1 ? 'One oven: batches bake one after the other.' : 'Ovens: ' + jobSlots() + ' · assist baker levels: ' + S.staff.baker) + '</p></div>';
 
   side += '<div class="card" id="queueCard"><h3>Craft Queue</h3><div id="queueBox2">' + queueRowsHTML() + '</div></div>';
 

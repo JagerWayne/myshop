@@ -3,6 +3,7 @@ import { MIN_PER_SEC } from '../config.js';
 import { S } from '../state.js';
 import { clamp, esc } from '../utils.js';
 import { $, openModal } from '../dom.js';
+import { jobSlots } from '../sim/crafting.js';
 
 /* "12 min", "1h 05m" */
 export function fmtMin(m) {
@@ -19,7 +20,7 @@ function jobTime(j) {
   const left = j.total - j.prog;
   return j.state === 'running'
     ? '⏱ ' + fmtMin(left) + ' left · ' + realLeft(left) + ' real'
-    : '⌛ waits for a free oven slot · takes ' + fmtMin(j.total);
+    : '⌛ waits for the oven · takes ' + fmtMin(j.total);
 }
 export function queueRowsHTML() {
   if (!S.queue.length) return '<div class="empty">Queue empty. Tap CRAFT on a recipe to start a batch.</div>';
@@ -36,7 +37,7 @@ export function queueRowsHTML() {
 }
 /* the oven pop-up (tap the oven, or the 🍳 chip) */
 export function showQueueModal() {
-  openModal('<h2>🍳 Craft Queue <span class="pill y">' + S.queue.length + '/' + (2 + S.staff.baker) + ' slots</span></h2>' +
+  openModal('<h2>🍳 Craft Queue <span class="pill y">' + S.queue.length + ' in line · ' + jobSlots() + (jobSlots() === 1 ? ' oven' : ' ovens') + '</span></h2>' +
     '<div id="queueBox">' + queueRowsHTML() + '</div>' +
     '<div class="sep"></div><div class="row"><button class="btn wide gold" style="flex:1" data-act="tab" data-v="kitchen">Open Kitchen</button><button class="btn" data-act="close-modal">Close</button></div>');
 }
