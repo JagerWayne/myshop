@@ -23,12 +23,18 @@ export function refreshMarket(firstDay) {
 }
 /* Pack sizes: the smaller the pack, the more each gram costs. The market price is the 1 kg pack price per kg. */
 export const PORTIONS = [
+  { g: 5,    m: 2.50 },   // tiny packs: only for costly ingredients (see portionsOf)
+  { g: 10,   m: 2.20 },
+  { g: 25,   m: 1.90 },
   { g: 100,  m: 1.60 },
   { g: 500,  m: 1.15 },
   { g: 1000, m: 1.00 },
   { g: 5000, m: 0.80 },
 ];
-export function portionsOf(id) { return PORTIONS.filter((p) => !ING[id].max || p.g <= ING[id].max); }
+export const SMALL_PACK_FROM = 25;                 // EUR/kg: dearer than this also sells 5 g, 10 g and 25 g packs
+export function portionsOf(id) {
+  return PORTIONS.filter((p) => (!ING[id].max || p.g <= ING[id].max) && (p.g >= 100 || ING[id].c >= SMALL_PACK_FROM));
+}
 export function supplierMult() { return S.supplier && S.supplier.daysLeft > 0 ? 0.85 : 1; }
 export function portionPrice(id, g) {
   const P = PORTIONS.find((x) => x.g === g);

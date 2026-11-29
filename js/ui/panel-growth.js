@@ -10,7 +10,7 @@ export function panelGrowth() {
   let h = '';
   if (home) {
     h += '<div class="card" style="border-color:#8a6a1e"><h3>🏪 Open Retail Shop</h3>' +
-      '<p>Phase 2. Pay the lease and the street shop opens: display cases, adverts and walk-in customers all come online.</p>' +
+      '<p>Working from home costs no rent. Phase 2: pay the lease and the street shop opens: display cases, adverts and walk-in customers all come online.</p>' +
       '<div class="statgrid" style="margin-bottom:8px"><div class="stat"><div class="k">Lease</div><div class="v">' + money0(SHOP_LEASE) + '</div></div>' +
       '<div class="stat"><div class="k">Your cash</div><div class="v">' + money0(S.cash) + '</div></div>' +
       '<div class="stat"><div class="k">Daily rent</div><div class="v">' + money0(SHOP_RENT) + '</div></div>' +

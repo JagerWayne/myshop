@@ -26,7 +26,7 @@ export function panelMarket() {
   let h = '';
   const ev = S.marketEvent;
   h += '<div class="card" style="border-color:#8a5a1e"><h3>' + (ev ? ev.n : 'Market') + '</h3><p>' + (ev ? ev.d : 'Stable prices.') + '</p>' +
-    '<div class="row" style="margin-top:6px"><span class="pill b">Small packs cost more per g</span><span class="pill g">5 kg is 20% cheaper per g</span>' +
+    '<div class="row" style="margin-top:6px"><span class="pill b">Small packs cost more per g · 5-25 g packs for costly items</span><span class="pill g">5 kg is 20% cheaper per g</span>' +
     (S.supplier ? '<span class="pill v">Supplier -15% (' + S.supplier.daysLeft + 'd)</span>' : '') + '</div></div>';
 
   if (!S.supplier && S.day >= 3) {

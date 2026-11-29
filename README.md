@@ -24,7 +24,7 @@ You start in your kitchen. No shop, no crowds, no rent.
   tap **Deliver Order**, get paid at 1.8× base value.
 
 ### Phase 2 — Retail Shop
-Tap **Open Retail Shop** (GROWTH tab or the COUNTER card, lease `$350`).
+Tap **Open Retail Shop** (GROWTH tab or the COUNTER card, lease `€200`; the home kitchen has no rent or lease).
 
 - The scene swaps to the storefront: display cases, jars, walk-in customers.
 - Queue serving (tap a customer or the Serve button), auto-cashier, per-sweet price sliders

@@ -7,7 +7,7 @@ export const SPAWN_CAP = 12;
 /* ---- PHASES ---- */
 export const PHASE_HOME = 'HOME';        // Phase 1: relaxed home kitchen, phone orders only
 export const PHASE_SHOP = 'SHOP';        // Phase 2: retail shop open, walk-in customers + adverts
-export const SHOP_LEASE = 350;           // lease cost to open the retail shop
+export const SHOP_LEASE = 200;           // lease cost to open the retail shop
 export const SHOP_RENT = 80;             // daily rent once the shop is open
 export const MAX_CALLS = 3;              // gentle phone board: at most 3 live calls
 export const CALL_INTERVAL = 210;        // game minutes between gentle phone calls
