@@ -7,7 +7,12 @@ import { S } from '../state.js';
 import { Audio } from '../audio.js';
 import { openModal, toast } from '../dom.js';
 import { money0, pick } from '../utils.js';
-import { buyNow, buyWholesale } from '../sim/market.js';
+import { buyPortion } from '../sim/market.js';
+import { MK } from './panel-market.js';
+import { renderPanel } from './panels.js';
+import { updateHUD } from './hud.js';
+
+function keepScroll() { renderPanel(document.getElementById('panel').scrollTop); updateHUD(); }
 import { deliverPhoneOrder } from '../sim/phone.js';
 import { activeCalls } from '../sim/phone.js';
 import { openRetailShop } from '../sim/shop.js';
@@ -39,8 +44,9 @@ export const shopActions = {
     const o = activeCalls().find((x) => x.id === el.getAttribute('data-v'));
     if (o) { deliverPhoneOrder(o); refresh(); }
   },
-  'buy-retail': (el) => { buyNow(el.getAttribute('data-v'), 1); refresh(); },
-  'buy-wholesale': (el) => { buyWholesale(el.getAttribute('data-v'), 20); refresh(); },
+  'buy': (el) => { buyPortion(el.getAttribute('data-v'), +el.getAttribute('data-g')); keepScroll(); },
+  'mk-toggle': (el) => { const g = el.getAttribute('data-v'); MK.closed[g] = !MK.closed[g]; keepScroll(); },
+  'mk-only': (el) => { MK.only = el.getAttribute('data-v'); keepScroll(); },
   'supplier': () => {
     if (S.cash < 150) { toast('Not enough cash'); Audio.bad(); return; }
     S.cash -= 150; S.stats.cost += 150; S.stats.dayCost += 150;

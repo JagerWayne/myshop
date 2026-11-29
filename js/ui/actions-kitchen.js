@@ -74,6 +74,7 @@ export const kitchenActions = {
   'kf-show': (el) => { KF.show = el.getAttribute('data-v'); keepScroll(); },
   'kf-cat': (el) => { KF.cat = el.getAttribute('data-v'); keepScroll(); },
   'kf-sort': (el) => { KF.sort = el.getAttribute('data-v'); keepScroll(); },
+  'rc-toggle': (el) => { const n = el.getAttribute('data-v'); RC.closed[n] = !RC.closed[n]; renderCreator(); },
   'rc-formula': (el) => { RC.formula = el.getAttribute('data-v'); renderCreator(); },
   'rc-flav': (el) => {
     const v = el.getAttribute('data-v');
@@ -90,7 +91,8 @@ export const kitchenActions = {
   },
   'rc-create': () => {
     if (!RC.formula) return;
-    const nm = (document.getElementById('rcName').value || '').trim();
+    const nameEl = document.getElementById('rcName');   // absent when the Name step is folded
+    const nm = (nameEl ? nameEl.value : RC.name || '').trim();
     let r = RC.id ? S.recipes.find((x) => x.id === RC.id) : null;
     if (r) {
       Object.assign(r, { formula: RC.formula, flavors: RC.flavors.slice(), filling: RC.filling, coat: RC.coat });

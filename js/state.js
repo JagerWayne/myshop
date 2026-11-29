@@ -11,7 +11,7 @@ export function newState() {
     rentPerDay: SHOP_RENT,
     phoneOrders: [],          // gentle phone/message orders (home phase + bulk gift orders)
     callAcc: 0, lastCallAt: -999,
-    cash: 120, day: 1, clock: OPEN_MIN, rep: 3.0, speed: 1,
+    cash: 1500, day: 1, clock: OPEN_MIN, rep: 3.0, speed: 1,
     skill: 1, hygiene: 72, xp: 0, satAvg: 50,
     ing: {},              // id -> { lots:[{qty,exp,buy}], price }
     market: {},           // id -> { price, prev, event }

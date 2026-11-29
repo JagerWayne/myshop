@@ -1,6 +1,6 @@
 /* Sweet Tycoon — modals: day summary, recipe creator, technique picker, slot picker. */
 import { PHASE_HOME, SHOP_RENT } from '../config.js';
-import { COAT_IDS, FILL_IDS, FLAV_IDS, ING } from '../data/ingredients.js';
+import { COAT_IDS, FILL_IDS, FLAV_IDS, GROUPS, ING } from '../data/ingredients.js';
 import { FORMULAS, FORMULA_IDS } from '../data/formulas.js';
 import { TECH, TECH_IDS } from '../data/techniques.js';
 import { CFG, S, ingQty } from '../state.js';
@@ -32,28 +32,41 @@ export function showDaySummary(s, missed) {
   );
 }
 
-export const RC = { id: null, formula: null, flavors: [], filling: null, coat: null, name: '' };
+export const RC = { closed: {}, id: null, formula: null, flavors: [], filling: null, coat: null, name: '' };
 export function showRecipeCreator(editId) {
   const r = editId ? S.recipes.find((x) => x.id === editId) : null;
   if (r) { RC.id = r.id; RC.formula = r.formula; RC.flavors = r.flavors.slice(); RC.filling = r.filling || null; RC.coat = r.coat || null; RC.name = r.name; }
   else { RC.id = null; RC.formula = null; RC.flavors = []; RC.filling = null; RC.coat = null; RC.name = ''; }
   renderCreator();
 }
-function chips(ids, act, isOn, cls) {
+function chipRow(ids, act, isOn, cls) {
   return '<div class="slots">' + ids.map((id) => '<button class="chipbtn' + (cls ? ' ' + cls : '') + (isOn(id) ? ' on' : '') + '" data-act="' + act + '" data-v="' + id + '">' + ING[id].n + '</button>').join('') + '</div>';
+}
+/* a collapsible step; its ingredients are shown in the shop's sections (Nuts, Fruit, ...) */
+function step(n, title, note, body) {
+  const shut = !!RC.closed[n];
+  return '<div class="sect" data-act="rc-toggle" data-v="' + n + '"><span>' + n + ' · ' + title + ' <i>' + note + '</i></span><b>' + (shut ? '▸' : '▾') + '</b></div>' + (shut ? '' : body);
+}
+function grouped(ids, act, isOn, cls) {
+  let h = '';
+  for (const [g, list] of GROUPS) {
+    const here = list.filter((id) => ids.includes(id));
+    if (here.length) h += '<div class="subl">' + g + '</div>' + chipRow(here, act, isOn, cls);
+  }
+  return h;
 }
 export function renderCreator() {
   const old = RC.id ? S.recipes.find((x) => x.id === RC.id) : null;
   const preview = RC.formula ? calcRecipe(RC.formula, RC.flavors, RC.coat, old ? old.techniques : [], undefined, RC.filling) : null;
   const F = RC.formula ? FORMULAS[RC.formula] : null;
   let h = '<h2>' + (old ? 'Edit Recipe' : 'Recipe Creator Lab') + '</h2>';
-  h += '<label class="lb">1 · Formula (required)</label><div class="slots">';
-  for (const id of FORMULA_IDS) h += '<button class="chipbtn' + (RC.formula === id ? ' on' : '') + '" data-act="rc-formula" data-v="' + id + '">' + FORMULAS[id].n + '</button>';
-  h += '</div>' + (F ? '<p class="tiny">' + F.d + ' · ' + F.tier + '★ start</p>' : '');
-  h += '<label class="lb">2 · Add-ins (up to ' + MAX_ADDINS + ')</label>' + chips(FLAV_IDS, 'rc-flav', (id) => RC.flavors.includes(id));
-  h += '<label class="lb">3 · Filling (optional)</label>' + chips(FILL_IDS, 'rc-fill', (id) => RC.filling === id);
-  h += '<label class="lb">4 · Finish (optional)</label>' + chips(COAT_IDS, 'rc-coat', (id) => RC.coat === id, 'gold');
-  h += '<label class="lb">5 · Name (optional)</label><input type="text" id="rcName" maxlength="26" placeholder="' + esc(preview ? preview.name : 'auto-generated') + '" value="' + esc(RC.name) + '">';
+  h += step(1, 'Formula', RC.formula ? F.n : 'required',
+    '<div class="slots">' + FORMULA_IDS.map((id) => '<button class="chipbtn' + (RC.formula === id ? ' on' : '') + '" data-act="rc-formula" data-v="' + id + '">' + FORMULAS[id].n + '</button>').join('') + '</div>' +
+    (F ? '<p class="tiny">' + F.d + ' · ' + F.tier + '★ start</p>' : ''));
+  h += step(2, 'Add-ins', RC.flavors.length + '/' + MAX_ADDINS, grouped(FLAV_IDS, 'rc-flav', (id) => RC.flavors.includes(id)));
+  h += step(3, 'Filling', RC.filling ? ING[RC.filling].n : 'optional', chipRow(FILL_IDS, 'rc-fill', (id) => RC.filling === id));
+  h += step(4, 'Finish', RC.coat ? ING[RC.coat].n : 'optional', chipRow(COAT_IDS, 'rc-coat', (id) => RC.coat === id, 'gold'));
+  h += step(5, 'Name', 'optional', '<input type="text" id="rcName" maxlength="26" placeholder="' + esc(preview ? preview.name : 'auto-generated') + '" value="' + esc(RC.name) + '">');
   if (preview) {
     const per = recipeIngs(preview);
     h += '<div class="sep"></div><div class="item"><img class="ic" src="' + iconURL(preview, 44) + '" alt="">' +

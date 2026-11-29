@@ -87,7 +87,7 @@ export function buildScene() {
     list.push({ canvas: jarCanvas(r, fill, Math.round(jw), Math.round(jh)), x: (W / slots) * (i + 0.5), y: shelfY, w: jw, h: jh, z: 1 });
     if (r) {
       const price = priceOf(r);
-      list.push({ canvas: priceLabelCanvas('$' + price.toFixed(1)), x: (W / slots) * (i + 0.5), y: shelfY + jh * 0.58, w: 56, h: 20, z: 3 });
+      list.push({ canvas: priceLabelCanvas('€' + price.toFixed(1)), x: (W / slots) * (i + 0.5), y: shelfY + jh * 0.58, w: 56, h: 20, z: 3 });
     }
   }
 

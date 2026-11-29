@@ -42,3 +42,6 @@ label.lb{font-size:10.5px;letter-spacing:.6px;text-transform:uppercase;color:var
 .ingtbl th{text-align:left;color:var(--dim);font-weight:700;padding:3px 4px;border-bottom:1px solid var(--line)}
 .ingtbl td{padding:3px 4px;border-bottom:1px solid rgba(255,255,255,.05)}
 .ingtbl tr.short td,.ingline .short{color:var(--red)}
+.sect{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;padding:8px 10px;border-radius:10px;background:rgba(155,123,208,.14);border:1px solid var(--line);font-size:12px;font-weight:800;letter-spacing:.4px;color:var(--violet);cursor:pointer;user-select:none}
+.sect i{font-style:normal;font-weight:600;color:var(--dim);font-size:10.5px;margin-left:6px}
+.subl{font-size:10px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);margin:7px 0 2px}
