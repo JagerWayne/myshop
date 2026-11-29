@@ -1,11 +1,11 @@
 /* Sweet Tycoon — modals: day summary, recipe creator, technique picker, slot picker. */
-import { PHASE_HOME, SHOP_RENT } from '../config.js';
+import { CLOSE_MIN, PHASE_HOME, SHOP_RENT } from '../config.js';
 import { COAT_IDS, FILL_IDS, FLAV_IDS, GROUPS, ING, fmtAmt } from '../data/ingredients.js';
 import { FORMULAS, FORMULA_GROUPS, FORMULA_IDS } from '../data/formulas.js';
 import { TECH, TECH_IDS } from '../data/techniques.js';
 import { CFG, S, ingQty } from '../state.js';
-import { jobSlots } from '../sim/crafting.js';
-import { esc, money, money0 } from '../utils.js';
+import { bakeTotal, finishAt, jobSlots, tooLate } from '../sim/crafting.js';
+import { clockStr, esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
 import { MAX_ADDINS, calcRecipe, recipeIngs } from '../recipes.js';
 import { iconURL } from './icons.js';
@@ -100,9 +100,10 @@ export function showCraftModal(rid) {
   const qty = CFG.batch, per = recipeIngs(r);
   const total = r.cost * qty;
   const lack = Object.keys(per).filter((id) => ingQty(id) < per[id] * qty);
-  const mixer = 1 + S.upgrades.mixer * 0.25;
-  const mins = Math.max(1, Math.round(r.prepTime * qty / mixer));
+  const mins = Math.max(1, Math.round(bakeTotal(r, qty, false)));
   const ahead = jobSlots() === 1 ? S.queue.reduce((a, j) => a + Math.max(0, j.total - j.prog), 0) : 0;
+  const lateN = tooLate(r, qty, false), lateR = tooLate(r, qty, true);
+  const doneN = clockStr(finishAt(bakeTotal(r, qty, false))), doneR = clockStr(finishAt(bakeTotal(r, qty, true)));
   let h = '<div class="craftbox"><div class="item" style="margin-bottom:8px"><img class="ic" src="' + iconURL(r, 44) + '" alt="">' +
     '<div class="bd"><div class="nm">' + esc(r.name) + ' <span class="pill y">' + r.tier + '★</span></div>' +
     '<div class="mt">' + esc(FORMULAS[r.formula].n) + ' · ' + money(r.cost) + ' each · sells about ' + money(r.bv) + '</div></div></div>';
@@ -110,17 +111,18 @@ export function showCraftModal(rid) {
     BATCHES.map((n) => '<button class="chipbtn' + (qty === n ? ' on' : '') + '" data-act="craft-batch" data-v="' + n + '" data-r="' + rid + '">' + n + '</button>').join('') + '</div>';
   h += '<div class="statgrid" style="margin-top:8px"><div class="stat"><div class="k">Materials</div><div class="v">' + money(total) + '</div></div>' +
     '<div class="stat"><div class="k">Bake time</div><div class="v">' + mins + ' min</div></div></div>';
+  h += '<p class="tiny" style="margin-top:6px;' + (lateN ? 'color:var(--red);font-weight:800' : '') + '">⏰ ' + (lateN ? 'Too late today: it would be done at ' + doneN + (lateR ? '' : ' (rush: ' + doneR + ')') : 'Done at about ' + doneN) + ' · the kitchen closes at ' + clockStr(CLOSE_MIN) + '</p>';
   if (ahead > 0.5) h += '<p class="tiny" style="margin-top:6px">⌛ ' + S.queue.length + ' batch' + (S.queue.length === 1 ? '' : 'es') + ' ahead: this one starts in about ' + Math.ceil(ahead) + ' min.</p>';
   h += '<table class="ingtbl"><tr><th>Ingredient</th><th>needs</th><th>have</th></tr>' +
     Object.keys(per).sort((a, b) => per[b] - per[a]).map((id) => {
       const need = per[id] * qty, have = ingQty(id);
       return '<tr' + (have < need ? ' class="short"' : '') + '><td>' + ING[id].n + '</td><td>' + fmtAmt(id, need) + '</td><td>' + fmtAmt(id, have) + '</td></tr>';
     }).join('') + '</table>';
-  const ok = !lack.length;
+  const ok = !lack.length && !lateN, okRush = !lack.length && !lateR;
   h += '<div class="craftbtns">' +
     '<button class="btn gold" data-act="craft" data-v="' + rid + '"' + (ok ? '' : ' disabled') + '>🍳 Craft ×' + qty + ' · ' + money(total) + '</button>' +
-    '<button class="btn red" data-act="craft-rush" data-v="' + rid + '"' + (ok ? '' : ' disabled') + '>⚡ Rush</button>' +
-    (ok ? '' : '<button class="btn blue" data-act="craft-list" data-v="' + rid + '">🛒 Add ' + lack.length + ' missing to list</button>') +
+    '<button class="btn red" data-act="craft-rush" data-v="' + rid + '"' + (okRush ? '' : ' disabled') + '>⚡ Rush</button>' +
+    (lack.length ? '<button class="btn blue" data-act="craft-list" data-v="' + rid + '">🛒 Add ' + lack.length + ' missing to list</button>' : '') +
     '<button class="btn" data-act="close-modal">Close</button></div></div>';
   openModal('<h2>Craft</h2>' + h);
 }

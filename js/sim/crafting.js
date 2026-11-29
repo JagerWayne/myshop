@@ -1,8 +1,8 @@
 /* Sweet Tycoon — crafting: ingredient costs, the queue and the finished batch. */
 import { ING } from '../data/ingredients.js';
-import { CASE_CAP, PHASE_HOME, PHASE_SHOP } from '../config.js';
+import { CASE_CAP, CLOSE_MIN, PHASE_HOME, PHASE_SHOP } from '../config.js';
 import { S, ingQty } from '../state.js';
-import { clamp, uid } from '../utils.js';
+import { clamp, clockStr, uid } from '../utils.js';
 import { stageH, stageW, toast } from '../dom.js';
 import { Audio } from '../audio.js';
 import { recipeIngs, techStat } from '../recipes.js';
@@ -41,14 +41,30 @@ export function consumeIngredients(r, qty) {
     S.ing[id].lots = S.ing[id].lots.filter((l) => l.qty > 0);
   }
 }
+/* game minutes a batch takes (stand mixer included); rush halves it */
+export function bakeTotal(r, qty, rush) {
+  return Math.max(1, r.prepTime * qty * (rush ? 0.5 : 1) / (1 + S.upgrades.mixer * 0.25));
+}
+/* clock minute at which a new batch of `total` minutes would finish, behind everything already in the queue */
+export function finishAt(total) {
+  const free = new Array(jobSlots()).fill(0);
+  for (const j of S.queue) {
+    const i = free.indexOf(Math.min(...free));
+    free[i] += j.state === 'running' ? Math.max(0, j.total - j.prog) : j.total;
+  }
+  return S.clock + Math.min(...free) + total;
+}
+const LATEST = CLOSE_MIN - 0.5;                    // half a minute of margin so a batch never ends exactly at closing
+export function tooLate(r, qty, rush) { return finishAt(bakeTotal(r, qty, rush)) > LATEST; }
 export function queueCraft(r, qty, rush) {
   if (!haveIngredients(r, qty)) { toast('Missing ingredients'); Audio.bad(); return false; }
+  const fin = finishAt(bakeTotal(r, qty, rush));
+  if (fin > LATEST) { toast('Too late: it would finish at ' + clockStr(fin) + ' (kitchen closes ' + clockStr(CLOSE_MIN) + ')'); Audio.bad(); return false; }
   const cost = craftCost(r, qty);
   if (S.cash < cost) { toast('Not enough cash for materials'); Audio.bad(); return false; }
   S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
   consumeIngredients(r, qty);
-  const mixerBoost = 1 + S.upgrades.mixer * 0.25;
-  const total = Math.max(1, r.prepTime * qty * (rush ? 0.5 : 1) / mixerBoost);
+  const total = bakeTotal(r, qty, rush);
   S.queue.push({ id: uid('j'), rid: r.id, qty, rush: !!rush, prog: 0, total, state: 'queued' });
   Audio.pour(); Audio.door();
   return true;

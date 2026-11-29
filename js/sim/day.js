@@ -32,6 +32,14 @@ export function endDay() {
   // shop rent starts only after the retail shop is opened
   const rent = (S.phase === PHASE_SHOP && S.shopOpen) ? (S.rentPerDay || SHOP_RENT) : 0;
   if (rent) { S.cash -= rent; st.rent += rent; st.dayRent += rent; }
+  // the kitchen closes at CLOSE_MIN: a batch still in the oven (only possible in an old save) does not carry over to 8 am
+  if (S.queue.length) {
+    let lost = 0;
+    for (const j of S.queue) { const r = S.recipes.find((x) => x.id === j.rid); if (r) lost += craftCost(r, j.qty) * 0.8; }
+    st.waste += lost; st.dayWaste += lost;
+    toast(S.queue.length + ' unfinished batch' + (S.queue.length === 1 ? '' : 'es') + ' thrown away at closing time');
+    S.queue = [];
+  }
   // overnight spoilage of ingredients
   let spoiledIng = 0;
   for (const id of ING_IDS) {
