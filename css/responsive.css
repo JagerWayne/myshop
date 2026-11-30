@@ -45,5 +45,5 @@
   .chip,.tick{padding:2px 7px;font-size:11px;min-height:40px}
   .speed button{min-width:40px}
   #hudAlerts .pill{font-size:11px;padding:3px 8px;min-height:24px}
-  .qbtn{padding:4px 6px;column-gap:4px}.qbtn .qi{font-size:18px}.qbtn b{font-size:11px}.qbtn .qt{font-size:11px;letter-spacing:0}
+  .qbtn{padding:4px 4px;column-gap:3px}.qbtn .qi{font-size:17px}.qbtn b{font-size:11px}.qbtn .qt{font-size:11px;letter-spacing:0}
 }

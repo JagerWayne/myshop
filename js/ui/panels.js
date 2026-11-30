@@ -24,10 +24,10 @@ export function isFull() { return FULL_TABS.includes(activeTab); }
 export function panelEl() { return $(isFull() ? 'fullBody' : 'panel'); }
 export function getActiveTab() { return activeTab; }
 
-/* the one place that decides every tab badge. Counter = customers waiting + special orders to accept
+/* the one place that decides every tab badge. Counter = customers walking in or waiting + special orders to accept
    (offers only count once the shop is open: the Counter panel hides them at home). Kitchen = batches in the queue. */
 export function tabBadge(id) {
-  if (id === 'counter') return S.customers.filter((c) => c.state === 'queue').length + (S.phase === PHASE_HOME ? 0 : S.offers.length);
+  if (id === 'counter') return S.customers.filter((c) => c.state === 'queue' || c.state === 'entering').length + (S.phase === PHASE_HOME ? 0 : S.offers.length);
   if (id === 'kitchen') return S.queue.length;
   return 0;
 }

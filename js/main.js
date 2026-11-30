@@ -7,7 +7,7 @@ import { simStep } from './sim/step.js';
 import { setupEvents } from './events.js';
 import { buildScene } from './ui/scene.js';
 import { getActiveTab, panelEl, renderPanel, updateTabBadges } from './ui/panels.js';
-import { phoneBoard } from './ui/panel-counter.js';
+import { phoneBoard, updateCounterQueue } from './ui/panel-counter.js';
 import { updateQueueLive } from './ui/queue.js';
 import { Audio } from './audio.js';
 import { updateHUD } from './ui/hud.js';
@@ -81,6 +81,7 @@ function boot() {
     last = now;
     simStep(dt);
     View.render(buildScene());
+    if (getActiveTab() === 'counter') updateCounterQueue();   // signature check each frame: spawn/arrive/serve/leave show at once
     hudT += dt; saveT += dt;
     if (hudT > 0.25) { hudT = 0; updateHUD(); refreshDynamic(); }
     if (saveT > 10) { saveT = 0; saveGame(); }

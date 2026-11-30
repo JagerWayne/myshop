@@ -100,3 +100,6 @@ label.lb{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(-
 .ingtag.ing-eligible,.ingtag.ing-missing{border-width:1.5px}
 .ingline .ingtag.short{color:var(--txt)}
 .techkit:empty{display:none}
+/* live queue patience colour (updated in place) */
+.qbar>i.mid{background:linear-gradient(90deg,var(--gold),var(--gold))}
+.qbar>i.low{background:var(--red)}

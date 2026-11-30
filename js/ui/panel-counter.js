@@ -44,11 +44,57 @@ export function showCallsModal() {
     '<div class="sep"></div><button class="btn wide" data-act="close-modal">Back to the kitchen</button>');
 }
 
+/* ---------- live queue: customers walking in + waiting at the counter ---------- */
+export function queueCustomers() { return S.customers.filter((c) => c.state === 'queue' || c.state === 'entering'); }
+function queueSig(list) { return list.map((c) => c.id + ':' + c.state).join('|'); }
+function queueCountText(list) { return list.length + ' waiting'; }
+function patCls(p) { return p < 0.3 ? ' low' : p < 0.6 ? ' mid' : ''; }
+function queueRows(list) {
+  if (!list.length) return '<div class="empty">No customers yet. They arrive as reputation & adverts grow.</div>';
+  let h = '';
+  for (const c of list) {
+    const pat = clamp(c.patience / c.maxPatience, 0, 1);
+    const ready = c.state === 'queue';
+    const craving = c.craving.map((t) => '<span class="pill v">' + t + '</span>').join(' ');
+    h += '<div class="queue-item" data-cid="' + c.id + '"><div class="av"><img src="' + customerDataURL(c.arch) + '" alt=""></div>' +
+      '<div class="bd"><div class="nm">' + ARCH[c.arch].n + ' <span class="pill b">x' + c.qty + '</span> ' +
+      '<span class="pill ' + (c.tier >= 3 ? 'v' : '') + '">need ' + c.tier + '★</span> ' +
+      '<span class="pill ' + (ready ? 'g' : '') + '">' + (ready ? 'Ready' : 'Approaching...') + '</span></div>' +
+      '<div class="mt">' + craving + ' · budget ' + money(c.budget) + '</div>' +
+      '<div class="qbar"><i data-pat="' + c.id + '" class="' + patCls(pat).trim() + '" style="width:' + (pat * 100).toFixed(1) + '%"></i></div></div>' +
+      (ready ? '<button class="btn sm pri" data-act="serve" data-v="' + c.id + '">Serve</button>' : '') + '</div>';
+  }
+  return h;
+}
+/* in-place refresh: swaps only the queue list + count when the roster/state changes; otherwise just nudges patience bars.
+   Never rebuilds the panel, so scroll position and slider focus survive. */
+export function updateCounterQueue() {
+  const box = document.getElementById('counterQueueList');
+  if (!box) return;
+  const list = queueCustomers();
+  const sig = queueSig(list);
+  if (box.getAttribute('data-sig') !== sig) {
+    box.setAttribute('data-sig', sig);
+    box.innerHTML = queueRows(list);
+    const cnt = document.getElementById('counterQueueCount');
+    if (cnt) { cnt.textContent = queueCountText(list); cnt.className = 'pill' + (list.length ? ' y' : ''); }
+    return;
+  }
+  for (const c of list) {
+    const bar = box.querySelector('[data-pat="' + c.id + '"]');
+    if (!bar) continue;
+    const pat = clamp(c.patience / c.maxPatience, 0, 1);
+    bar.style.width = (pat * 100).toFixed(1) + '%';
+    const cls = patCls(pat).trim();
+    if (bar.className !== cls) bar.className = cls;
+  }
+}
+
 /* ---------- COUNTER ---------- */
 export function panelCounter() {
   const home = S.phase === PHASE_HOME;
   const W = S.caseSlots.length;
-  const queue = S.customers.filter((c) => c.state === 'queue');
+  const queue = queueCustomers();
   const listed = S.recipes.filter((r) => S.caseSlots.includes(r.id));
   let h = '';
 
@@ -62,18 +108,8 @@ export function panelCounter() {
     return h;
   }
 
-  h += '<div class="card"><h3>Queue <span class="pill ' + (queue.length ? 'y' : '') + '">' + queue.length + ' waiting</span></h3>';
-  if (!queue.length) h += '<div class="empty">No customers yet. They arrive as reputation & adverts grow.</div>';
-  for (const c of queue) {
-    const pat = clamp(c.patience / c.maxPatience, 0, 1);
-    const craving = c.craving.map((t) => '<span class="pill v">' + t + '</span>').join(' ');
-    h += '<div class="queue-item"><div class="av"><img src="' + customerDataURL(c.arch) + '" alt=""></div>' +
-      '<div class="bd"><div class="nm">' + ARCH[c.arch].n + ' <span class="pill b">x' + c.qty + '</span> ' +
-      '<span class="pill ' + (c.tier >= 3 ? 'v' : '') + '">need ' + c.tier + '★</span></div>' +
-      '<div class="mt">' + craving + ' · budget ' + money(c.budget) + '</div>' +
-      '<div class="qbar"><i style="width:' + (pat * 100) + '%"></i></div></div>' +
-      '<button class="btn sm pri" data-act="serve" data-v="' + c.id + '">Serve</button></div>';
-  }
+  h += '<div class="card"><h3>Queue <span class="pill ' + (queue.length ? 'y' : '') + '" id="counterQueueCount">' + queueCountText(queue) + '</span></h3>' +
+    '<div id="counterQueueList" data-sig="' + queueSig(queue) + '">' + queueRows(queue) + '</div>';
   h += '<div class="row between" style="margin-top:8px">' +
     '<span class="kv">Auto-cashier ' + (S.staff.cashier ? 'Lv' + S.staff.cashier : 'not hired') + '</span>' +
     '<button class="btn sm ' + (S.settings.autoCashier ? 'gold' : '') + '" data-act="autocash">' + (S.settings.autoCashier ? 'ON' : 'OFF') + '</button></div>';

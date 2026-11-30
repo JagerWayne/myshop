@@ -76,7 +76,7 @@ export function updateQueueLive() {
   const qv = $('qQueueV');
   if (qv) {
     const n = nextDone();
-    qv.textContent = !S.queue.length ? 'idle' : n === null ? S.queue.length + ' waiting' : fmtMin(n) + (S.queue.length > 1 ? ' · +' + (S.queue.length - 1) : '');
+    qv.textContent = !S.queue.length ? 'idle' : n === null ? S.queue.length + ' queued' : fmtMin(n) + (S.queue.length > 1 ? ' +' + (S.queue.length - 1) : '');
     $('chipQueue').classList.toggle('hot', S.queue.length > 0);
   }
 }
