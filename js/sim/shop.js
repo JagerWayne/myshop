@@ -22,6 +22,10 @@ export function openRetailShop() {
   return true;
 }
 
+/* A recipe-unlock task (an order, offer or contract with `unlock: true` or `kind: 'unlock'`) is a challenge, not a commercial deal:
+   when it expires it is simply removed, with no reputation, cash or satisfaction cost (see endDay). Paid catering contracts keep their deadline penalty. */
+export function isUnlockTask(o) { return !!(o && (o.unlock || o.kind === 'unlock')); }
+
 /* ---------------- CONTRACTS ---------------- */
 export function generateOffer() {
   const names = ['Matcha Truffle Box', 'Espresso Assortment', 'Yuzu Celebration Pack', 'Hazelnut Gift Hamper', 'Seasonal Mixed Box', 'Catering Sweet Tray'];

@@ -8,7 +8,7 @@ import { toast } from '../dom.js';
 import { Audio } from '../audio.js';
 import { craftCost } from './crafting.js';
 import { deliverPending, refreshMarket } from './market.js';
-import { generateOffer } from './shop.js';
+import { generateOffer, isUnlockTask } from './shop.js';
 import { priceOf } from './pricing.js';
 import { saveGame } from '../storage.js';
 import { showDaySummary } from '../ui/modals.js';
@@ -70,9 +70,14 @@ export function endDay() {
   if (discountRevenue) { S.cash += discountRevenue; st.rev += discountRevenue; st.dayRev += discountRevenue; }
   st.waste += wasteGoods; st.dayWaste += wasteGoods;
 
-  // contracts deadline
-  const missed = S.contracts.filter((c) => c.due < S.day);
+  // contracts deadline: paid catering contracts cost reputation; recipe-unlock challenges just expire (no rep, cash or satisfaction loss)
+  const overdue = S.contracts.filter((c) => c.due < S.day);
+  const missed = overdue.filter((c) => !isUnlockTask(c));
+  const expiredUnlock = overdue.filter(isUnlockTask);
   for (const m of missed) S.rep = clamp(S.rep - 0.3, 1, 5);
+  let unlockExpired = expiredUnlock.length;
+  if (expiredUnlock.length) S.contracts = S.contracts.filter((c) => !isUnlockTask(c) || c.due >= S.day);
+  unlockExpired += S.offers.filter(isUnlockTask).length;           // an unlock offer nobody took is cleared with the other offers below
 
   st.days.push({
     day: S.day, rev: st.dayRev, cost: st.dayCost + st.dayWages + st.dayAd,
@@ -101,8 +106,11 @@ export function endDay() {
   const lapsed = (S.phoneOrders || []).filter((o) => o.due < S.day);
   if (lapsed.length) {
     S.phoneOrders = (S.phoneOrders || []).filter((o) => o.due >= S.day);
-    toast(lapsed.length + ' order' + (lapsed.length > 1 ? 's' : '') + ' lapsed — no rush, they will call back');
+    unlockExpired += lapsed.filter(isUnlockTask).length;
+    const normal = lapsed.filter((o) => !isUnlockTask(o)).length;
+    if (normal) toast(normal + ' order' + (normal > 1 ? 's' : '') + ' lapsed — no rush, they will call back');
   }
+  if (unlockExpired) toast('Recipe challenge expired — try again next time!');
   deliverPending();
   refreshMarket(false);
   newDayWeather();

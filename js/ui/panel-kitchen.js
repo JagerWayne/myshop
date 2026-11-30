@@ -1,5 +1,5 @@
 /* Sweet Tycoon — the Kitchen panel: batch size, craft queue and the recipe manager (search, filter, sort, edit, duplicate, delete). */
-import { TECH } from '../data/techniques.js';
+import { TECH, TECH_IDS as TECH_ORDER } from '../data/techniques.js';
 import { ING, fmtAmt } from '../data/ingredients.js';
 import { FORMULAS } from '../data/formulas.js';
 import { S, CFG, ingQty } from '../state.js';
@@ -8,6 +8,7 @@ import { clamp, esc, money } from '../utils.js';
 import { haveIngredients, jobSlots } from '../sim/crafting.js';
 import { queueRowsHTML } from './queue.js';
 import { iconURL } from './icons.js';
+import { techState } from './modals.js';
 import { countText, emptyStateHTML, matcher, searchBarHTML, syncBar } from './search.js';
 
 export function panelKitchen() {
@@ -90,9 +91,12 @@ export function recipeListHTML() {
         ? '<div class="mt">' + r.tags.map((t) => '<span class="pill">' + t + '</span>').join(' ') + '</div>' +
           '<div class="mt">shelf ' + r.shelfLife + 'd · appeal ' + r.appeal + '</div>' +
           '<div class="mt ingline">' + Object.entries(recipeIngs(r)).map(([id, g]) => {
-            const short = ingQty(id) < g;
-            return '<span class="' + (short ? 'short' : '') + '">' + ING[id].n + ' ' + fmtAmt(id, g) + '</span>';
-          }).join(' · ') + '</div>' + (tech ? '<div class="mt">' + tech + '</div>' : '')
+            const have = ingQty(id), ok = have >= g;
+            return '<span class="ingwrap"><span class="ingtag ' + (ok ? 'ing-eligible' : 'ing-missing short') + '">' + ING[id].n + ' ' + fmtAmt(id, g) +
+              '<span class="stk ' + (ok ? 'have' : 'need') + '">' + (ok ? 'In Pantry (' + fmtAmt(id, have) + ')' : (have > 0 ? 'Low (' + fmtAmt(id, have) + ') · ' : '') + 'Need in Market') + '</span></span>' +
+              (ok ? '' : '<button class="chipbtn sm cart" data-act="list-add" data-v="' + id + '" aria-label="Add ' + esc(ING[id].n) + ' to the shopping list" title="Add to shopping list">🛒</button>') + '</span>';
+          }).join('') + '</div>' + (tech ? '<div class="mt">' + tech + '</div>' : '') +
+          '<div class="mt techkit">' + TECH_ORDER.filter((k) => !r.techniques.includes(k) && techState(k).ok).map((k) => '<span class="pill tech-eligible">' + TECH[k].n + '</span>').join(' ') + '</div>'
         : (tech ? '<div class="mt">' + tech + '</div>' : '')) +
       '<div class="actrow"><button class="btn gold craftbtn" data-act="craft-open" data-v="' + r.id + '">🍳 Craft</button>' +
       '<button class="btn" data-act="kf-open" data-v="' + r.id + '" aria-label="' + (open ? 'Fewer options' : 'More options') + '">' + (open ? 'Less ▲' : 'More ▼') + '</button></div>' +

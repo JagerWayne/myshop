@@ -6,7 +6,8 @@ import { closeModal, toast } from '../dom.js';
 import { MAX_ADDINS, autoName, calcRecipe, maxCraft, refreshRecipe, trayCap } from '../recipes.js';
 import { missingIngredients, moveJob, queueCraft } from '../sim/crafting.js';
 import { updateQueueLive } from './queue.js';
-import { listAdd } from '../sim/market.js';
+import { defaultPack, listAdd } from '../sim/market.js';
+import { ING } from '../data/ingredients.js';
 import { panelEl, refresh, renderPanel } from './panels.js';
 import { updateHUD } from './hud.js';
 import { KF, resetKitchenFilters, syncKitchenSearch } from './panel-kitchen.js';
@@ -139,6 +140,8 @@ export const kitchenActions = {
   'kf-reset': () => { resetKitchenFilters(); keepScroll(); },
   'kf-cat': (el) => { KF.cat = el.getAttribute('data-v'); keepScroll(); },
   'kf-sort': (el) => { KF.sort = el.getAttribute('data-v'); keepScroll(); },
+  // 🛒 on a chip that is out of stock: put it on the shopping list without leaving the creator
+  'rc-need': (el) => { const id = el.getAttribute('data-v'); listAdd(id, defaultPack(id)); toast(ING[id].n + ' added to the list'); updateHUD(); renderCreator(); },
   'rc-toggle': (el) => { const n = el.getAttribute('data-v'); RC.closed[n] = !RC.closed[n]; renderCreator(); },
   'rc-formula': (el) => { RC.formula = el.getAttribute('data-v'); renderCreator(); },
   'rc-flav': (el) => {

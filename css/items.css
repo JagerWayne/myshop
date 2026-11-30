@@ -74,3 +74,29 @@ label.lb{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(-
 .item.in-progress{border-color:var(--violet);background:#f6f1fe}
 .btn.prog.on{background:linear-gradient(#a98bfa,#7a4ee0);color:#fff;border-color:#c2adff}
 .btn.prog:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+
+/* ---- recipe creation: what can be used right now (green) and what has to be bought (dashed, dimmed) ---- */
+.chipbtn.ing{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;line-height:1.15;text-align:left;min-height:44px}
+.chipbtn.ing.static{cursor:default}
+.ingwrap{display:inline-flex;align-items:stretch;gap:3px;max-width:100%}
+.ingwrap .cart{min-width:44px;min-height:44px;padding:0 8px;font-size:15px;background:var(--card2)}
+.ing-eligible{border:1.5px solid var(--green) !important;background:#e8f7ef;color:var(--txt);box-shadow:0 0 0 2px rgba(22,156,101,.16),0 0 10px rgba(22,156,101,.18)}
+.ing-eligible.on{background:var(--green);color:#fff;border-color:var(--green) !important}
+.ing-missing{border:1.5px dashed var(--line) !important;opacity:.66}
+.ing-missing.on{opacity:1;border-color:var(--violet) !important}
+.tech-eligible{border:1.5px solid var(--gold) !important;background:#fff3d1;color:var(--txt);box-shadow:0 0 0 2px rgba(229,142,26,.16),0 0 10px rgba(229,142,26,.2)}
+.tech-locked{border:1.5px dashed var(--line) !important;opacity:.6}
+.card.tech-eligible{background:#fffaf0}
+.stk{display:block;font-size:11px;font-weight:700}
+.stk.have{color:var(--green)}
+.stk.need{color:var(--red)}
+.ing-eligible.on .stk,.ing-eligible.on .mbadge{color:#fff}
+.mbadge{font-style:normal;font-size:11px;font-weight:800;padding:0 6px;border-radius:999px;background:var(--green);color:#fff;margin-left:2px;vertical-align:1px}
+.tech-eligible .mbadge{background:var(--gold)}
+.legend{margin-top:8px}
+/* kitchen recipe cards: the ingredient list with stock status */
+.ingline{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.ingtag{display:inline-block;padding:3px 8px;border-radius:10px;font-size:11px;font-weight:700;line-height:1.2}
+.ingtag.ing-eligible,.ingtag.ing-missing{border-width:1.5px}
+.ingline .ingtag.short{color:var(--txt)}
+.techkit:empty{display:none}

@@ -1,6 +1,6 @@
 /* Sweet Tycoon — modals: day summary, recipe creator, technique picker, slot picker. */
 import { CLOSE_MIN, PHASE_HOME, SHOP_RENT } from '../config.js';
-import { COAT_IDS, FILL_IDS, FLAV_IDS, GROUPS, ING, fmtAmt } from '../data/ingredients.js';
+import { COAT_IDS, FILL_IDS, FLAV_IDS, GRAMS, GROUPS, ING, fmtAmt } from '../data/ingredients.js';
 import { FORMULAS, FORMULA_GROUPS, FORMULA_IDS } from '../data/formulas.js';
 import { TECH, TECH_IDS } from '../data/techniques.js';
 import { CFG, S, ingQty } from '../state.js';
@@ -42,8 +42,29 @@ export function showRecipeCreator(editId) {
   else { RC.id = null; RC.formula = null; RC.flavors = []; RC.filling = null; RC.coat = null; RC.name = ''; }
   renderCreator();
 }
+/* pantry status of one ingredient for ONE unit of a recipe: how much is in stock and whether it is enough */
+export function stockInfo(id, perUnit) {
+  const have = ingQty(id), need = perUnit || GRAMS[id] || 10;
+  if (have >= need) return { cls: 'ing-eligible', badge: 'Can use', text: 'In Pantry (' + fmtAmt(id, have) + ')', ok: true };
+  if (have > 0) return { cls: 'ing-missing', badge: '', text: 'Low (' + fmtAmt(id, have) + ') · Need in Market', ok: false };
+  return { cls: 'ing-missing', badge: '', text: 'Need in Market', ok: false };
+}
+/* an ingredient chip: green and "Can use" when it is in the pantry, dashed and dimmed with a 🛒 quick link when it has to be bought */
+function ingChip(id, act, on, cls) {
+  const si = stockInfo(id);
+  return '<span class="ingwrap"><button class="chipbtn ing ' + si.cls + (cls ? ' ' + cls : '') + (on ? ' on' : '') + '" data-act="' + act + '" data-v="' + id + '">' +
+    '<span class="inm">' + ING[id].n + (si.badge ? ' <i class="mbadge">' + si.badge + '</i>' : '') + '</span><span class="stk ' + (si.ok ? 'have' : 'need') + '">' + si.text + '</span></button>' +
+    (si.ok ? '' : '<button class="chipbtn sm cart" data-act="rc-need" data-v="' + id + '" aria-label="Add ' + esc(ING[id].n) + ' to the shopping list" title="Add to shopping list">🛒</button>') + '</span>';
+}
 function chipRow(ids, act, isOn, cls) {
-  return '<div class="slots">' + ids.map((id) => '<button class="chipbtn' + (cls ? ' ' + cls : '') + (isOn(id) ? ' on' : '') + '" data-act="' + act + '" data-v="' + id + '">' + ING[id].n + '</button>').join('') + '</div>';
+  return '<div class="slots">' + ids.map((id) => ingChip(id, act, isOn(id), cls)).join('') + '</div>';
+}
+/* can the player apply this technique right now? */
+export function techState(k) {
+  const T = TECH[k];
+  if (S.skill < T.skill) return { ok: false, why: 'Skill ' + T.skill };
+  if (T.need && !S.upgrades[T.need]) return { ok: false, why: 'Needs ' + (T.need === 'freezer' ? 'Freezer Unit' : 'Shop Decor') };
+  return { ok: true, why: S.cash < T.cost ? 'Costs ' + money0(T.cost) : 'Can use' };
 }
 /* a collapsible step; its ingredients are shown in the shop's sections (Nuts, Fruit, ...) */
 function step(n, title, note, body) {
@@ -58,15 +79,36 @@ function grouped(ids, act, isOn, cls) {
   }
   return h;
 }
+/* the chosen formula's base ingredients, each with its pantry status (what you can combine right now, and what to buy) */
+function baseNeeds(F) {
+  return '<div class="subl">Base ingredients (per unit)</div><div class="slots">' + Object.keys(F.ings).map((id) => {
+    const si = stockInfo(id, F.ings[id]);
+    return '<span class="ingwrap"><span class="chipbtn ing static ' + si.cls + '"><span class="inm">' + ING[id].n + ' ' + fmtAmt(id, F.ings[id]) + (si.badge ? ' <i class="mbadge">Match</i>' : '') + '</span><span class="stk ' + (si.ok ? 'have' : 'need') + '">' + si.text + '</span></span>' +
+      (si.ok ? '' : '<button class="chipbtn sm cart" data-act="rc-need" data-v="' + id + '" aria-label="Add ' + esc(ING[id].n) + ' to the shopping list" title="Add to shopping list">🛒</button>') + '</span>';
+  }).join('') + '</div>';
+}
+/* the player's toolkit: which techniques can be applied after the sweet is created */
+function techKit() {
+  return '<div class="subl">Techniques you can apply</div><div class="slots">' + TECH_IDS.map((k) => {
+    const st = techState(k);
+    return '<span class="chipbtn ing static ' + (st.ok ? 'tech-eligible' : 'tech-locked') + '"><span class="inm">' + TECH[k].n + (st.ok ? ' <i class="mbadge">Can use</i>' : '') + '</span><span class="stk ' + (st.ok ? 'have' : 'need') + '">' + st.why + '</span></span>';
+  }).join('') + '</div>';
+}
 export function renderCreator() {
+  const prevScroll = document.querySelector('#modalCard .cr-scroll');
+  const keepTop = prevScroll ? prevScroll.scrollTop : 0;
   const old = RC.id ? S.recipes.find((x) => x.id === RC.id) : null;
   const preview = RC.formula ? calcRecipe(RC.formula, RC.flavors, RC.coat, old ? old.techniques : [], undefined, RC.filling) : null;
   const F = RC.formula ? FORMULAS[RC.formula] : null;
   let steps = '';
   steps += step(1, 'Formula', RC.formula ? F.n : 'required',
     FORMULA_GROUPS.map((g) => '<div class="subl">' + g + '</div><div class="slots">' +
-      FORMULA_IDS.filter((id) => FORMULAS[id].grp === g).map((id) => '<button class="chipbtn' + (RC.formula === id ? ' on' : '') + '" data-act="rc-formula" data-v="' + id + '">' + FORMULAS[id].n + '</button>').join('') + '</div>').join('') +
-    (F ? '<p class="tiny">' + F.d + ' · ' + F.tier + '★ start</p>' : ''));
+      FORMULA_IDS.filter((id) => FORMULAS[id].grp === g).map((id) => {
+        const need = Object.keys(FORMULAS[id].ings).filter((k) => !stockInfo(k, FORMULAS[id].ings[k]).ok).length;
+        return '<button class="chipbtn ing ' + (need ? 'ing-missing' : 'ing-eligible') + (RC.formula === id ? ' on' : '') + '" data-act="rc-formula" data-v="' + id + '">' +
+          '<span class="inm">' + FORMULAS[id].n + (need ? '' : ' <i class="mbadge">Ready</i>') + '</span><span class="stk ' + (need ? 'need' : 'have') + '">' + (need ? need + ' to buy' : 'All in pantry') + '</span></button>';
+      }).join('') + '</div>').join('') +
+    (F ? '<p class="tiny">' + F.d + ' · ' + F.tier + '★ start</p>' + baseNeeds(F) : '<p class="tiny legend">Green = in your pantry. Dashed = buy in the Market (🛒 adds it to your list).</p>'));
   steps += step(2, 'Add-ins', RC.flavors.length + '/' + MAX_ADDINS, grouped(FLAV_IDS, 'rc-flav', (id) => RC.flavors.includes(id)));
   steps += step(3, 'Filling', RC.filling ? ING[RC.filling].n : 'optional', chipRow(FILL_IDS, 'rc-fill', (id) => RC.filling === id));
   steps += step(4, 'Finish', RC.coat ? ING[RC.coat].n : 'optional', chipRow(COAT_IDS, 'rc-coat', (id) => RC.coat === id, 'gold'));
@@ -86,12 +128,15 @@ export function renderCreator() {
     }
     side += '</table>';
   } else side += '<div class="empty">Pick a formula to see the cost and the ingredient list.</div>';
-  return openModal(
+  side += techKit();
+  openModal(
     '<div class="cr-head"><h2>' + (old ? 'Edit Recipe' : 'Recipe Creator Lab') + '</h2><button class="btn sm" data-act="close-modal">✕</button></div>' +
     '<div class="cr-scroll"><div class="cr-wrap"><div class="cr-steps">' + steps + '</div><div class="cr-side">' + side + '</div></div></div>' +
     '<div class="cr-actions"><button class="btn gold" style="flex:2" data-act="rc-create"' + (RC.formula ? '' : ' disabled') + '>' + (old ? 'Save Changes' : 'Create Sweet') + '</button>' +
     (preview ? '<button class="btn blue" data-act="list-preview">🛒 Add missing</button>' : '') +
     '<button class="btn" data-act="close-modal">Cancel</button></div>', true);
+  const sc = document.querySelector('#modalCard .cr-scroll');
+  if (sc) sc.scrollTop = keepTop;
 }
 
 /* the Craft pop-up: how many, how that splits into oven trays, cost, what is missing, then Craft / Rush */
@@ -152,7 +197,7 @@ export function showTechniquePicker(rid) {
     const locked = S.skill < T.skill;
     const need = T.need && !S.upgrades[T.need];
     const needName = T.need === 'freezer' ? 'Freezer Unit' : 'Shop Decor';
-    h += '<div class="card"><div class="row between"><div><b>' + T.n + '</b><div class="mt">' + T.d + '</div>' +
+    h += '<div class="card ' + (!locked && !need ? 'tech-eligible' : 'tech-locked') + '"><div class="row between"><div><b>' + T.n + (!locked && !need ? ' <i class="mbadge">Can use</i>' : '') + '</b><div class="mt">' + T.d + '</div>' +
       '<div class="mt">+tier ' + T.tier + ' · shelf ×' + T.shelf + ' · time ×' + T.time + ' · risk ' + Math.round(T.risk * 100) + '%' +
       (T.need ? ' · needs ' + needName : '') + '</div></div>' +
       (locked ? '<span class="pill r">skill ' + T.skill + '</span>'
