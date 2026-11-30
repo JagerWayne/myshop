@@ -19,7 +19,7 @@ import { panelEl, renderPanel, setActiveTab } from './panels.js';
 import { updateHUD } from './hud.js';
 
 function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
-import { deliverPhoneOrder } from '../sim/phone.js';
+import { deliverPhoneOrder, toggleOrderProgress } from '../sim/phone.js';
 import { activeCalls } from '../sim/phone.js';
 import { openRetailShop } from '../sim/shop.js';
 import { refresh } from './panels.js';
@@ -46,6 +46,8 @@ export const shopActions = {
       '<div class="sep"></div><button class="btn wide gold" data-act="close-modal">Open the doors</button>'
     );
   },
+  // flips the In Progress marker; 'orders-changed' (fired by the toggle) redraws the board and the Counter in place, keeping scroll
+  'order-progress': (el) => { if (toggleOrderProgress(el.getAttribute('data-k'), el.getAttribute('data-v'))) Audio.click(); },
   'deliver-phone': (el) => {
     const o = activeCalls().find((x) => x.id === el.getAttribute('data-v'));
     if (o) { deliverPhoneOrder(o); refresh(); }

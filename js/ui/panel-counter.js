@@ -4,11 +4,19 @@ import { ARCH } from '../data/customers.js';
 import { S } from '../state.js';
 import { clamp, esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
-import { activeCalls, callAllocation } from '../sim/phone.js';
+import { activeCalls, callAllocation, isInProgress } from '../sim/phone.js';
 import { contractAllocation } from '../sim/shop.js';
 import { elasticity, priceOf } from '../sim/pricing.js';
 import { iconURL } from './icons.js';
 import { customerDataURL } from './scene.js';
+
+/* "Mark In Progress" toggle shared by phone-order and contract cards */
+function progressBtn(kind, o) {
+  const on = isInProgress(o);
+  return '<button class="btn sm prog' + (on ? ' on' : '') + '" data-act="order-progress" data-k="' + kind + '" data-v="' + o.id + '" aria-pressed="' + on + '">' +
+    (on ? '🔨 In Progress' : 'Mark In Progress') + '</button>';
+}
+function progressBadge(o) { return isInProgress(o) ? '<span class="pill v">Preparing</span>' : ''; }
 
 /* ---------- shared: phone order board ---------- */
 export function phoneBoard() {
@@ -19,13 +27,14 @@ export function phoneBoard() {
   for (const o of calls) {
     const ready = !!alloc[o.id];
     const rec = o.rid ? S.recipes.find((x) => x.id === o.rid) : null;
-    h += '<div class="item"><div class="ic" style="display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>' +
-      '<div class="bd"><div class="nm">' + esc(o.title) + ' <span class="pill v">' + o.tier + '★+</span></div>' +
+    h += '<div class="item' + (isInProgress(o) ? ' in-progress' : '') + '"><div class="ic" style="display:flex;align-items:center;justify-content:center;font-size:20px">📦</div>' +
+      '<div class="bd"><div class="nm">' + esc(o.title) + ' <span class="pill v">' + o.tier + '★+</span> ' + progressBadge(o) + '</div>' +
       '<div class="mt">' + o.tag + ' · <span class="pill g">No Rush</span> · by Day ' + o.due + '</div>' +
       '<div class="mt" style="color:var(--gold-ink)">Pays ' + money(o.pay) + '</div>' +
       (ready ? '' : '<div class="mt" style="color:var(--violet-ink)">' + (o.rid ? (rec ? 'Bake ' + o.qty + '× ' + esc(rec.name) : 'That recipe was deleted — it cannot be filled') : 'Bake ' + o.qty + '× a ' + o.tier + '★+ ' + o.tag + ' sweet') + '</div>') + '</div>' +
       '<div class="orderbtns"><button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver-phone" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver Order</button>' +
-      (!ready && rec ? '<button class="btn sm gold" data-act="craft-open" data-v="' + rec.id + '" data-q="' + o.qty + '">🍳 Bake it</button>' : '') + '</div></div>';
+      (!ready && rec ? '<button class="btn sm gold" data-act="craft-open" data-v="' + rec.id + '" data-q="' + o.qty + '">🍳 Bake it</button>' : '') +
+      progressBtn('phone', o) + '</div></div>';
   }
   h += '</div>';
   return h;
@@ -85,10 +94,11 @@ export function panelCounter() {
     const calloc = contractAllocation();
     for (const o of S.contracts) {
       const ready = !!calloc[o.id];
-      h += '<div class="item"><div class="ic">🤝</div><div class="bd"><div class="nm">' + esc(o.title) + '</div>' +
+      h += '<div class="item' + (isInProgress(o) ? ' in-progress' : '') + '"><div class="ic">🤝</div><div class="bd"><div class="nm">' + esc(o.title) + ' ' + progressBadge(o) + '</div>' +
         '<div class="mt">' + o.qty + 'x ' + o.tier + '★ ' + o.tag + ' · due Day ' + o.due +
         (ready ? ' <span class="pill g">ready</span>' : ' <span class="pill r">need stock</span>') + '</div></div>' +
-        '<button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver</button></div>';
+        '<div class="orderbtns"><button class="btn sm ' + (ready ? 'green' : '') + '" data-act="deliver" data-v="' + o.id + '"' + (ready ? '' : ' disabled') + '>Deliver</button>' +
+        progressBtn('contract', o) + '</div></div>';
     }
     h += '</div>';
   }

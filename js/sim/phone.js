@@ -7,6 +7,17 @@ import { Audio } from '../audio.js';
 import { PHONE, coinPop, ringWave } from './effects.js';
 import { CAT_NOUN, NAME_B } from '../recipes.js';
 
+/* "In Progress": the player's own marker on an accepted order (phone call or catering contract). Optional on the order object,
+   so saves from before it existed read as false and need no migration; it changes no payout, deadline or stock rule. */
+export function isInProgress(o) { return !!(o && o.inProgress); }
+export function toggleOrderProgress(kind, id) {
+  const list = kind === 'contract' ? S.contracts : S.phoneOrders;
+  const o = (list || []).find((x) => x.id === id);
+  if (!o) return null;
+  o.inProgress = !isInProgress(o);
+  try { window.dispatchEvent(new Event('orders-changed')); } catch (e) {}   // the UI redraws the order lists
+  return o;
+}
 export function activeCalls() { return (S.phoneOrders || []).filter((o) => !o.done); }
 /* The phone board always starts with one friendly call in Phase 1. Every state change
    (new game, loaded save, imported save) goes through here, so the board is never empty. */
