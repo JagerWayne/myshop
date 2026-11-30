@@ -8,7 +8,8 @@ import { sweetIcon } from '../view/icons.js';
 import { bubbleCanvas, customerCanvas } from '../view/characters.js';
 import { ovenCanvas, phoneCanvas, rackCanvas } from '../view/props.js';
 import { barCanvas, jarCanvas } from '../view/containers.js';
-import { wallCanvas } from '../view/backdrops.js';
+import { homeWindow, wallCanvas } from '../view/backdrops.js';
+import { kitchenWindow } from '../view/sky.js';
 import { View } from '../view/renderer.js';
 import { FX, OVEN, PHONE } from '../sim/effects.js';
 import { priceOf } from '../sim/pricing.js';
@@ -37,7 +38,11 @@ function buildHomeScene() {
   const list = [];
   const W = stageW(), H = stageH();
   const back = View.homeCanvas();
+  // the window: live sky behind the wall (which has a hole where the glass is), glass + window light on top of it
+  const win = kitchenWindow(homeWindow, performance.now());
+  if (win) list.push(win.sky);
   if (back) list.push({ canvas: back, x: W / 2, y: H / 2, w: W, h: H, z: 0 });
+  if (win) list.push(win.glass);
 
   // oven — glows while a batch is baking
   const baking = S.queue.some((j) => j.state === 'running');

@@ -69,6 +69,7 @@ self.APP_FILES = [
   'js/view/layout.js',
   'js/view/props.js',
   'js/view/renderer.js',
+  'js/view/sky.js',
   'js/view/webgl.js',
   'vendor/nunito-5.3.0/nunito-latin-wght-normal.woff2',
   'vendor/three-0.187.0/three.module.js',

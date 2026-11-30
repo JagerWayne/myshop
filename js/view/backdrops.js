@@ -5,6 +5,8 @@ import { HUD_H } from './layout.js';
 export let homeCanvas = null;
 export let wallCanvas = null;
 export let counterCanvas = null;
+/* where the kitchen window's glass is, in stage pixels: the live sky (view/sky.js) is drawn behind the wall through this hole */
+export let homeWindow = null;
 
 export function buildHomeBackdrop(w, h) {
   homeCanvas = cv(w, h); const x = homeCanvas.getContext('2d');
@@ -20,13 +22,12 @@ export function buildHomeBackdrop(w, h) {
   for (let i = 0; i < w; i += 22) { x.beginPath(); x.moveTo(i, HUD_H); x.lineTo(i, wallH); x.stroke(); }
   // window with morning light
   const wx = w * 0.62, wy = HUD_H + 14, ww = Math.min(120, w * 0.3), wh = Math.min(96, wallH * 0.42);
-  x.fillStyle = '#ffd9a0'; rrect(x, wx, wy, ww, wh, 8); x.fill();
+  homeWindow = { x: wx, y: wy, w: ww, h: wh };
+  x.save(); x.globalCompositeOperation = 'destination-out'; rrect(x, wx + 2, wy + 2, ww - 4, wh - 4, 6); x.fill(); x.restore();   // the glass is a hole: the sky shows through
+  x.fillStyle = '#b07a4a'; rrect(x, wx - 6, wy + wh - 1, ww + 12, 7, 3); x.fill();                                                  // sill
   x.strokeStyle = '#9a6a45'; x.lineWidth = 5; rrect(x, wx, wy, ww, wh, 8); x.stroke();
   x.beginPath(); x.moveTo(wx + ww / 2, wy); x.lineTo(wx + ww / 2, wy + wh); x.stroke();
   x.beginPath(); x.moveTo(wx, wy + wh / 2); x.lineTo(wx + ww, wy + wh / 2); x.stroke();
-  const sun = x.createRadialGradient(wx + ww * 0.35, wy + wh * 0.3, 2, wx + ww * 0.35, wy + wh * 0.3, 26);
-  sun.addColorStop(0, 'rgba(255,255,230,.95)'); sun.addColorStop(1, 'rgba(255,255,230,0)');
-  x.fillStyle = sun; x.beginPath(); x.arc(wx + ww * 0.35, wy + wh * 0.3, 26, 0, 7); x.fill();
   // wall shelf with ingredient jars
   const shy = HUD_H + 34;
   x.fillStyle = 'rgba(59,35,20,.22)'; x.fillRect(w * 0.06, shy, w * 0.42, 4);

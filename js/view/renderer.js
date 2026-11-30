@@ -61,7 +61,7 @@ export const View = (() => {
       buildCounter(W, Math.max(40, Math.round(H * 0.16)));
     }
   }
-  function texFor(canvas) {
+  function texFor(canvas, rev) {
     let e = texCache.get(canvas);
     if (!e) {
       const t = new THREE.CanvasTexture(canvas);
@@ -70,6 +70,7 @@ export const View = (() => {
       e = { tex: t, last: frameNo }; texCache.set(canvas, e);
     }
     e.last = frameNo;
+    if (rev !== undefined && e.rev !== rev) { e.rev = rev; e.tex.needsUpdate = true; }   // a live canvas (the kitchen window) changed
     return e.tex;
   }
   function render3D(list) {
@@ -84,7 +85,7 @@ export const View = (() => {
       if (i >= list.length) { sp.visible = false; continue; }
       const it = list[i];
       sp.visible = true;
-      sp.material.map = texFor(it.canvas);
+      sp.material.map = texFor(it.canvas, it.rev);
       sp.material.opacity = it.alpha === undefined ? 1 : it.alpha;
       sp.material.needsUpdate = true;
       sp.position.set(it.x, it.y, it.z || 0);
