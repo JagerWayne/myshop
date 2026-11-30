@@ -40,17 +40,20 @@
       </div>
       <div class="hudrow bottom">
         <div class="chip rep" id="chipRep">★ 3.0</div>
-        <div class="chip rep" id="chipPhase">🏠 HOME</div>
-        <div class="tick" id="tickProfit">Profit: <b>€0</b></div>
-        <div class="tick" id="tickWeather">☀ Clear</div>
-        <div class="tick" id="tickHyg">Hyg 70%</div>
-        <button class="chip tap" data-act="audio" id="chipAudio" aria-label="Music" title="Music">♪</button>
+        <div class="chip rep" id="chipPhase" title="Home kitchen">🏠<span class="wn"> HOME</span></div>
+        <div class="tick" id="tickProfit">P&amp;L <b>€0</b></div>
+        <div class="tick" id="tickWeather">☀<span class="wn"> Clear</span></div>
+        <div class="tick" id="tickHyg">🧼<span class="lbl"> Hygiene</span> 70%</div>
+        <div class="speed audio" id="audioBox" role="group" aria-label="Audio">
+          <button data-act="audio" id="chipAudio" aria-label="Music" aria-pressed="false" title="Music">♪</button>
+          <button data-act="sfx" id="chipSfx" aria-label="Sound effects" aria-pressed="true" title="Sound effects">🔊</button>
+        </div>
       </div>
-      <div class="hudrow alerts" id="hudAlerts" hidden></div>
     </header>
   <section id="stage">
     <canvas id="fallbackCanvas"></canvas>
-    <div id="notif"></div>
+    <div id="hudAlerts" aria-live="polite" hidden></div>
+    <div id="notif" aria-live="polite"></div>
   </section>
   <section id="drawer">
     <div id="quick">
@@ -59,7 +62,7 @@
       <button class="qbtn" data-act="calls" id="chipCalls"><span class="qi">📞</span><span class="qt">Orders</span><b id="qCallsV">0</b></button>
       <button class="qbtn" data-act="list-open" id="quickList"><span class="qi">🛒</span><span class="qt">List</span><b id="qListV">0</b></button>
     </div>
-    <nav id="tabs"></nav>
+    <nav id="tabs" role="tablist" aria-label="Game sections"></nav>
     <div id="panel"></div>
   </section>
 </div>
@@ -71,19 +74,12 @@
       <button class="fbtn" data-act="tab" data-v="kitchen">🍳 Kitchen</button>
       <button class="fbtn" data-act="tab" data-v="market">🧺 Market</button>
     </nav>
-    <span class="chip money" id="fullCash">€0</span>
-    <span class="chip clock" id="fullClock">Day 1</span>
     <button class="chip tap" data-act="list-open" id="fullList">🛒 <b id="fullListN">0</b></button>
-    <div class="speed" id="speedBox2">
-      <button data-act="speed" data-v="0" title="Pause">❚❚</button>
-      <button data-act="speed" data-v="1">1×</button>
-      <button data-act="speed" data-v="2">2×</button>
-    </div>
   </div>
   <div id="fullBody"></div>
 </div>
-<div id="modal" class="hidden"><div id="modalCard"></div></div>
-<div id="toast"></div>
+<div id="modal" class="hidden" role="dialog" aria-modal="true"><div id="modalCard" tabindex="-1"></div></div>
+<div id="toast" aria-live="polite"></div>
 
 <!-- ============ PWA: title menu, options, share and update UI ============ -->
 <div id="titleMenu" class="pwa-screen">

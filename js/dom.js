@@ -1,4 +1,6 @@
 /* Sweet Tycoon — DOM helpers: element lookup, stage metrics, toasts, notifications, modal. */
+import { S } from './state.js';
+
 export const $ = (id) => document.getElementById(id);
 
 export function stageW() { return $('stage').clientWidth || 360; }
@@ -19,13 +21,41 @@ export function notify(msg) {
   while (n.children.length > 3) n.removeChild(n.firstChild);
 }
 
+/* the shared #hud is a fixed header over the full-screen Kitchen/Market: publish its bottom edge as --hud-h so they start below it */
+export function syncHudVar() {
+  const hud = $('hud');
+  if (!hud) return;
+  document.documentElement.style.setProperty('--hud-h', Math.ceil(hud.getBoundingClientRect().bottom) + 'px');
+}
+
 /* ---------- modal ---------- */
 let openedAt = 0;
+let savedSpeed = null;        // sim speed to restore when the modal closes (null = no modal is holding the sim paused)
+let returnFocus = null;       // element that had focus before the modal opened
+export function modalIsOpen() { return !$('modal').classList.contains('hidden'); }
+/* change the sim speed; while a modal holds the sim paused the new speed is applied when it closes */
+export function setSpeed(v) { if (savedSpeed !== null) savedSpeed = v; else S.speed = v; }
 /* a tap that opens a pop-up must not also close it: its trailing click can land on the new backdrop */
 export function modalJustOpened() { return performance.now() - openedAt < 400; }
 export function openModal(html, full) {
   openedAt = performance.now();
-  $('modalCard').innerHTML = html; $('modal').classList.remove('hidden');
+  const fresh = !modalIsOpen();                       // re-rendering an open modal (steppers, pickers) must not pause twice
+  if (fresh) {
+    savedSpeed = S.speed; S.speed = 0;                // time stands still while a pop-up is open
+    returnFocus = document.activeElement;
+  }
+  const card = $('modalCard');
+  card.innerHTML = html; $('modal').classList.remove('hidden');
   $('modal').classList.toggle('full', !!full);
+  const h = card.querySelector('h2');
+  if (h) $('modal').setAttribute('aria-label', h.textContent.trim());
+  if (fresh) { try { card.focus({ preventScroll: true }); } catch (e) {} }
 }
-export function closeModal() { $('modal').classList.add('hidden'); $('modal').classList.remove('full'); }
+export function closeModal() {
+  const wasOpen = modalIsOpen();
+  $('modal').classList.add('hidden'); $('modal').classList.remove('full');
+  if (!wasOpen) return;
+  if (savedSpeed !== null) { S.speed = savedSpeed; savedSpeed = null; }
+  const back = returnFocus; returnFocus = null;
+  if (back && back.isConnected && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) {} }
+}

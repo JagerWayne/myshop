@@ -28,7 +28,7 @@
 .pwa-btn:disabled{opacity:.42;cursor:default}
 .pwa-btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .pwa-status{font-size:11px;color:var(--dim);min-height:1.2em;line-height:1.35}
-.pwa-foot{font-size:10.5px;color:var(--dim);letter-spacing:.08em;margin-top:8px}
+.pwa-foot{font-size:11px;color:var(--dim);letter-spacing:.08em;margin-top:8px}
 .pwa-card{
   width:100%;max-width:420px;background:var(--card);border:1.5px solid var(--line);
   border-radius:20px;padding:16px;color:var(--txt);text-align:center;box-shadow:0 18px 50px rgba(59,35,20,.35);
@@ -46,4 +46,4 @@
 #nk-strip{position:fixed;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99998;min-width:240px;max-width:90vw;padding:7px 12px;background:var(--card);box-shadow:var(--shadow-md);border:1.5px solid var(--gold);border-radius:10px;font-size:11px;color:var(--txt)}
 #nk-strip .pbar{height:6px;background:var(--bg2);border-radius:3px;overflow:hidden;margin-top:5px}
 #nk-strip .pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--pink),var(--gold));transition:width .2s linear}
-#nk-offline{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:99997;padding:3px 8px;font-size:10px;letter-spacing:.12em;color:var(--gold-ink);border:1.5px solid var(--gold);border-radius:6px;background:var(--card);pointer-events:none}
+#nk-offline{position:fixed;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));z-index:99997;padding:3px 8px;font-size:11px;letter-spacing:.12em;color:var(--gold-ink);border:1.5px solid var(--gold);border-radius:6px;background:var(--card);pointer-events:none}

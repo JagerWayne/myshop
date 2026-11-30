@@ -1,33 +1,32 @@
 /* Sweet Tycoon — game stage, frosted floating HUD, chips and the notification feed. */
-#stage{position:relative;flex:0 0 33%;height:33%;min-height:0;overflow:hidden;background:linear-gradient(#e9cfa7,#c9a077)}
+#stage{position:relative;flex:0 0 42%;height:42%;min-height:0;overflow:hidden;background:linear-gradient(#e9cfa7,#c9a077)}
 #stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fallbackCanvas{z-index:0}
 #threeCanvas{z-index:1}
-/* the HUD is a solid header above the stage in portrait (and an overlay on the stage column in landscape):
-   line 1 never wraps, line 2 wraps instead of truncating, line 3 (alerts) only exists while something is active */
+/* the HUD is a solid header above the stage in portrait (and an overlay on the stage column in landscape).
+   It is two rows at most and stays above the full-screen Kitchen/Market (z 45 > 40), which start below it (--hud-h).
+   The alert ribbon (#hudAlerts) floats over the top of the stage instead of adding a third row. */
 #hud{
-  flex:0 0 auto;position:relative;z-index:5;padding:6px 8px 8px;
+  flex:0 0 auto;position:relative;z-index:45;padding:6px 8px 8px;
   background:var(--bg);border-bottom:1.5px solid var(--line);
   display:flex;flex-direction:column;gap:6px;
 }
 .hudrow{display:flex;gap:6px;align-items:center}
-.hudrow.top{flex-wrap:nowrap}
-.hudrow.bottom{flex-wrap:wrap}
-.hudrow.alerts{flex-wrap:wrap;gap:5px}
-.hudrow.alerts[hidden]{display:none}
+.hudrow.top,.hudrow.bottom{flex-wrap:nowrap}
+.hudrow>*{min-width:0}
 .chip{
   display:flex;align-items:center;gap:4px;background:var(--glass);
   -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
   border:1.5px solid var(--glass-line);border-radius:var(--radius-pill);padding:3px 10px;font-size:12px;font-weight:800;
-  min-height:32px;white-space:nowrap;flex:0 0 auto;box-shadow:var(--shadow-sm);color:var(--txt);
+  min-height:40px;white-space:nowrap;flex:0 0 auto;box-shadow:var(--shadow-sm);color:var(--txt);
 }
-.chip.tap{min-height:36px;min-width:36px;justify-content:center}
+.chip.tap{min-height:40px;min-width:40px;justify-content:center}
 .chip button{min-height:30px;min-width:30px}
 .chip.money{color:var(--gold-ink)}
 .chip.rep{color:var(--pink-ink)}
 .chip.clock{color:var(--blue-ink)}
 .speed{display:flex;gap:1px;background:var(--glass);border:1.5px solid var(--glass-line);border-radius:var(--radius-pill);padding:2px;flex:0 0 auto;box-shadow:var(--shadow-sm)}
-.speed button{min-height:36px;min-width:34px;padding:0 4px;border-radius:var(--radius-pill);font-size:12px;font-weight:800;color:var(--dim)}
+.speed button{min-height:40px;min-width:40px;padding:0 4px;border-radius:var(--radius-pill);font-size:12px;font-weight:800;color:var(--dim)}
 .speed button.on{background:var(--pink);color:#fff}
 /* icon-only market (grocery cart) button, far right of the top row */
 #hudMarketBtn{
@@ -39,18 +38,24 @@
 }
 #hudMarketBtn svg{width:22px;height:22px;display:block}
 #hudMarketBtn:active{transform:scale(.93)}
-#hudMarketBtn .nb{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff}
+#hudMarketBtn .nb{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1.5px solid #fff}
 #hudMarketBtn .nb[hidden]{display:none}
 #chipPhase{flex:0 0 auto}
-#chipAudio{margin-left:auto;min-width:36px;width:36px;padding:0;font-size:15px}
+#audioBox{margin-left:auto}
+#audioBox button{font-size:15px}
 .tick{
   font-size:11.5px;font-weight:800;color:var(--dim);flex:0 0 auto;white-space:nowrap;
-  background:var(--glass);border:1.5px solid var(--glass-line);border-radius:var(--radius-pill);padding:3px 10px;min-height:32px;display:flex;align-items:center;gap:4px;box-shadow:var(--shadow-sm);
+  background:var(--glass);border:1.5px solid var(--glass-line);border-radius:var(--radius-pill);padding:3px 10px;min-height:40px;display:flex;align-items:center;gap:4px;box-shadow:var(--shadow-sm);
 }
 .tick b{color:var(--green)}
 .tick b.neg{color:var(--red)}
 #tickHyg.low b,#tickHyg.low{color:var(--red)}
-#hudAlerts .pill{font-size:11px;padding:4px 10px;min-height:26px}
+/* alert ribbon over the top of the stage: one line, never taller than the gap above the shelf row */
+#hudAlerts{position:absolute;left:8px;right:8px;top:4px;z-index:6;display:flex;gap:5px;flex-wrap:nowrap;overflow:hidden;pointer-events:none}
+#hudAlerts[hidden]{display:none}
+#hudAlerts .pill{font-size:11px;padding:4px 10px;min-height:26px;flex:0 0 auto;white-space:nowrap;box-shadow:var(--shadow-sm)}
+/* long labels (weather name, "Hygiene") drop out on narrow HUDs so the second row never wraps */
+@media (max-width:430px),(orientation:landscape) and (max-width:900px){.wn,.lbl{display:none}}
 #notif{
   position:absolute;left:8px;right:8px;bottom:18px;z-index:6;pointer-events:none;
   display:flex;flex-direction:column;gap:4px;align-items:center;

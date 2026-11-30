@@ -3,7 +3,7 @@ import { SAVE_KEY } from '../config.js';
 import { PHASE_SHOP } from '../config.js';
 import { S } from '../state.js';
 import { Audio } from '../audio.js';
-import { $, toast } from '../dom.js';
+import { $, closeModal, toast } from '../dom.js';
 import { loadGame, resetGame, saveGame } from '../storage.js';
 import { refresh } from '../ui/panels.js';
 import { updateHUD } from '../ui/hud.js';
@@ -24,6 +24,7 @@ function deleteSave() {
   SAVE_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
 }
 export function openTitleMenu() {
+  closeModal();             // hands back the speed a pop-up was holding, so it is not lost below
   titleOpen = true;
   if (started) saveGame();   // autosave before showing the menu (only once play has begun)
   const has = saveExists();
@@ -120,7 +121,7 @@ export function setupPWA() {
     const open = (id) => { const n = document.getElementById(id); return n && getComputedStyle(n).display !== 'none'; };
     if (open('nk-share') || open('nk-confirm') || open('nk-progress')) return;   // those handle their own Escape
     const modal = menuEl('modal');
-    if (modal && !modal.classList.contains('hidden')) { modal.classList.add('hidden'); return; }   // close the in-game dialog first
+    if (modal && !modal.classList.contains('hidden')) { closeModal(); return; }   // close the in-game dialog first (also clears .full)
     openTitleMenu();
   });
   warmOfflineCache();

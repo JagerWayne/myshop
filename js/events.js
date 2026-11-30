@@ -2,7 +2,7 @@
 import { PHASE_HOME } from './config.js';
 import { S } from './state.js';
 import { money } from './utils.js';
-import { closeModal, modalJustOpened, stageH, stageW } from './dom.js';
+import { closeModal, modalJustOpened, setSpeed, stageH, stageW, syncHudVar } from './dom.js';
 import { Audio } from './audio.js';
 import { onAction } from './ui/actions.js';
 import { elasticity, priceOf } from './sim/pricing.js';
@@ -37,9 +37,9 @@ export function setupEvents(stageEl) {
       if (r) {
         const el2 = elasticity(r);
         const card = el.closest('.card');
-        const pill = card && card.querySelector('.pill.r, .pill.g, .pill');
+        const pill = card && card.querySelector('[data-price-pill]');
         if (pill) { pill.className = 'pill ' + el2.cls; pill.textContent = el2.label + ' ' + (el2.pct > 0 ? '+' + el2.pct + '%' : ''); }
-        const priceEl = card && card.querySelector('div[style*="text-align:right"] > div');
+        const priceEl = card && card.querySelector('[data-price-out]');
         if (priceEl) priceEl.textContent = money(priceOf(r));
       }
     }
@@ -78,13 +78,12 @@ export function setupEvents(stageEl) {
   // keyboard shortcuts (desktop convenience)
   window.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT' || (window.pwaIsOnMenu && window.pwaIsOnMenu())) return;
-    if (e.key === '1') { S.speed = 0; updateHUD(); }
-    if (e.key === '2') { S.speed = 1; updateHUD(); }
-    if (e.key === '3') { S.speed = 2; updateHUD(); }
+    const sp = { '1': 0, '2': 1, '3': 2 }[e.key];
+    if (sp !== undefined) { setSpeed(sp); updateHUD(); }
   });
 
-  window.addEventListener('resize', () => { View.resize(); });
-  window.addEventListener('orientationchange', () => setTimeout(() => View.resize(), 220));
+  window.addEventListener('resize', () => { syncHudVar(); View.resize(); });
+  window.addEventListener('orientationchange', () => setTimeout(() => { syncHudVar(); View.resize(); }, 220));
 
   // unlock audio on first gesture
   const unlock = () => { Audio.unlock(); document.removeEventListener('pointerdown', unlock); };

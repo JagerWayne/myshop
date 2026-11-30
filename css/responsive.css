@@ -1,5 +1,5 @@
 /* Sweet Tycoon — layout adaptations for short screens and landscape phones. */
-@media (max-height:640px){#stage{flex:0 0 35%;height:35%}#drawer{flex:1 1 65%}}
+@media (max-height:640px){#stage{flex:0 0 40%;height:40%}#drawer{flex:1 1 0}}
 
 /* short screens (landscape phone): two columns, smaller logo, nothing clipped */
 @media (max-height:520px){
@@ -20,14 +20,17 @@
 }
 
 /* ---- stage share per screen shape (later rules win) ---- */
-@media (min-height:641px){#stage{flex:0 0 33%;height:33%}}
+@media (min-height:641px){#stage{flex:0 0 42%;height:42%}}
 /* landscape phones and wide screens: stage on the left, drawer + dock on the right */
 @media (orientation:landscape) and (min-width:640px) and (max-height:700px), (min-width:1000px) and (min-height:560px){
   #app{flex-direction:row;position:relative}
   /* the HUD overlays the stage column (it sits over the art, kept clear by HUD_H) */
   #hud{position:absolute;left:0;top:env(safe-area-inset-top);width:58%;border-bottom:0;background:linear-gradient(rgba(246,235,217,.92),rgba(246,235,217,0));padding:6px 8px 4px;gap:4px}
-  #hud .chip,#hud .tick{min-height:28px}
-  .speed button{min-height:32px}
+  #hud .chip,#hud .tick{min-height:32px}   /* read-only chips stay slim over the art; every tappable control keeps 40px */
+  #hud .chip.tap{min-height:40px}
+  #hudAlerts{top:calc(var(--hud-h,0px) - env(safe-area-inset-top,0px) + 2px);left:8px;right:auto;max-width:58%}
+  /* Kitchen / Market keep the shared HUD: it becomes a full-width solid bar above them */
+  body.full-open #hud{position:fixed;left:0;right:0;top:0;width:auto;padding-top:calc(6px + env(safe-area-inset-top,0px));background:var(--bg);border-bottom:1.5px solid var(--line)}
   #stage{flex:0 0 58%;height:100%;width:58%}
   #drawer{flex:1 1 42%;margin-top:0;border-radius:0;border-top:none;border-left:2px solid var(--line);box-shadow:-6px 0 20px rgba(59,35,20,.08);min-width:0}
   #drawer::before{display:none}
@@ -38,8 +41,9 @@
 @media (min-width:1000px) and (min-height:560px){#stage{flex-basis:62%;width:62%}#hud{width:62%}}
 /* narrow phones: tighter chips and quick buttons so more fits on each line */
 @media (max-width:380px){
-  #hud{padding:5px 6px 6px;gap:5px}.hudrow{gap:5px}
-  .chip,.tick{padding:2px 8px;font-size:11px;min-height:30px}
-  #hudAlerts .pill{font-size:10.5px;padding:3px 8px;min-height:24px}
-  .qbtn{padding:4px 6px;column-gap:4px}.qbtn .qi{font-size:18px}.qbtn b{font-size:11px}.qbtn .qt{font-size:8.5px;letter-spacing:.2px}
+  #hud{padding:5px 6px 6px;gap:5px}.hudrow{gap:4px}
+  .chip,.tick{padding:2px 7px;font-size:11px;min-height:40px}
+  .speed button{min-width:40px}
+  #hudAlerts .pill{font-size:11px;padding:3px 8px;min-height:24px}
+  .qbtn{padding:4px 6px;column-gap:4px}.qbtn .qi{font-size:18px}.qbtn b{font-size:11px}.qbtn .qt{font-size:11px;letter-spacing:0}
 }

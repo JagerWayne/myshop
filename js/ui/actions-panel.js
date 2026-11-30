@@ -1,7 +1,7 @@
 /* Sweet Tycoon — panel-level actions: tabs, speed, audio, batch size, save data. */
 import { CFG, S } from '../state.js';
 import { Audio } from '../audio.js';
-import { closeModal, toast } from '../dom.js';
+import { closeModal, setSpeed, toast } from '../dom.js';
 import { exportSave, importSave, resetGame, saveGame } from '../storage.js';
 import { panelEl, refresh, renderPanel, renderTabs, setActiveTab } from './panels.js';
 import { updateHUD } from './hud.js';
@@ -10,8 +10,14 @@ import { showQueueModal } from './queue.js';
 
 export const panelActions = {
   'tab': (el) => { closeModal(); setActiveTab(el.getAttribute('data-v')); Audio.click(); renderPanel(); updateHUD(); },
-  'speed': (el) => { S.speed = +el.getAttribute('data-v'); Audio.click(); renderTabs(); updateHUD(); },
+  'speed': (el) => { setSpeed(+el.getAttribute('data-v')); Audio.click(); renderTabs(); updateHUD(); },
   'audio': () => { const on = Audio.toggleBgm(); toast(on ? 'Music on' : 'Music off'); updateHUD(); },
+  'sfx': () => {
+    S.settings.sfx = !(S.settings.sfx !== false);
+    toast(S.settings.sfx ? 'Sound effects on' : 'Sound effects off');
+    if (S.settings.sfx) Audio.click();
+    updateHUD(); saveGame();
+  },
   'batch': (el) => { CFG.batch = +el.getAttribute('data-v'); renderPanel(panelEl().scrollTop); },
   'price': () => { /* handled by the range input listener */ },
   'calls': () => { showCallsModal(); },

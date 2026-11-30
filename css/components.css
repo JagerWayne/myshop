@@ -24,7 +24,7 @@
 .btn.wide{width:100%}
 .btn[disabled]{opacity:.4;pointer-events:none}
 .pill{
-  display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:10px;font-weight:800;
+  display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;
   background:var(--card2);border:1px solid var(--line);color:var(--dim);
 }
 .pill.g{color:var(--green);border-color:#8fd3b3;background:#e8f7ef}

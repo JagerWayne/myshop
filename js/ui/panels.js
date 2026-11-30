@@ -1,6 +1,7 @@
 /* Sweet Tycoon — the tab bar, the panel router and the global refresh. */
 import { S } from '../state.js';
-import { $ } from '../dom.js';
+import { $, syncHudVar } from '../dom.js';
+import { PHASE_HOME } from '../config.js';
 import { updateHUD } from './hud.js';
 import { panelCounter } from './panel-counter.js';
 import { panelKitchen } from './panel-kitchen.js';
@@ -23,22 +24,38 @@ export function isFull() { return FULL_TABS.includes(activeTab); }
 export function panelEl() { return $(isFull() ? 'fullBody' : 'panel'); }
 export function getActiveTab() { return activeTab; }
 
+/* the one place that decides every tab badge. Counter = customers waiting + special orders to accept
+   (offers only count once the shop is open: the Counter panel hides them at home). Kitchen = batches in the queue. */
+export function tabBadge(id) {
+  if (id === 'counter') return S.customers.filter((c) => c.state === 'queue').length + (S.phase === PHASE_HOME ? 0 : S.offers.length);
+  if (id === 'kitchen') return S.queue.length;
+  return 0;
+}
 export function renderTabs() {
   const el = $('tabs');
-  const queueN = S.customers.filter((c) => c.state === 'queue').length;
-  const offerN = S.offers.length;
   el.innerHTML = TABS.map((t) => {
-    let badge = '';
-    if (t.id === 'counter' && queueN) badge = '<span class="badge">' + queueN + '</span>';
-    if (t.id === 'counter' && offerN) badge = '<span class="badge">' + offerN + '</span>';
-    if (t.id === 'kitchen' && S.queue.length) badge = '<span class="badge">' + S.queue.length + '</span>';
-    return '<button class="tab' + (t.id === activeTab ? ' on' : '') + '" data-act="tab" data-v="' + t.id + '">' +
-      '<span class="ic">' + t.ic + '</span><span>' + t.n + '</span>' + badge + '</button>';
+    const n = tabBadge(t.id), on = t.id === activeTab;
+    return '<button class="tab' + (on ? ' on' : '') + '" role="tab" aria-selected="' + on + '" data-act="tab" data-v="' + t.id + '"' +
+      (n ? ' aria-label="' + t.n + ', ' + n + '"' : '') + '>' +
+      '<span class="ic">' + t.ic + '</span><span>' + t.n + '</span>' + (n ? '<span class="badge">' + n + '</span>' : '') + '</button>';
   }).join('');
+}
+/* cheap per-tick patch of the badges already on screen (no rebuild, so the bounce animation does not replay) */
+export function updateTabBadges() {
+  document.querySelectorAll('#tabs .tab').forEach((b) => {
+    const id = b.getAttribute('data-v'), n = tabBadge(id), cur = b.querySelector('.badge');
+    if (!n) { if (cur) { cur.remove(); b.removeAttribute('aria-label'); } return; }
+    const t = TABS.find((x) => x.id === id);
+    if (cur) { if (cur.textContent !== String(n)) cur.textContent = n; }
+    else { const s = document.createElement('span'); s.className = 'badge'; s.textContent = n; b.appendChild(s); }
+    b.setAttribute('aria-label', t.n + ', ' + n);
+  });
 }
 export function renderPanel(scrollTop) {
   const full = isFull();
   $('full').classList.toggle('hidden', !full);
+  document.body.classList.toggle('full-open', full);   // landscape: lets the shared HUD span the full-screen views
+  syncHudVar();
   document.querySelectorAll('#fullNav .fbtn').forEach((b) => b.classList.toggle('on', b.getAttribute('data-v') === activeTab));
   const p = panelEl();
   const fn = { counter: panelCounter, kitchen: panelKitchen, market: panelMarket, growth: panelGrowth, ledger: panelLedger }[activeTab];

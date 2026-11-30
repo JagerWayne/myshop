@@ -1,12 +1,13 @@
 /* Sweet Tycoon — full-screen Kitchen and Market, and the full-screen recipe creator. */
-#full{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);
-  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+/* Kitchen / Market sit BELOW the shared #hud (z 45): their top edge is the measured HUD bottom (--hud-h, set from JS) */
+#full{position:fixed;top:var(--hud-h,96px);left:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;background:var(--bg);
+  padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #full.hidden{display:none}
 #fullBar{flex:0 0 auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 10px;background:var(--card);box-shadow:var(--shadow-sm);border-bottom:2px solid var(--line)}
 #fullNav{display:flex;gap:4px;flex:1 1 auto}
 .fbtn{min-height:40px;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;color:var(--dim);background:var(--inset);border:1.5px solid var(--line);border-bottom:3px solid rgba(0,0,0,.14);white-space:nowrap}
 .fbtn.on{background:var(--gold);color:#fff;border-color:var(--gold)}
-#fullBar .chip{min-height:36px}
+#fullBar .chip{min-height:40px}
 #fullBody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px 10px 28px}
 .fl-wrap{display:grid;grid-template-columns:1fr;gap:12px;max-width:1500px;margin:0 auto}
 .fl-side,.fl-main{min-width:0}
@@ -15,12 +16,12 @@
 .cards .item{margin-bottom:0}
 @media (min-width:820px){
   .fl-wrap{grid-template-columns:minmax(280px,340px) 1fr;align-items:start}
-  .fl-side{position:sticky;top:0;max-height:calc(100dvh - 80px);overflow-y:auto;padding-right:4px}
+  .fl-side{position:sticky;top:0;max-height:calc(100dvh - var(--hud-h,96px) - 64px);overflow-y:auto;padding-right:4px}
 }
 @media (max-height:520px) and (min-width:560px){      /* landscape phone */
-  #fullBar{padding:4px 8px}.fbtn{min-height:34px}
+  #fullBar{padding:4px 8px}.fbtn{min-height:40px}
   .fl-wrap{grid-template-columns:minmax(230px,280px) 1fr;align-items:start}
-  .fl-side{position:sticky;top:0;max-height:calc(100dvh - 56px);overflow-y:auto}
+  .fl-side{position:sticky;top:0;max-height:calc(100dvh - var(--hud-h,96px) - 56px);overflow-y:auto}
   .cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 }
 /* ingredient cards */
@@ -31,7 +32,7 @@
 .icard .mt{font-size:11px;color:var(--dim);margin-top:2px}
 .packs{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:5px;margin-top:7px}
 .packs .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 4px;min-height:44px;line-height:1.15}
-.packs .btn span{font-size:10.5px;opacity:.85}.packs .btn b{font-size:12px}
+.packs .btn span{font-size:11px;opacity:.85}.packs .btn b{font-size:12px}
 /* shopping list */
 .shoplist .row.between{cursor:pointer}
 .lrow{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)}

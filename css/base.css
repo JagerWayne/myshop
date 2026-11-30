@@ -26,6 +26,6 @@ body{
   touch-action:manipulation; font-size:14px; line-height:1.35;
 }
 /* the bottom safe-area inset is padded by the dock (.tab), so it is not doubled here */
-#app{display:flex;flex-direction:column;height:100dvh;height:100vh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 button,input,select{font-family:inherit;font-size:inherit;color:inherit}
 button{border:0;background:none;cursor:pointer}

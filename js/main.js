@@ -1,12 +1,12 @@
 /* Sweet Tycoon — boot sequence: wiring, the main loop and the debug surface. */
 import { S } from './state.js';
-import { $ } from './dom.js';
+import { $, syncHudVar } from './dom.js';
 import { clamp } from './utils.js';
 import { View } from './view/renderer.js';
 import { simStep } from './sim/step.js';
 import { setupEvents } from './events.js';
 import { buildScene } from './ui/scene.js';
-import { getActiveTab, panelEl, renderPanel } from './ui/panels.js';
+import { getActiveTab, panelEl, renderPanel, updateTabBadges } from './ui/panels.js';
 import { phoneBoard } from './ui/panel-counter.js';
 import { updateQueueLive } from './ui/queue.js';
 import { Audio } from './audio.js';
@@ -63,7 +63,7 @@ function boot() {
 
   setupEvents(stageEl);
   // the header changes height when the alert ribbon appears or chips wrap: re-layout the stage art
-  if (window.ResizeObserver) { let t = 0; new ResizeObserver(() => { clearTimeout(t); t = setTimeout(() => View.resize(), 120); }).observe($('hud')); }
+  if (window.ResizeObserver) { let t = 0; new ResizeObserver(() => { syncHudVar(); clearTimeout(t); t = setTimeout(() => View.resize(), 120); }).observe($('hud')); }
 
   View.init3D().then(() => { View.resize(); });
 
@@ -94,17 +94,7 @@ function refreshDynamic() {
   updateQueueLive();
   // oven hum: only while something bakes, the game runs, no menu is open and the tab is visible
   Audio.oven(S.queue.some((j) => j.state === 'running') && S.speed > 0 && !(window.pwaIsOnMenu && window.pwaIsOnMenu()) && document.visibilityState === 'visible');
-  // queue count badge
-  const qn = S.customers.filter((c) => c.state === 'queue').length;
-  const tab = document.querySelector('.tab.on');
-  if (tab && tab.getAttribute('data-v') === 'counter' && qn) {
-    let b = tab.querySelector('.badge');
-    if (!b) { b = document.createElement('span'); b.className = 'badge'; tab.appendChild(b); }
-    b.textContent = qn;
-  }
-  // hygiene / profit
-  const t = $('tickHyg');
-  if (t) t.textContent = 'Hygiene ' + Math.round(S.hygiene) + '%';
+  updateTabBadges();   // the tab dock's badges have one owner (panels.js); #tickHyg's owner is updateHUD
 }
 
 document.addEventListener('DOMContentLoaded', boot);
