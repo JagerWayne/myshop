@@ -163,6 +163,34 @@ function drawGlass(g, ww, wh, info, wx) {
   g.restore();
 }
 
+/* ------------------------------------------------------------------ lighting for the 3D stage */
+/* The same clock and weather that colour the window light the whole room: the sun (or the moon at night) as a directional light,
+   a sky-tinted fill, and the colour temperature of both. Returns one shared object.
+   dir = direction TOWARDS the light (x: sun position across the sky, y: height, z: towards the viewer so surfaces facing us are lit). */
+const lit = { dir: [0, 0.8, 0.6], color: [1, 1, 1], intensity: 0, fill: [1, 1, 1], ground: [0.5, 0.4, 0.3], fillIntensity: 0.4, light: 1, alt: 1, warm: 0 };
+const COL_NOON = hex('#fff4e0'), COL_LOW = hex('#ff9a4a'), COL_MOON = hex('#8fa9ff'), COL_RAIN = hex('#a9b8cc'), COL_COLD = hex('#cfe2ff');
+export function lightingState(clock, weatherId, day) {
+  const wx = WX[weatherId] || WX.cloud, m = ((clock % 1440) + 1440) % 1440;
+  const th = sunAngle(m), alt = Math.sin(th), light = smooth(-0.1, 0.3, alt);
+  const over = clamp01(wx.gray * 1.1 + wx.dark);
+  const lowSun = 1 - smooth(0.05, 0.55, Math.max(0, alt));                 // 1 at the horizon (golden), 0 high up (white)
+  const sunP = clamp01(th / Math.PI), moonTh = (th + Math.PI) % TAU, moonP = clamp01(moonTh / Math.PI), moonAlt = Math.sin(moonTh);
+  const sd = [lerp(-0.85, 0.85, sunP), 0.3 + 0.6 * Math.max(0, alt), 0.62], md = [lerp(-0.85, 0.85, moonP), 0.4 + 0.45 * Math.max(0, moonAlt), 0.62];
+  for (let i = 0; i < 3; i++) lit.dir[i] = lerp(md[i], sd[i], light);
+  let col = mix(COL_NOON, COL_LOW, lowSun);
+  col = mix(COL_MOON, col, light);
+  col = mix(col, COL_RAIN, 0.5 * over * (0.4 + 0.6 * light));
+  if (weatherId === 'cold') col = mix(col, COL_COLD, 0.3 * light);
+  const sunI = light * (1 - 0.55 * over) * (wx.warm ? 1.06 : 1), moonI = (1 - light) * clamp01(moonAlt * 1.4 + 0.2) * 0.38 * (1 - 0.5 * over);
+  lit.intensity = sunI + moonI; lit.light = light; lit.alt = alt; lit.warm = lowSun * light;
+  for (let i = 0; i < 3; i++) lit.color[i] = col[i] / 255;
+  const [top, bot] = skyColors(m), sky = mix(mix(top, bot, 0.5), [255, 244, 224], 0.55);
+  const fill = mix(mix([120, 138, 196], sky, light), [200, 208, 220], 0.25 * over);
+  for (let i = 0; i < 3; i++) { lit.fill[i] = fill[i] / 255; lit.ground[i] = mix([60, 52, 64], [150, 118, 84], light)[i] / 255; }
+  lit.fillIntensity = lerp(0.2, 0.46, light) * (1 + 0.18 * over);
+  return lit;
+}
+
 /* ------------------------------------------------------------------ driver */
 const reducedMotion = () => !!(typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -174,7 +202,7 @@ export function kitchenWindow(win, now) {
   const ww = Math.round(win.w), wh = Math.round(win.h), key0 = ww + 'x' + wh + '@' + dpr;
   if (key0 !== dims) {                                                              // new size: the only time a canvas is (re)created
     dims = key0;
-    skyC = cv(Math.ceil(ww * dpr), Math.ceil(wh * dpr)); glassC = cv(Math.ceil((ww + GLASS_PAD * 2) * dpr), Math.ceil((wh + GLASS_DROP) * dpr));
+    skyC = cv(ww, wh); glassC = cv(ww + GLASS_PAD * 2, wh + GLASS_DROP);
     sg = skyC.getContext('2d'); gg = glassC.getContext('2d'); pool = makePool(ww, wh); lastKey = '';
   }
   const reduced = reducedMotion();

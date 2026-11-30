@@ -1,7 +1,19 @@
 /* Sweet Tycoon — low level 2D canvas helpers shared by every drawing module. */
 import { clamp } from '../utils.js';
 
-export const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+/* Canvases are allocated at device resolution (capped at 2x) so they stay sharp when the stage draws them in perspective.
+   Callers keep drawing in LOGICAL pixels: the 2D context is scaled once, on first use, and c.lw / c.lh hold the logical size. */
+export const dprScale = () => Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
+export const cv = (w, h) => {
+  const s = dprScale(), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * s)); c.height = Math.max(1, Math.round(h * s));
+  c.lw = w; c.lh = h;
+  if (s !== 1) {
+    const get = c.getContext.bind(c);
+    c.getContext = (type, opts) => { const x = get(type, opts); if (type === '2d' && x && !c.scaled) { c.scaled = true; x.scale(s, s); } return x; };
+  }
+  return c;
+};
 
 export function rrect(ctx, x, y, w, h, r) {
   r = Math.min(r, w / 2, h / 2);
@@ -25,12 +37,12 @@ export function withAlpha(hex, a) {
 }
 export function textCanvas(text, color, size, w, h) {
   const c = cv(w || 96, h || 40), x = c.getContext('2d');
-  x.clearRect(0, 0, c.width, c.height);
+  x.clearRect(0, 0, c.lw, c.lh);
   x.font = 'bold ' + Math.round(size || 20) + 'px Trebuchet MS, sans-serif';
   x.textAlign = 'center'; x.textBaseline = 'middle';
   x.lineWidth = 4; x.strokeStyle = 'rgba(15,8,22,.85)';
-  x.strokeText(text, c.width / 2, c.height / 2);
+  x.strokeText(text, c.lw / 2, c.lh / 2);
   x.fillStyle = color || '#ffd45e';
-  x.fillText(text, c.width / 2, c.height / 2);
+  x.fillText(text, c.lw / 2, c.lh / 2);
   return c;
 }

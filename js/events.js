@@ -10,7 +10,6 @@ import { serveCustomer } from './sim/serving.js';
 import { refresh } from './ui/panels.js';
 import { showCallsModal } from './ui/panel-counter.js';
 import { showQueueModal } from './ui/queue.js';
-import { homeOvenRect, homePhoneRect } from './ui/scene.js';
 import { RC } from './ui/modals.js';
 import { KF, syncKitchenSearch } from './ui/panel-kitchen.js';
 import { MK, syncMarketSearch } from './ui/panel-market.js';
@@ -51,6 +50,7 @@ export function setupEvents(stageEl) {
 
   // stage taps. Pop-ups (oven -> craft queue, phone -> orders) open on CLICK, after the tap has finished:
   // opening them on pointerdown put the backdrop under the finger and its own click closed it again.
+  // taps are tested against where each thing is ON SCREEN right now (View.rect: the 3D projection incl. camera sway, or the 2D layout rect)
   const stagePoint = (e) => {
     const rect = stageEl.getBoundingClientRect();
     return { wx: ((e.clientX - rect.left) / rect.width) * stageW(), wy: ((e.clientY - rect.top) / rect.height) * stageH() };
@@ -58,21 +58,23 @@ export function setupEvents(stageEl) {
   stageEl.addEventListener('click', (e) => {
     if (S.phase !== PHASE_HOME) return;
     const { wx, wy } = stagePoint(e);
-    if (homeOvenRect && Math.abs(wx - homeOvenRect.x) < homeOvenRect.w * 0.55 && Math.abs(wy - homeOvenRect.y) < homeOvenRect.h * 0.55) {
+    const oven = View.rect('oven'), phone = View.rect('phone');
+    if (oven && Math.abs(wx - oven.x) < oven.w * 0.55 && Math.abs(wy - oven.y) < oven.h * 0.55) {
       showQueueModal();                 // tap the oven to see the craft queue
       Audio.click();
       return;
     }
-    if (homePhoneRect) {
-      const r = homePhoneRect;
-      if (Math.abs(wx - r.x) < r.w * 0.7 && Math.abs(wy - r.y) < r.h * 0.8) { showCallsModal(); Audio.click(); }
-    }
+    if (phone && Math.abs(wx - phone.x) < phone.w * 0.7 && Math.abs(wy - phone.y) < phone.h * 0.8) { showCallsModal(); Audio.click(); }
   });
   // tap a customer in the shop view to serve them (retail phase only): instant, opens no overlay
   stageEl.addEventListener('pointerdown', (e) => {
     if (S.phase === PHASE_HOME) return;
     const { wx, wy } = stagePoint(e);
-    const c = S.customers.find((k) => k.state === 'queue' && Math.abs(k.x - wx) < 30 && wy > (k.floorY || 0) - 76 && wy < (k.floorY || 0) + 8);
+    const c = S.customers.find((k) => {
+      if (k.state !== 'queue') return false;
+      const r = View.rect('c:' + k.id);
+      return !!r && Math.abs(r.x - wx) < Math.max(30, r.w * 0.65) && wy > r.y - r.h / 2 - 14 && wy < r.y + r.h / 2 + 8;
+    });
     if (c) { serveCustomer(c); refresh(); }
   });
 

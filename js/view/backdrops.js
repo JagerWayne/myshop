@@ -7,11 +7,14 @@ export let wallCanvas = null;
 export let counterCanvas = null;
 /* where the kitchen window's glass is, in stage pixels: the live sky (view/sky.js) is drawn behind the wall through this hole */
 export let homeWindow = null;
+/* pixel row where the wall ends and the worktop / floor begins in the current backdrop: the 3D stage cuts the canvas there into a wall and a floor plane */
+export let backdropSplit = 0;
 
 export function buildHomeBackdrop(w, h) {
   homeCanvas = cv(w, h); const x = homeCanvas.getContext('2d');
   const tableH = Math.round(h * 0.34);
   const wallH = h - tableH;
+  backdropSplit = wallH;
   // warm wall
   const g = x.createLinearGradient(0, 0, 0, wallH);
   g.addColorStop(0, '#f1dcb9'); g.addColorStop(0.55, '#e8cba0'); g.addColorStop(1, '#dcb98c');
@@ -66,6 +69,7 @@ export function buildHomeBackdrop(w, h) {
 export function buildBackdrop(w, h) {
   wallCanvas = cv(w, h); const x = wallCanvas.getContext('2d');
   const wallH = Math.round(h * 0.62);
+  backdropSplit = wallH;
   // wall
   const g = x.createLinearGradient(0, 0, 0, wallH);
   g.addColorStop(0, '#f7e1c9'); g.addColorStop(0.6, '#efd0ae'); g.addColorStop(1, '#e6c29a');

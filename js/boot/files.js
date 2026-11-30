@@ -67,6 +67,7 @@ self.APP_FILES = [
   'js/view/characters.js',
   'js/view/containers.js',
   'js/view/icons.js',
+  'js/view/diorama.js',
   'js/view/layout.js',
   'js/view/props.js',
   'js/view/renderer.js',

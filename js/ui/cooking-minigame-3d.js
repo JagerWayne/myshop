@@ -1,4 +1,5 @@
-/* Sweet Tycoon — the 3D cooking stage: a Three.js perspective scene (wooden counter, bowl, whisk, pin, dough, oven gauge) that draws the
+/* Sweet Tycoon — the 3D cooking stage: a Three.js perspective scene (walnut counter, bowl, whisk, pin, dough, oven gauge) lit by a procedural
+   warm-kitchen environment map (PMREM), ACES tone mapping and a 1024px shadow map, that draws the
    state of the mini-game steps in cooking-minigame.js. The steps keep all the rules and scoring; this file only shows them and maps
    the pointer onto the counter. Everything it creates is tracked and disposed when the station closes (renderer and GL context too).
    The caller passes THREE (the module the main renderer already loaded), so no second copy is fetched. */
@@ -30,14 +31,15 @@ export function createStage3D(THREE, o) {
   } catch (e) { canvas.remove(); throw e; }
   const dpr = Math.min((typeof window !== 'undefined' && window.devicePixelRatio) || 1, 2);
   renderer.setPixelRatio(dpr);
-  if (renderer.shadowMap) renderer.shadowMap.enabled = true;
+  if (renderer.shadowMap) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; }
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const cw0 = canvas.clientWidth || 360, ch0 = canvas.clientHeight || 300;
   renderer.setSize(cw0, ch0, false);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#f1dcb9');
-  const camera = new THREE.PerspectiveCamera(38, cw0 / ch0, 0.1, 40);
-  const camBase = new THREE.Vector3(0, 3.05, 3.45), lookAt = new THREE.Vector3(0, 0.12, 0.22);
+  const camera = new THREE.PerspectiveCamera(50, cw0 / ch0, 0.1, 40);                 // wide, low and close: real perspective on the bowl and tools
+  const camBase = new THREE.Vector3(0, 1.85, 3.05), lookAt = new THREE.Vector3(0, 0.22, 0.2);
   camera.position.copy(camBase); camera.lookAt(lookAt); camera.updateMatrixWorld();
   const raycaster = new THREE.Raycaster(), ndc = new THREE.Vector2();
 
@@ -61,19 +63,47 @@ export function createStage3D(THREE, o) {
   const rgb = (hex) => { tmpC.set(hex); return [tmpC.r, tmpC.g, tmpC.b]; };
 
   /* ---- the permanent set: counter, wall, lights, one shared particle pool ---- */
-  const wood = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#c58a55'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 46; i++) { g.fillStyle = 'rgba(' + (90 + (i * 7) % 40) + ',55,25,' + (0.06 + (i % 5) * 0.02) + ')'; g.fillRect(0, (i * 37) % h, w, 1 + (i % 3)); }
+  const roughTex = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#8c8c8c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { const v = 90 + ((i * 53) % 90); g.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')'; g.fillRect(0, (i * 29) % h, w, 1 + (i % 3)); }
   });
-  mesh(geo(new THREE.BoxGeometry(8, 0.3, 5)), std('#ffffff', { map: wood }), 0, -0.15, 0.2, scene, false);
-  mesh(geo(new THREE.PlaneGeometry(10, 5)), std('#ecd3a9', { roughness: 1 }), 0, 2, -2.4, scene, false);
-  scene.add(new THREE.AmbientLight('#fff1dc', 1.15));
-  const key = new THREE.DirectionalLight('#ffe2b8', 2.6);
-  key.position.set(2.5, 4.6, 2.6); key.castShadow = true;
-  key.shadow.mapSize.set(512, 512); key.shadow.camera.left = -3; key.shadow.camera.right = 3; key.shadow.camera.top = 3; key.shadow.camera.bottom = -3;
-  key.shadow.camera.near = 1; key.shadow.camera.far = 12; key.shadow.bias = -0.0015;
+  roughTex.colorSpace = THREE.NoColorSpace;                // data, not colour
+  const wood = canvasTex(256, 256, (g, w, h) => {          // rich dark walnut
+    g.fillStyle = '#5a3419'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 70; i++) { g.fillStyle = 'rgba(' + (25 + (i * 7) % 30) + ',12,4,' + (0.1 + (i % 5) * 0.04) + ')'; g.fillRect(0, (i * 29) % h, w, 1 + (i % 4)); }
+    for (let i = 0; i < 24; i++) { g.fillStyle = 'rgba(190,120,60,' + (0.05 + (i % 3) * 0.03) + ')'; g.fillRect(0, (i * 71) % h, w, 1); }
+  });
+  mesh(geo(new THREE.BoxGeometry(8, 0.3, 5)), std('#ffffff', { map: wood, roughnessMap: roughTex, roughness: 0.85 }), 0, -0.15, 0.2, scene, false);
+  mesh(geo(new THREE.PlaneGeometry(10, 5)), std('#d9a86a', { roughness: 1 }), 0, 2, -2.4, scene, false);
+  scene.add(new THREE.AmbientLight('#fff1dc', 0.45));
+  const key = new THREE.DirectionalLight('#ffe2b8', 3.1);
+  key.position.set(2.2, 4.2, 2.4); key.castShadow = true;
+  key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -2.6; key.shadow.camera.right = 2.6; key.shadow.camera.top = 2.6; key.shadow.camera.bottom = -2.6;
+  key.shadow.camera.near = 1; key.shadow.camera.far = 10; key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
   scene.add(key);
-  const rim = new THREE.DirectionalLight('#bcd6ff', 0.9); rim.position.set(-3, 2.2, -3); scene.add(rim);   // cool rim light from behind
+  const rim = new THREE.DirectionalLight('#bcd6ff', 1.1); rim.position.set(-3, 2.2, -3); scene.add(rim);   // cool rim light from behind
+
+  /* a small procedural warm-kitchen studio, baked once into a PMREM environment map so metal and ceramic have something to reflect */
+  let envRT = null;
+  const tmp = [];
+  try {
+    const pm = own(new THREE.PMREMGenerator(renderer));
+    const es = new THREE.Scene(); scope = tmp;
+    const slab = (w, h, d, x, y, z, color, k, back) => {
+      const c = new THREE.Color(color).multiplyScalar(k);
+      const m = new THREE.Mesh(geo(new THREE.BoxGeometry(w, h, d)), own(new THREE.MeshBasicMaterial({ color: c, side: back ? THREE.BackSide : THREE.FrontSide })));
+      m.position.set(x, y, z); es.add(m);
+    };
+    slab(24, 12, 24, 0, 3, 0, '#3a2a22', 1, true);       // warm dim room
+    slab(7, 0.2, 7, 0, 5.4, 0, '#fff1d8', 7);            // big soft box overhead
+    slab(0.2, 4.5, 7, -9, 3, 0, '#cfe3ff', 4);           // cool window on the left
+    slab(2.4, 2.4, 0.2, 7, 3.5, 5, '#ffb060', 4);        // warm lamp front right
+    slab(24, 0.2, 24, 0, -2.9, 0, '#6a4428', 1);         // wooden floor
+    scope = glob;
+    envRT = pm.fromScene(es, 0.04); own(envRT);
+    release(tmp);                                        // the temporary studio is no longer needed once baked
+    scene.environment = envRT.texture; scene.environmentIntensity = 0.9;
+  } catch (e) { scope = glob; release(tmp); envRT = null; /* no PMREM here: the direct lights still light the scene */ }
 
   const PN = 420, pPos = new Float32Array(PN * 3), pCol = new Float32Array(PN * 3), pVel = new Float32Array(PN * 3), pLife = new Float32Array(PN);
   for (let i = 0; i < PN; i++) pPos[i * 3 + 1] = -50;
@@ -99,11 +129,18 @@ export function createStage3D(THREE, o) {
     pGeo.attributes.position.needsUpdate = true; pGeo.attributes.color.needsUpdate = true;
   }
   const FLOUR = rgb('#fff6e0'), GOLD = rgb('#ffd45e'), WHITE = rgb('#ffffff');
+  /* soft contact shadow under things that sit on the counter (the shadow map is too coarse to ground small props) */
+  const blobTex = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 31); r.addColorStop(0, 'rgba(0,0,0,.85)'); r.addColorStop(0.55, 'rgba(0,0,0,.4)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const blobGeo = geo(new THREE.PlaneGeometry(1, 1)); blobGeo.rotateX(-Math.PI / 2);
+  const blobMat = own(new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -2 }));
+  function contact(parent, x, z, rx, rz) { const m = new THREE.Mesh(blobGeo, blobMat); m.position.set(x, 0.004, z); m.scale.set(rx * 2, 1, rz * 2); parent.add(m); return m; }
 
   /* ---- shared props ---- */
   function bowlProp(parent) {
     const prof = [[0.55, 0], [0.75, 0.06], [0.95, 0.25], [1.05, 0.5], [1.08, 0.56], [1.0, 0.56], [0.9, 0.5], [0.86, 0.25], [0.7, 0.08], [0, 0.04]].map(([x, y]) => new THREE.Vector2(x, y));
-    const b = mesh(geo(new THREE.LatheGeometry(prof, 40)), std('#f4ead6', { roughness: 0.35, side: THREE.DoubleSide }), 0, 0, 0, parent);
+    const b = mesh(geo(new THREE.LatheGeometry(prof, 40)), std('#fff3dc', { roughness: 0.28, side: THREE.DoubleSide }), 0, 0, 0, parent);
+    mesh(geo(new THREE.TorusGeometry(1.045, 0.03, 10, 64)), std('#d9dde3', { metalness: 0.95, roughness: 0.18 }), 0, 0.56, 0, parent).rotation.x = Math.PI / 2;   // polished rim: reflects the studio
+    contact(parent, 0, 0, 1.3, 1.3);
     return b;
   }
   /* a flat disc of "batter" built from rings so the surface can ripple */
@@ -148,11 +185,11 @@ export function createStage3D(THREE, o) {
     const group = new THREE.Group();
     const bowl = new THREE.Group(); bowl.position.set(0, 0, BOWL_Z); group.add(bowl); bowlProp(bowl);
     const FLOOR = 0.05, H = 0.5;
-    const mound = mesh(geo(new THREE.SphereGeometry(0.8, 28, 12, 0, TAU, 0, Math.PI / 2)), std('#fbf1da', { roughness: 0.95 }), 0, FLOOR, 0, bowl);
+    const mound = mesh(geo(new THREE.SphereGeometry(0.8, 28, 12, 0, TAU, 0, Math.PI / 2)), std('#fffaf0', { roughness: 0.95 }), 0, FLOOR, 0, bowl);
     const band = mesh(geo(new THREE.CylinderGeometry(0.88, 0.88, step.half * 2 * H, 48, 1, true)), std('#ffd45e', { transparent: true, opacity: 0.32, side: THREE.DoubleSide, emissive: '#e58e1a', emissiveIntensity: 0.5, depthWrite: false }), 0, FLOOR + step.center * H, 0, bowl, false);
     mesh(geo(new THREE.TorusGeometry(0.88, 0.018, 8, 64)), std('#ffd45e', { emissive: '#ffb02e', emissiveIntensity: 1.3 }), 0, FLOOR + step.center * H, 0, bowl, false).rotation.x = Math.PI / 2;
-    const can = new THREE.Group(); can.position.set(0.5, 1.3, BOWL_Z); group.add(can);
-    mesh(geo(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 24)), std('#e9c98a', { roughness: 0.5 }), 0, 0, 0, can);
+    const can = new THREE.Group(); can.position.set(0.5, 0.95, BOWL_Z); group.add(can);
+    mesh(geo(new THREE.CylinderGeometry(0.3, 0.3, 0.8, 24)), std('#f2b84a', { roughness: 0.35, metalness: 0.15 }), 0, 0, 0, can);
     mesh(geo(new THREE.CylinderGeometry(0.2, 0.3, 0.16, 24)), std('#c7a05a'), 0, 0.47, 0, can);
     mesh(geo(new THREE.CylinderGeometry(0.33, 0.33, 0.22, 24)), std('#ffffff', { map: canvasTex(128, 64, (g, w, h) => { g.fillStyle = '#fff8e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#7c5c46'; g.font = '800 28px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FLOUR', w / 2, h / 2); }) }), 0, -0.05, 0, can);
     let tilt = 0.15;
@@ -184,7 +221,7 @@ export function createStage3D(THREE, o) {
     const over = mesh(grid.g, overMat, 0, BATTER_Y + 0.004, 0, bowl, false);
     const whisk = new THREE.Group(); group.add(whisk);
     mesh(geo(new THREE.CylinderGeometry(0.04, 0.05, 0.75, 12)), std('#b98a54'), 0, 0.5, 0, whisk);
-    for (let k = 0; k < 5; k++) { const t = mesh(geo(new THREE.TorusGeometry(0.17, 0.014, 8, 24)), std('#cfd3d8', { metalness: 0.8, roughness: 0.25 }), 0, 0.02, 0, whisk); t.rotation.y = (k / 5) * Math.PI; }
+    for (let k = 0; k < 5; k++) { const t = mesh(geo(new THREE.TorusGeometry(0.17, 0.014, 8, 24)), std('#e6e9ee', { metalness: 1, roughness: 0.14 }), 0, 0.02, 0, whisk); t.rotation.y = (k / 5) * Math.PI; }
     let spin = 0;
     return {
       group,
@@ -214,7 +251,7 @@ export function createStage3D(THREE, o) {
     const rippleG = geo(new THREE.TorusGeometry(1, 0.05, 6, 36)), rings = [];
     for (let i = 0; i < 4; i++) { const m = mesh(rippleG, std('#ffffff', { transparent: true, opacity: 0, depthWrite: false }), 0, BATTER_Y + 0.02, 0, group, false); m.rotation.x = Math.PI / 2; rings.push(m); }
     // beat guide floating above the bowl: the pulse shrinks onto the gold ring on the beat
-    const guide = new THREE.Group(); guide.position.set(0, 1.35, -0.4); group.add(guide);
+    const guide = new THREE.Group(); guide.position.set(0, 0.95, -0.55); group.add(guide);
     mesh(geo(new THREE.TorusGeometry(0.26, 0.022, 8, 40)), std('#ffd45e', { emissive: '#e58e1a', emissiveIntensity: 0.9 }), 0, 0, 0, guide, false);
     const pulse = mesh(geo(new THREE.TorusGeometry(1, 0.02, 8, 40)), std('#ffd45e', { transparent: true, opacity: 0.6, emissive: '#e58e1a', emissiveIntensity: 0.6 }), 0, 0, 0, guide, false);
     const ids = [];
@@ -239,10 +276,11 @@ export function createStage3D(THREE, o) {
 
   function buildRoll(step) {
     const group = new THREE.Group();
-    mesh(geo(new THREE.BoxGeometry(3.1, 0.08, 1.75)), std('#e0b887', { roughness: 0.6 }), 0, 0.04, 0.3, group);
+    mesh(geo(new THREE.BoxGeometry(3.1, 0.08, 1.75)), std('#e9c48e', { roughness: 0.55 }), 0, 0.04, 0.3, group);
+    contact(group, 0, 0.3, 1.75, 1.05);
     const TARGET_R = 1.07, START_R = 0.32;
     mesh(geo(new THREE.TorusGeometry(TARGET_R, 0.014, 8, 72)), std('#e58e1a', { emissive: '#ffb02e', emissiveIntensity: 1 }), 0, 0.1, 0.33, group, false).rotation.x = Math.PI / 2;
-    const dough = mesh(geo(new THREE.SphereGeometry(1, 36, 18)), std('#f4e4bd', { roughness: 0.85 }), 0, 0.2, 0.33, group);
+    const dough = mesh(geo(new THREE.SphereGeometry(1, 36, 18)), std('#f3c97a', { roughness: 0.8 }), 0, 0.2, 0.33, group);
     const pin = new THREE.Group(); group.add(pin);
     const body = mesh(geo(new THREE.CylinderGeometry(0.13, 0.13, 1.5, 24)), std('#c9a26a', { roughness: 0.55 }), 0, 0, 0, pin); body.rotation.x = Math.PI / 2;
     for (const s of [-1, 1]) mesh(geo(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 12)), std('#8a6236'), 0, 0, s * 0.88, pin).rotation.x = Math.PI / 2;
@@ -261,8 +299,9 @@ export function createStage3D(THREE, o) {
 
   function buildDrizzle(step, glaze) {
     const group = new THREE.Group();
-    mesh(geo(new THREE.CylinderGeometry(1.75, 1.8, 0.25, 56)), std('#e2b377', { roughness: 0.7 }), 0, 0.125, 0, group);
-    mesh(geo(new THREE.CylinderGeometry(1.7, 1.7, 0.03, 56)), std('#fff4d9', { roughness: 0.5 }), 0, 0.255, 0, group, false);
+    mesh(geo(new THREE.CylinderGeometry(1.62, 1.66, 0.25, 56)), std('#d99a52', { roughness: 0.65 }), 0, 0.125, 0, group);
+    mesh(geo(new THREE.CylinderGeometry(1.58, 1.58, 0.03, 56)), std('#fff4d9', { roughness: 0.45 }), 0, 0.255, 0, group, false);
+    contact(group, 0, 0, 1.95, 1.95);
     const dummy = new THREE.Object3D();
     const guideN = 64, guide = new THREE.InstancedMesh(geo(new THREE.SphereGeometry(0.025, 6, 5)), std('#b79a70'), guideN); own(guide);
     for (let i = 0; i < guideN; i++) { const lx = 30 + (i / (guideN - 1)) * 300, [x, z] = toWorld(lx, step.pathY(lx)); dummy.position.set(x, 0.285, z); dummy.updateMatrix(); guide.setMatrixAt(i, dummy.matrix); }
@@ -291,10 +330,11 @@ export function createStage3D(THREE, o) {
   function buildTemp(step) {
     const group = new THREE.Group();
     const oven = new THREE.Group(); oven.position.set(0, 0.6, -0.9); group.add(oven);
+    contact(group, 0, -0.9, 1.5, 0.9);
     mesh(geo(new THREE.BoxGeometry(2.2, 1.2, 1.1)), std('#8a8f98', { metalness: 0.5, roughness: 0.4 }), 0, 0, 0, oven);
     const glass = mesh(geo(new THREE.BoxGeometry(1.5, 0.75, 0.04)), std('#ffb347', { emissive: '#ff7a1a', emissiveIntensity: 0.6, roughness: 0.2 }), 0, -0.05, 0.56, oven, false);
     mesh(geo(new THREE.BoxGeometry(1.7, 0.06, 0.08)), std('#cfd3d8', { metalness: 0.8, roughness: 0.3 }), 0, -0.5, 0.6, oven);
-    const gauge = new THREE.Group(); gauge.position.set(0, 1.3, -0.15); group.add(gauge);
+    const gauge = new THREE.Group(); gauge.position.set(0, 0.62, 0.05); gauge.scale.setScalar(0.72); group.add(gauge);
     const arc = (v0, v1, color, r0, r1, em) => { const m = mesh(geo(new THREE.RingGeometry(r0, r1, 40, 1, Math.PI - v1 * Math.PI, (v1 - v0) * Math.PI)), std(color, { side: THREE.DoubleSide, emissive: em || '#000000', emissiveIntensity: em ? 1 : 0 }), 0, 0, 0, gauge, false); return m; };
     arc(0, 1, '#efe0c9', 0.62, 0.9); arc(0, 0.3, '#9fc3f0', 0.62, 0.9); arc(0.7, 1, '#f0a39a', 0.62, 0.9);
     arc(step.center - step.half, step.center + step.half, '#e58e1a', 0.58, 0.94, '#ffb02e').position.z = 0.01;
@@ -328,14 +368,14 @@ export function createStage3D(THREE, o) {
     const bag = [];
     const prev = scope; scope = bag;
     const tex = canvasTex(256, 96, (g, w, h) => { g.font = '800 54px Nunito, system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 8; g.strokeStyle = 'rgba(255,253,249,.95)'; g.strokeText(text, w / 2, h / 2); g.fillStyle = color || '#169c65'; g.fillText(text, w / 2, h / 2); });
-    const mat = own(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false })); scope = prev;
-    const sp = new THREE.Sprite(mat); sp.scale.set(1.9, 0.71, 1); sp.position.set(0, 2.0, 0.3); sp.renderOrder = 10; scene.add(sp);
+    const mat = own(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, toneMapped: false })); scope = prev;
+    const sp = new THREE.Sprite(mat); sp.scale.set(1.9, 0.71, 1); sp.position.set(0, 1.05, 0.3); sp.renderOrder = 10; scene.add(sp);
     flashes.push({ sp, bag, age: 0 });
   }
   function pulse() { if (!reduced) shake = 0.28; }
   function burst(n, color) {
     const c = rgb(color || '#ffe27a');
-    for (let i = 0; i < (reduced ? Math.min(n, 10) : n); i++) { const a = Math.random() * TAU, v = 0.8 + Math.random() * 1.6; emit(0, 1.0, 0.3, Math.cos(a) * v, 1.2 + Math.random() * 1.4, Math.sin(a) * v * 0.6, 0.9, i % 2 ? c : GOLD); }
+    for (let i = 0; i < (reduced ? Math.min(n, 10) : n); i++) { const a = Math.random() * TAU, v = 0.8 + Math.random() * 1.6; emit(0, 0.7, 0.3, Math.cos(a) * v, 1.2 + Math.random() * 1.4, Math.sin(a) * v * 0.6, 0.9, i % 2 ? c : GOLD); }
     pStop = 0;
   }
   function showResult(avg, qty, hue) {
@@ -380,7 +420,7 @@ export function createStage3D(THREE, o) {
     stepParticles(dt);
     for (let i = flashes.length - 1; i >= 0; i--) {
       const f = flashes[i]; f.age += dt;
-      f.sp.position.y = 2.0 + f.age * 0.5; f.sp.material.opacity = clamp(1.2 - f.age, 0, 1);
+      f.sp.position.y = 1.05 + f.age * 0.4; f.sp.material.opacity = clamp(1.2 - f.age, 0, 1);
       if (f.age > 1.2) { scene.remove(f.sp); release(f.bag); flashes.splice(i, 1); }
     }
     if (shake > 0) {                                                // a short camera shake + zoom pulse when a step is finished
@@ -402,5 +442,5 @@ export function createStage3D(THREE, o) {
     canvas.remove();
     cur = null;
   }
-  return { canvas, setStep, update, render, flash, pulse, burst, showResult, resize, toLogical, toClient, dispose, stats };
+  return { canvas, setStep, update, render, flash, pulse, burst, showResult, resize, toLogical, toClient, dispose, stats, camera, scene, group: () => stepGroup, env: () => envRT };
 }
