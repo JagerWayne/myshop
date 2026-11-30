@@ -103,3 +103,15 @@ label.lb{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(-
 /* live queue patience colour (updated in place) */
 .qbar>i.mid{background:linear-gradient(90deg,var(--gold),var(--gold))}
 .qbar>i.low{background:var(--red)}
+/* queue card: suggested serve + pick drawer */
+.queue-item{flex-wrap:wrap}
+.queue-item .bd{flex:1 1 150px;min-width:0}
+.suggest{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:4px 0;font-size:12px;font-weight:700}
+.suggest img{width:24px;height:24px;border-radius:6px}
+.suggest .sg-nm{min-width:0}
+.servebtns{display:flex;flex-direction:column;gap:4px}
+.servebtns .btn{min-height:40px}
+.btn.muted,.btn.muted:disabled{opacity:.45;filter:grayscale(.6)}
+.pickrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;width:100%}
+.pickchip{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:4px 8px;text-align:left;font-size:12px}
+.pickchip img{width:24px;height:24px;border-radius:6px}

@@ -6,18 +6,20 @@ import { Audio } from '../audio.js';
 import { addBubble, addFloat, coinPop } from './effects.js';
 import { demandMult, priceOf } from './pricing.js';
 
+/* how well sweet r suits customer c: overlap with the craving, demand and a ranking score */
+export function matchFor(c, r) {
+  const overlap = r.tags.filter((t) => c.craving.includes(t)).length;
+  const dm = demandMult(r);
+  const tierFit = r.tier >= c.tier ? (r.tier - c.tier) * 2 : -(c.tier - r.tier) * 6;
+  const score = overlap * 14 + tierFit + r.appeal * 8 + dm * 8 - (priceOf(r) / (r.bv || 1) - 1) * 6;
+  return { r, score, overlap, dm, tierFit };
+}
+/* sweets on display with stock left */
+export function displayStocked() {
+  return S.recipes.filter((r) => S.stock[r.id] && S.stock[r.id].qty > 0 && S.caseSlots.includes(r.id));
+}
 export function bestMatch(c) {
-  const candidates = [];
-  for (const r of S.recipes) {
-    const st = S.stock[r.id];
-    if (!st || st.qty <= 0) continue;
-    if (!S.caseSlots.includes(r.id)) continue;
-    const overlap = r.tags.filter((t) => c.craving.includes(t)).length;
-    const dm = demandMult(r);
-    const tierFit = r.tier >= c.tier ? (r.tier - c.tier) * 2 : -(c.tier - r.tier) * 6;
-    const score = overlap * 14 + tierFit + r.appeal * 8 + dm * 8 - (priceOf(r) / (r.bv || 1) - 1) * 6;
-    candidates.push({ r, score, overlap, dm, tierFit });
-  }
+  const candidates = displayStocked().map((r) => matchFor(c, r));
   candidates.sort((a, b) => b.score - a.score);
   return candidates[0] || null;
 }
@@ -27,10 +29,13 @@ export function repUpdate(sat) {
   const target = 1 + S.satAvg / 25;
   S.rep = clamp(S.rep + (target - S.rep) * 0.07, 1, 5);
 }
-export function serveCustomer(c) {
-  if (c.state !== 'queue') return;
+/* c: customer (or its id). forcedRecipeId: optional sweet the player chose; ignored if it is not on display with stock */
+export function serveCustomer(c, forcedRecipeId) {
+  if (typeof c === 'string') c = S.customers.find((x) => x.id === c);
+  if (!c || c.state !== 'queue') return;
+  const forced = forcedRecipeId ? displayStocked().find((r) => r.id === forcedRecipeId) : null;
   c.state = 'served'; c.served = true;
-  const match = bestMatch(c);
+  const match = forced ? matchFor(c, forced) : bestMatch(c);
   let sat = 68, revenue = 0;
   if (!match) {
     sat = 34; S.stats.angry++; S.stats.dayAngry++;

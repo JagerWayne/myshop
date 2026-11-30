@@ -5,6 +5,7 @@ import { S } from '../state.js';
 import { clamp, esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
 import { activeCalls, callAllocation, isInProgress } from '../sim/phone.js';
+import { bestMatch, displayStocked, matchFor } from '../sim/serving.js';
 import { contractAllocation } from '../sim/shop.js';
 import { elasticity, priceOf } from '../sim/pricing.js';
 import { iconURL } from './icons.js';
@@ -46,23 +47,60 @@ export function showCallsModal() {
 
 /* ---------- live queue: customers walking in + waiting at the counter ---------- */
 export function queueCustomers() { return S.customers.filter((c) => c.state === 'queue' || c.state === 'entering'); }
-function queueSig(list) { return list.map((c) => c.id + ':' + c.state).join('|'); }
+const pickOpen = new Set();   // customers whose "Pick..." drawer is expanded (survives live ticks)
+export function togglePick(id) { if (pickOpen.has(id)) pickOpen.delete(id); else pickOpen.add(id); }
+/* signature: roster/state + everything the suggestion and pick drawer depend on (best sweet, display stock, open drawers) */
+function queueSig(list) {
+  const stock = displayStocked();
+  const sk = stock.map((r) => r.id + '=' + S.stock[r.id].qty + '@' + (S.prices[r.id] || 1)).join(',');
+  return list.map((c) => {
+    const m = c.state === 'queue' ? bestMatch(c) : null;
+    return c.id + ':' + c.state + ':' + (m ? m.r.id : '-') + ':' + (pickOpen.has(c.id) ? 1 : 0);
+  }).join('|') + '#' + sk;
+}
 function queueCountText(list) { return list.length + ' waiting'; }
 function patCls(p) { return p < 0.3 ? ' low' : p < 0.6 ? ' mid' : ''; }
+function shortName(r) { return r.name.length > 14 ? r.name.slice(0, 13) + '…' : r.name; }
+function suggestRow(c, m, stocked) {
+  if (!stocked) return '<div class="suggest none"><span class="pill r">No Display Stock (Bake in Kitchen)</span></div>';
+  const price = priceOf(m.r), over = price * Math.min(c.qty, S.stock[m.r.id].qty) > c.budget;
+  return '<div class="suggest"><img src="' + iconURL(m.r, 28) + '" alt="">' +
+    '<span class="sg-nm">' + (m.overlap ? '★ Best: ' : 'Fallback: ') + esc(shortName(m.r)) + ' (' + money(price) + ')</span> ' +
+    '<span class="pill ' + (m.overlap ? 'g' : '') + '">' + (m.overlap ? 'Craving Match' : 'No tag match') + '</span>' +
+    (over ? ' <span class="pill r">Over Budget</span>' : '') + '</div>';
+}
+function pickRow(c, stock) {
+  let h = '<div class="pickrow">';
+  for (const r of stock) {
+    const price = priceOf(r), qty = S.stock[r.id].qty;
+    const m = matchFor(c, r);
+    const over = price * Math.min(c.qty, qty) > c.budget;
+    const tag = over ? '<span class="pill r">Over Budget</span>' : m.overlap ? '<span class="pill g">Match</span>' : r.tier < c.tier ? '<span class="pill y">Low ★</span>' : '';
+    h += '<button class="btn sm pickchip" data-act="serve-pick" data-v="' + c.id + '" data-r="' + r.id + '"><img src="' + iconURL(r, 28) + '" alt="">' +
+      '<span>' + esc(shortName(r)) + ' ' + money(price) + ' ×' + qty + '</span>' + tag + '</button>';
+  }
+  return h + '</div>';
+}
 function queueRows(list) {
   if (!list.length) return '<div class="empty">No customers yet. They arrive as reputation & adverts grow.</div>';
+  const stock = displayStocked();
   let h = '';
   for (const c of list) {
     const pat = clamp(c.patience / c.maxPatience, 0, 1);
     const ready = c.state === 'queue';
+    const m = ready && stock.length ? bestMatch(c) : null;
     const craving = c.craving.map((t) => '<span class="pill v">' + t + '</span>').join(' ');
+    const open = ready && stock.length > 1 && pickOpen.has(c.id);
     h += '<div class="queue-item" data-cid="' + c.id + '"><div class="av"><img src="' + customerDataURL(c.arch) + '" alt=""></div>' +
       '<div class="bd"><div class="nm">' + ARCH[c.arch].n + ' <span class="pill b">x' + c.qty + '</span> ' +
       '<span class="pill ' + (c.tier >= 3 ? 'v' : '') + '">need ' + c.tier + '★</span> ' +
       '<span class="pill ' + (ready ? 'g' : '') + '">' + (ready ? 'Ready' : 'Approaching...') + '</span></div>' +
       '<div class="mt">' + craving + ' · budget ' + money(c.budget) + '</div>' +
-      '<div class="qbar"><i data-pat="' + c.id + '" class="' + patCls(pat).trim() + '" style="width:' + (pat * 100).toFixed(1) + '%"></i></div></div>' +
-      (ready ? '<button class="btn sm pri" data-act="serve" data-v="' + c.id + '">Serve</button>' : '') + '</div>';
+      (ready ? suggestRow(c, m, stock.length) : '') +
+      '<div class="qbar"><i data-pat="' + c.id + '" class="' + patCls(pat).trim() + '" style="width:' + (pat * 100).toFixed(1) + '%"></i></div>' +
+      (open ? pickRow(c, stock) : '') + '</div>' +
+      (ready ? '<div class="servebtns"><button class="btn sm pri' + (m ? '' : ' muted') + '" data-act="serve" data-v="' + c.id + '"' + (m ? '' : ' disabled') + '>' + (m ? 'Serve ' + esc(shortName(m.r)) : 'Serve') + '</button>' +
+        (stock.length > 1 ? '<button class="btn sm" data-act="pick-toggle" data-v="' + c.id + '" aria-expanded="' + open + '">' + (open ? 'Close' : 'Pick...') + '</button>' : '') + '</div>' : '') + '</div>';
   }
   return h;
 }

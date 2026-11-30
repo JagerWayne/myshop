@@ -110,7 +110,7 @@ export function buildScene() {
     const st = r && S.stock[r.id] ? S.stock[r.id] : null;
     const fill = st ? clamp(st.qty / 12, 0.05, 1) : 0;
     const jh = jh0;
-    list.push({ canvas: jarCanvas(r, fill, Math.round(jw), Math.round(jh)), layer: 'wall', dz: 16, x: (W / slots) * (i + 0.5), y: shelfY, w: jw, h: jh, z: 1 });
+    list.push({ canvas: jarCanvas(r, fill, Math.round(jw), Math.round(jh), !!r && !(st && st.qty > 0)), layer: 'wall', dz: 16, x: (W / slots) * (i + 0.5), y: shelfY, w: jw, h: jh, z: 1 });
     if (r) {
       const price = priceOf(r);
       list.push({ canvas: priceLabelCanvas('€' + price.toFixed(1)), kind: 'overlay', layer: 'wall', dz: 18, x: (W / slots) * (i + 0.5), y: shelfY + jh * 0.58, w: 56, h: 20, z: 3 });

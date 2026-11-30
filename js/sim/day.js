@@ -75,6 +75,7 @@ export function endDay() {
   const missed = overdue.filter((c) => !isUnlockTask(c));
   const expiredUnlock = overdue.filter(isUnlockTask);
   for (const m of missed) S.rep = clamp(S.rep - 0.3, 1, 5);
+  if (missed.length) S.contracts = S.contracts.filter((c) => !missed.includes(c));   // a missed contract costs reputation once, then is gone
   let unlockExpired = expiredUnlock.length;
   if (expiredUnlock.length) S.contracts = S.contracts.filter((c) => !isUnlockTask(c) || c.due >= S.day);
   unlockExpired += S.offers.filter(isUnlockTask).length;           // an unlock offer nobody took is cleared with the other offers below

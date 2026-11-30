@@ -4,8 +4,8 @@ import { sweetIcon } from './icons.js';
 
 const jarCache = new Map(), barCache = new Map();
 
-export function jarCanvas(recipe, fill, w, h) {
-  const key = recipe ? recipe.id + ':' + Math.round(fill * 10) : 'empty';
+export function jarCanvas(recipe, fill, w, h, soldOut) {
+  const key = recipe ? recipe.id + ':' + Math.round(fill * 10) + (soldOut ? ':so' : '') : 'empty';
   if (jarCache.has(key)) return jarCache.get(key);
   const c = cv(w, h), x = c.getContext('2d');
   x.clearRect(0, 0, w, h);
@@ -29,6 +29,14 @@ export function jarCanvas(recipe, fill, w, h) {
     x.fillStyle = '#ffd45e'; x.font = 'bold ' + Math.round(Math.max(7, h * 0.1)) + 'px Trebuchet MS, sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
     x.fillText('★'.repeat(recipe.tier), w / 2, jy + jh * 0.62 + h * 0.08);
+    if (soldOut) {
+      x.fillStyle = 'rgba(20,12,30,.55)'; rrect(x, jx, jy, jw, jh, 8); x.fill();
+      x.save(); x.translate(w / 2, jy + jh * 0.42); x.rotate(-0.28);
+      x.fillStyle = '#d6453a'; rrect(x, -jw * 0.62, -h * 0.085, jw * 1.24, h * 0.17, 3); x.fill();
+      x.fillStyle = '#fff'; x.font = 'bold ' + Math.round(Math.max(8, h * 0.105)) + 'px Trebuchet MS, sans-serif';
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SOLD OUT', 0, 1);
+      x.restore();
+    }
   } else {
     x.fillStyle = 'rgba(255,255,255,.2)'; x.font = 'bold ' + Math.round(h * 0.1) + 'px sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
