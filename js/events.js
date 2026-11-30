@@ -12,8 +12,8 @@ import { showCallsModal } from './ui/panel-counter.js';
 import { showQueueModal } from './ui/queue.js';
 import { homeOvenRect, homePhoneRect } from './ui/scene.js';
 import { RC } from './ui/modals.js';
-import { KF, recipeListHTML } from './ui/panel-kitchen.js';
-import { MK, marketListHTML } from './ui/panel-market.js';
+import { KF, syncKitchenSearch } from './ui/panel-kitchen.js';
+import { MK, syncMarketSearch } from './ui/panel-market.js';
 import { updateHUD } from './ui/hud.js';
 import { View } from './view/renderer.js';
 
@@ -44,8 +44,9 @@ export function setupEvents(stageEl) {
       }
     }
     if (el.id === 'rcName' && el.closest('#modalCard')) { RC.name = el.value; }
-    if (el.id === 'mkSearch') { MK.q = el.value; const list = document.getElementById('marketList'); if (list) list.innerHTML = marketListHTML(); }
-    if (el.id === 'kfSearch') { KF.q = el.value; const list = document.getElementById('recipeList'); if (list) list.innerHTML = recipeListHTML(); }
+    // typing filters in place: only the results, counter and clear button change, so the input keeps focus and caret
+    if (el.id === 'mkSearch') { MK.q = el.value; syncMarketSearch(); }
+    if (el.id === 'kfSearch') { KF.q = el.value; syncKitchenSearch(); }
   });
 
   // stage taps. Pop-ups (oven -> craft queue, phone -> orders) open on CLICK, after the tap has finished:
@@ -75,9 +76,18 @@ export function setupEvents(stageEl) {
     if (c) { serveCustomer(c); refresh(); }
   });
 
-  // keyboard shortcuts (desktop convenience)
+  // Escape inside a search box clears it first. Capture phase + stopPropagation keeps the menu's Escape handler from also firing;
+  // with an empty box the key falls through to the normal "close dialog / open menu" behaviour.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || (e.target.id !== 'kfSearch' && e.target.id !== 'mkSearch') || !e.target.value) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.target.id === 'kfSearch') { KF.q = ''; syncKitchenSearch(); } else { MK.q = ''; syncMarketSearch(); }
+  }, true);
+
+  // keyboard shortcuts (desktop convenience): never while typing in a field
   window.addEventListener('keydown', (e) => {
-    if (e.target.tagName === 'INPUT' || (window.pwaIsOnMenu && window.pwaIsOnMenu())) return;
+    const t = e.target;
+    if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (window.pwaIsOnMenu && window.pwaIsOnMenu())) return;
     const sp = { '1': 0, '2': 1, '3': 2 }[e.key];
     if (sp !== undefined) { setSpeed(sp); updateHUD(); }
   });

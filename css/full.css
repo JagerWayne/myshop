@@ -15,13 +15,15 @@
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:9px;align-items:start}
 .cards .item{margin-bottom:0}
 @media (min-width:820px){
+  #fullBody{--sbar-h:92px}
   .fl-wrap{grid-template-columns:minmax(280px,340px) 1fr;align-items:start}
-  .fl-side{position:sticky;top:0;max-height:calc(100dvh - var(--hud-h,96px) - 64px);overflow-y:auto;padding-right:4px}
+  .fl-side{position:sticky;top:calc(var(--sbar-h,0px) - 10px);max-height:calc(100dvh - var(--hud-h,96px) - var(--sbar-h,0px) - 64px);overflow-y:auto;padding-right:4px}
 }
 @media (max-height:520px) and (min-width:560px){      /* landscape phone */
+  #fullBody{--sbar-h:92px}
   #fullBar{padding:4px 8px}.fbtn{min-height:40px}
   .fl-wrap{grid-template-columns:minmax(230px,280px) 1fr;align-items:start}
-  .fl-side{position:sticky;top:0;max-height:calc(100dvh - var(--hud-h,96px) - 56px);overflow-y:auto}
+  .fl-side{position:sticky;top:calc(var(--sbar-h,0px) - 10px);max-height:calc(100dvh - var(--hud-h,96px) - var(--sbar-h,0px) - 56px);overflow-y:auto}
   .cards{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
 }
 /* ingredient cards */

@@ -9,7 +9,7 @@ import { updateQueueLive } from './queue.js';
 import { listAdd } from '../sim/market.js';
 import { panelEl, refresh, renderPanel } from './panels.js';
 import { updateHUD } from './hud.js';
-import { KF } from './panel-kitchen.js';
+import { KF, resetKitchenFilters, syncKitchenSearch } from './panel-kitchen.js';
 import { RC, renderCreator, showCraftModal, showRecipeCreator, showTechniquePicker } from './modals.js';
 
 function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
@@ -108,7 +108,15 @@ export const kitchenActions = {
     keepScroll();
   },
   'kf-open': (el) => { const id = el.getAttribute('data-v'); KF.open[id] = !KF.open[id]; keepScroll(); },
-  'kf-show': (el) => { KF.show = el.getAttribute('data-v'); keepScroll(); },
+  // quick filter chips toggle (tap the active one again for All) and update the results in place: the search box keeps focus
+  'kf-show': (el) => { const v = el.getAttribute('data-v'); KF.show = KF.show === v ? 'all' : v; syncKitchenSearch(); },
+  'kf-clear': () => {
+    KF.q = '';
+    syncKitchenSearch();
+    const inp = document.getElementById('kfSearch');
+    if (inp) inp.focus();
+  },
+  'kf-reset': () => { resetKitchenFilters(); keepScroll(); },
   'kf-cat': (el) => { KF.cat = el.getAttribute('data-v'); keepScroll(); },
   'kf-sort': (el) => { KF.sort = el.getAttribute('data-v'); keepScroll(); },
   'rc-toggle': (el) => { const n = el.getAttribute('data-v'); RC.closed[n] = !RC.closed[n]; renderCreator(); },

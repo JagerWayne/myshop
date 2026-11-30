@@ -59,8 +59,14 @@ export function renderPanel(scrollTop) {
   document.querySelectorAll('#fullNav .fbtn').forEach((b) => b.classList.toggle('on', b.getAttribute('data-v') === activeTab));
   const p = panelEl();
   const fn = { counter: panelCounter, kitchen: panelKitchen, market: panelMarket, growth: panelGrowth, ledger: panelLedger }[activeTab];
+  const ae = document.activeElement;
+  const keep = ae && (ae.id === 'kfSearch' || ae.id === 'mkSearch') && p.contains(ae) ? { id: ae.id, s: ae.selectionStart, e: ae.selectionEnd } : null;
   p.innerHTML = fn();
   p.scrollTop = scrollTop === undefined ? 0 : scrollTop;
+  if (keep) {          // a full re-render replaced the search box the player was typing in: put focus and caret back
+    const inp = document.getElementById(keep.id);
+    if (inp) { inp.focus({ preventScroll: true }); try { inp.setSelectionRange(keep.s, keep.e); } catch (err) {} }
+  }
   renderTabs();
 }
 export function refresh() { renderPanel(); updateHUD(); }

@@ -14,7 +14,7 @@ import { CFG } from '../state.js';
 import { RC } from './modals.js';
 import { calcRecipe } from '../recipes.js';
 import { ING } from '../data/ingredients.js';
-import { MK } from './panel-market.js';
+import { MK, resetMarketFilters, syncMarketSearch } from './panel-market.js';
 import { panelEl, renderPanel, setActiveTab } from './panels.js';
 import { updateHUD } from './hud.js';
 
@@ -78,6 +78,15 @@ export const shopActions = {
   },
   'mk-toggle': (el) => { const g = el.getAttribute('data-v'); MK.closed[g] = !MK.closed[g]; keepScroll(); },
   'mk-only': (el) => { MK.only = el.getAttribute('data-v'); keepScroll(); },
+  // quick filter chips toggle (tap the active one again for All) and update the results in place: the search box keeps focus
+  'mk-scope': (el) => { const v = el.getAttribute('data-v'); MK.scope = MK.scope === v ? 'all' : v; syncMarketSearch(); },
+  'mk-clear': () => {
+    MK.q = '';
+    syncMarketSearch();
+    const inp = document.getElementById('mkSearch');
+    if (inp) inp.focus();
+  },
+  'mk-reset': () => { resetMarketFilters(); keepScroll(); },
   'supplier': () => {
     if (S.cash < 150) { toast('Not enough cash'); Audio.bad(); return; }
     S.cash -= 150; S.stats.cost += 150; S.stats.dayCost += 150;

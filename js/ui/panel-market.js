@@ -1,10 +1,59 @@
 /* Sweet Tycoon — the full-screen Market: shopping list, supplier deal and ingredient sections. */
-import { GROUPS, HUE, ING, SHELF_DAYS, fmtAmt } from '../data/ingredients.js';
+import { GROUPS, HUE, ING, ING_IDS, SHELF_DAYS, fmtAmt } from '../data/ingredients.js';
+import { FORMULAS } from '../data/formulas.js';
+import { recipeIngs } from '../recipes.js';
 import { S, ingFresh, ingQty } from '../state.js';
 import { money, money0 } from '../utils.js';
 import { listTotal, planBuy, portionPrice, portionsOf } from '../sim/market.js';
+import { countText, emptyStateHTML, matcher, searchBarHTML, syncBar } from './search.js';
 
-export const MK = { only: 'all', closed: {}, listShut: false, q: '' };
+/* MK.q = text query, MK.scope = one-tap scope ('all' | 'list' | 'low' | 'owned'), MK.only = shop section */
+export const MK = { only: 'all', closed: {}, listShut: false, q: '', scope: 'all' };
+const MK_CHIPS = [['all', 'All'], ['list', 'On Shopping List'], ['low', 'Low / Out of Stock'], ['owned', 'In Pantry']];
+/* "low" = under 250 g, or under two pieces for ingredients sold by the piece */
+function isLow(id) { const pk = ING[id].pk; return ingQty(id) < (pk ? pk.pcg * 2 : 250); }
+/* what each ingredient is used in: the player's recipes and the base formulas */
+function usedByMap() {
+  const map = {};
+  const add = (id, n) => { (map[id] || (map[id] = [])).push(n); };
+  for (const r of S.recipes) for (const id of Object.keys(recipeIngs(r))) add(id, r.name);
+  for (const k in FORMULAS) for (const id in FORMULAS[k].ings) add(id, FORMULAS[k].n + ' ' + (FORMULAS[k].noun || ''));
+  return map;
+}
+function ingHay(id, group, used) {
+  const I = ING[id];
+  const role = I.base ? 'staple pantry base' : I.flav ? 'add-in flavour' : I.fill ? 'filling' : 'finish coating topping';
+  return [I.n, group, role, (I.tag || []).join(' '), (I.cls || []).join(' '), I.pk ? I.pk.u.join(' ') : '', (used[id] || []).join(' ')].join(' ');
+}
+/* the sections and ingredients that pass the text query, the section filter and the quick scope */
+function marketMatches() {
+  const m = matcher(MK.q), used = m ? usedByMap() : null, groups = [];
+  let n = 0;
+  for (const [g, ids0] of GROUPS) {
+    if (MK.only !== 'all' && MK.only !== g) continue;
+    const ids = ids0.filter((id) => {
+      if (m && !m(ingHay(id, g, used))) return false;
+      if (MK.scope === 'list' && !(S.shopList || []).some((x) => x.id === id)) return false;
+      if (MK.scope === 'low' && !isLow(id)) return false;
+      if (MK.scope === 'owned' && !(ingQty(id) > 0)) return false;
+      return true;
+    });
+    if (ids.length) { groups.push([g, ids]); n += ids.length; }
+  }
+  return { groups, n };
+}
+function mkBar(n) {
+  return { id: 'mkSearch', value: MK.q, placeholder: 'Search name, type, flavour, use…', label: 'Search ingredients', clearAct: 'mk-clear',
+    chipAct: 'mk-scope', chips: MK_CHIPS, current: MK.scope, countId: 'mkCount', count: countText(n, ING_IDS.length, 'ingredients') };
+}
+/* typing / chips / clear: refresh only the results, counter, clear button and chip states — the input is never re-created */
+export function syncMarketSearch() {
+  const list = document.getElementById('marketList');
+  if (!list) return;
+  list.innerHTML = marketListHTML();
+  syncBar(mkBar(marketMatches().n));
+}
+export function resetMarketFilters() { MK.q = ''; MK.scope = 'all'; MK.only = 'all'; }
 
 function ingredientCard(id) {
   const m = S.market[id], qty = ingQty(id), fresh = ingFresh(id);
@@ -46,17 +95,14 @@ function listCard() {
 }
 
 export function marketListHTML() {
-  const q = MK.q.trim().toLowerCase();
+  const filtering = !!MK.q.trim() || MK.scope !== 'all';
   let h = '';
-  for (const [g, ids0] of GROUPS) {
-    if (MK.only !== 'all' && MK.only !== g) continue;
-    const ids = q ? ids0.filter((id) => (ING[id].n + ' ' + g).toLowerCase().includes(q)) : ids0;
-    if (!ids.length) continue;
-    const shut = MK.closed[g] && MK.only === 'all' && !q;
+  for (const [g, ids] of marketMatches().groups) {
+    const shut = MK.closed[g] && MK.only === 'all' && !filtering;
     h += '<div class="sect" data-act="mk-toggle" data-v="' + g + '"><span>' + g + ' <i>' + ids.length + '</i></span><b>' + (shut ? '▸' : '▾') + '</b></div>';
     if (!shut) h += '<div class="cards">' + ids.map(ingredientCard).join('') + '</div>';
   }
-  return h || '<div class="empty">Nothing matches.</div>';
+  return h || emptyStateHTML('ingredients', MK.q, 'mk-reset');
 }
 
 export function panelMarket() {
@@ -69,12 +115,12 @@ export function panelMarket() {
     side += '<div class="card"><h3>Supplier Contract</h3><p>Sign a 7-day supply deal: 15% off every pack you buy.</p>' +
       '<button class="btn wide gold" data-act="supplier">Sign Contract — ' + money0(150) + '</button></div>';
   }
-  side += '<div class="card"><input type="text" id="mkSearch" maxlength="26" placeholder="Search ingredients" value="' + MK.q.replace(/"/g, '') + '">' +
+  side += '<div class="card"><h3>Sections</h3>' +
     '<div class="slots"><button class="chipbtn sm' + (MK.only === 'all' ? ' on' : '') + '" data-act="mk-only" data-v="all">All</button>' +
     GROUPS.map(([g]) => '<button class="chipbtn sm' + (MK.only === g ? ' on' : '') + '" data-act="mk-only" data-v="' + g + '">' + g + '</button>').join('') + '</div></div>';
   let inbound = '';
   if ((S.pendingOrders || []).length) {
     inbound = '<div class="card"><h3>Inbound</h3>' + S.pendingOrders.map((o) => '<p>' + ING[o.id].n + ' ' + fmtAmt(o.id, o.grams) + ' · arrives tomorrow</p>').join('') + '</div>';
   }
-  return '<div class="fl-wrap"><aside class="fl-side">' + side + inbound + '</aside><main class="fl-main"><div id="marketList">' + marketListHTML() + '</div></main></div>';
+  return searchBarHTML(mkBar(marketMatches().n)) + '<div class="fl-wrap"><aside class="fl-side">' + side + inbound + '</aside><main class="fl-main"><div id="marketList">' + marketListHTML() + '</div></main></div>';
 }

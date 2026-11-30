@@ -45,3 +45,27 @@ label.lb{font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(-
 .sect{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;padding:8px 10px;border-radius:10px;background:#f1ebfd;border:1.5px solid #d9cbf7;font-size:12px;font-weight:800;letter-spacing:.4px;color:var(--violet-ink);cursor:pointer;user-select:none}
 .sect i{font-style:normal;font-weight:600;color:var(--dim);font-size:11px;margin-left:6px}
 .subl{font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:var(--dim);margin:7px 0 2px}
+
+/* ---- search bar (Kitchen + Market): sticks to the top of the scrolling full view, results update under it ---- */
+.sbar{position:sticky;top:-10px;z-index:3;margin:-10px -10px 10px;padding:10px 10px 6px;background:var(--bg);border-bottom:1.5px solid var(--line);box-shadow:var(--shadow-sm)}
+.srow{display:flex;flex-direction:column;gap:6px}
+.sfield{position:relative;min-width:0}
+.sfield .sinput{min-height:44px;padding-left:36px;padding-right:48px;font-size:14px}
+.sico{position:absolute;left:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:14px}
+.sclear{position:absolute;top:0;right:0;width:44px;height:44px;min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px;font-size:24px;line-height:1;font-weight:700;color:var(--dim)}
+.sclear:active{background:var(--bg2)}
+.sclear[hidden]{display:none}
+.schips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.schips::-webkit-scrollbar{display:none}
+.schips .chipbtn{flex:0 0 auto;white-space:nowrap}
+.scount{font-size:11px;color:var(--dim);margin-top:4px;min-height:15px}
+.sempty{text-align:center;grid-column:1/-1;padding:14px}
+.sempty .btn{margin-top:6px}
+/* visible keyboard / switch focus on every search control */
+.sfield .sinput:focus-visible,.sclear:focus-visible,.sempty .btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.schips .chipbtn:focus-visible{outline:3px solid var(--blue);outline-offset:-3px}
+@media (min-width:820px),(max-height:520px) and (min-width:560px){
+  .srow{flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px}
+  .sfield{flex:1 1 280px;max-width:420px}
+  .schips{overflow:visible;flex-wrap:wrap}
+}

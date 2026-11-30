@@ -58,6 +58,7 @@ self.APP_FILES = [
   'js/ui/panel-market.js',
   'js/ui/panels.js',
   'js/ui/scene.js',
+  'js/ui/search.js',
   'js/view/backdrops.js',
   'js/view/canvas.js',
   'js/view/characters.js',
