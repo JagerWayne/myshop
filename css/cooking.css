@@ -10,8 +10,9 @@
 .cook-dot.on{border-color:var(--gold);color:var(--gold-ink);background:#fff3d1}
 .cook-dot.done{background:var(--green);border-color:var(--green);color:#fff}
 .cook-hint{margin:0;font-size:12px;color:var(--dim);text-align:center;min-height:2.7em}
-#cookCanvas{display:block;width:100%;height:auto;aspect-ratio:6/5;border-radius:16px;border:1.5px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-#cookCanvas:active{cursor:grabbing}
+#cookCanvas,.cook3d{display:block;width:100%;height:auto;aspect-ratio:6/5;border-radius:16px;border:1.5px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#cookCanvas:active,.cook3d:active{cursor:grabbing}
+.cook-view{width:100%}
 .cook-meter{width:100%;height:12px;border:0;border-radius:var(--radius-pill);background:var(--bg2);overflow:hidden;-webkit-appearance:none;appearance:none}
 .cook-meter::-webkit-progress-bar{background:var(--bg2)}
 .cook-meter::-webkit-progress-value{background:linear-gradient(90deg,var(--pink),var(--gold));border-radius:var(--radius-pill)}
@@ -19,10 +20,11 @@
 .cook-act{min-height:52px;font-size:14px;touch-action:manipulation}
 .cook-foot{display:flex;gap:8px;justify-content:space-between}
 .cook-foot .btn{flex:1}
-#cookCanvas:focus-visible,.cook-act:focus-visible,.cook-foot .btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+#cookCanvas:focus-visible,.cook3d:focus-visible,.cook-act:focus-visible,.cook-foot .btn:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 @media (max-height:520px){
   .cook-card{max-width:min(720px,100%);display:grid;grid-template-columns:1fr 1fr;align-items:start}
   .cook-head,.cook-steps,.cook-hint{grid-column:1/-1}
-  #cookCanvas{grid-column:1;grid-row:4/8;max-height:calc(100dvh - 150px);width:auto;justify-self:center}
+  .cook-view{grid-column:1;grid-row:4/8}
+  #cookCanvas,.cook3d{max-height:calc(100dvh - 150px);width:auto;max-width:100%;margin:0 auto}
   .cook-meter,.cook-act,.cook-foot{grid-column:2}
 }

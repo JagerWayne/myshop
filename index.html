@@ -86,7 +86,7 @@
     <div class="cook-head"><h2 id="cookTitle">Cooking</h2><button class="btn sm" data-act="cook-cancel" aria-label="Close cooking station">✕</button></div>
     <div class="cook-steps" id="cookSteps"></div>
     <p class="cook-hint" id="cookHint" aria-live="polite"></p>
-    <canvas id="cookCanvas" width="720" height="600" role="img" aria-label="Cooking mini-game"></canvas>
+    <div class="cook-view" id="cookView"><canvas id="cookCanvas" width="720" height="600" role="img" aria-label="Cooking mini-game"></canvas></div>
     <progress class="cook-meter" id="cookMeter" max="1" value="0" aria-label="Step progress"></progress>
     <button class="btn wide gold cook-act" id="cookAct" type="button">Tap</button>
     <div class="cook-foot">
@@ -102,7 +102,7 @@
   <div class="pwa-titlecard">
     <img src="./icons/icon-192.png" alt="" class="pwa-logo">
     <h1>SWEET TYCOON</h1>
-    <div class="pwa-ver">v<span id="app-version">1.14.0</span></div>
+    <div class="pwa-ver">v<span id="app-version">1.15.0</span></div>
     <p class="pwa-tag" id="pwa-tagline">Bake from your home kitchen, then open the shop.</p>
     <div class="pwa-menu">
       <button class="pwa-btn" id="btn-continue">CONTINUE</button>
@@ -127,7 +127,7 @@
       <button class="pwa-btn danger" id="btn-delete-save">DELETE SAVE DATA</button>
       <button class="pwa-btn" id="btn-back-menu">BACK TO MENU</button>
     </div>
-    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.14.0</span></div>
+    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.15.0</span></div>
   </div>
 </div>
 <div id="exitScreen" class="pwa-screen hidden">

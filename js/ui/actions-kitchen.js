@@ -11,7 +11,7 @@ import { panelEl, refresh, renderPanel } from './panels.js';
 import { updateHUD } from './hud.js';
 import { KF, resetKitchenFilters, syncKitchenSearch } from './panel-kitchen.js';
 import { RC, renderCreator, showCraftModal, showRecipeCreator, showTechniquePicker } from './modals.js';
-import { miniGamesOn, openCooking } from './cooking-minigame.js';
+import { miniGames3D, miniGamesOn, openCooking } from './cooking-minigame.js';
 
 function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
 
@@ -66,6 +66,12 @@ export const kitchenActions = {
   'craft': (el) => startCraft(el.getAttribute('data-v'), false, true),
   'craft-rush': (el) => startCraft(el.getAttribute('data-v'), true, true),
   'craft-quick': (el) => startCraft(el.getAttribute('data-v'), el.getAttribute('data-rush') === '1', false),
+  'cook-toggle3d': (el) => {
+    S.settings.miniGames3D = !miniGames3D();
+    toast(S.settings.miniGames3D ? '3D cooking view on' : '2D cooking view on');
+    const box = document.getElementById('modalCard'), top = box.scrollTop;
+    showCraftModal(el.getAttribute('data-v')); box.scrollTop = top;
+  },
   'cook-toggle': (el) => {
     S.settings.miniGames = !miniGamesOn();
     toast(S.settings.miniGames ? 'Cooking mini-games on' : 'Cooking mini-games off — batches start instantly');

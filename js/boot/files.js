@@ -49,6 +49,7 @@ self.APP_FILES = [
   'js/ui/actions-panel.js',
   'js/ui/actions-shop.js',
   'js/ui/actions.js',
+  'js/ui/cooking-minigame-3d.js',
   'js/ui/cooking-minigame.js',
   'js/ui/hud.js',
   'js/ui/icons.js',

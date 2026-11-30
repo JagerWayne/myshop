@@ -7,6 +7,8 @@ import { queueCraft } from '../sim/crafting.js';
 import { FORMULAS } from '../data/formulas.js';
 import { HUE } from '../data/ingredients.js';
 import { clamp } from '../utils.js';
+import { View } from '../view/renderer.js';
+import { createStage3D } from './cooking-minigame-3d.js';
 
 const W = 360, H = 300;                                 // logical canvas size; the backing store is 2x for sharpness
 const TAU = Math.PI * 2;
@@ -67,7 +69,8 @@ function pourStep(env) {
   const start = () => { if (!done) { hold = true; tick = 0; } };
   const stop = () => { if (!hold || done) return; hold = false; if (level >= 0.08) finish(); };
   return {
-    title: 'Pour the dry ingredients', hint: 'Hold to pour — let go with the flour inside the gold band.', act: 'Hold to pour',
+    title: 'Pour the dry ingredients', hint: 'Hold to pour — let go with the flour inside the gold band.', act: 'Hold to pour', planeY: 0.3,
+    get center() { return center; }, get half() { return half; }, get hold() { return hold; },
     get p() { return level; }, get done() { return done; }, get score() { return score; },
     down: start, up: stop, actDown: start, actUp: stop, move() {},
     update(dt) {
@@ -100,7 +103,8 @@ function stirStep(env) {
   let prog = 0, lastA = null, lastT = 0, speed = 0, dir = 1, swirl = 0, gSum = 0, gN = 0, done = false, score = 0, px = cx + 40, py = cy;
   const add = (amount, g) => { prog = Math.min(1, prog + amount); gSum += g; gN++; if (prog >= 0.999 && !done) { prog = 1; done = true; score = clamp(0.45 + 0.55 * (gSum / gN), 0, 1); } };
   return {
-    title: 'Whisk the batter', hint: 'Circle around the bowl — quick, steady circles make it smooth.', act: 'Tap to stir',
+    title: 'Whisk the batter', hint: 'Circle around the bowl — quick, steady circles make it smooth.', act: 'Tap to stir', planeY: 0.3,
+    get swirl() { return swirl; }, get speed() { return speed; }, get px() { return px; }, get py() { return py; },
     get p() { return prog; }, get done() { return done; }, get score() { return score; },
     down(x, y) { lastA = null; this.move(x, y); }, up() { lastA = null; },
     actDown() { if (done) return; add(0.1, 0.7); swirl += 0.9; dir = 1; speed = 5; Audio.click(); for (let i = 0; i < 4; i++) env.emit(cx + (Math.random() - 0.5) * 120, cy + (Math.random() - 0.5) * 120, 0, -40, 0.5, env.hue, 3, 120); }, actUp() {},
@@ -147,7 +151,7 @@ function stirStep(env) {
 
 function mixStep(env) {
   const period = env.reduced ? 1.3 : 0.9, NEED = 6;
-  let beat = 0, strokes = 0, lastDir = 0, startX = null, done = false, sum = 0, flash = 0, flashQ = 0;
+  let beat = 0, strokes = 0, lastDir = 0, startX = null, done = false, sum = 0, flash = 0, flashQ = 0, curX = 180;
   const clumps = Array.from({ length: 9 }, (_, i) => ({ x: 120 + (i % 3) * 60 + (Math.random() - 0.5) * 20, y: 135 + Math.floor(i / 3) * 45 + (Math.random() - 0.5) * 14, r: 15 + Math.random() * 6, hp: 1 }));
   const ripples = [];
   const stroke = (dirNow) => {
@@ -161,10 +165,13 @@ function mixStep(env) {
     if (strokes >= NEED) { done = true; for (const c of clumps) c.hp = 0; }
   };
   return {
-    title: 'Fold the batter', hint: 'Swipe left and right on the beat — each fold melts the lumps.', act: 'Tap on the beat',
+    title: 'Fold the batter', hint: 'Swipe left and right on the beat — each fold melts the lumps.', act: 'Tap on the beat', planeY: 0.3,
+    get clumps() { return clumps; }, get ripples() { return ripples; }, get curX() { return curX; }, get lastDir() { return lastDir; },
+    get phase() { return (beat % period) / period; }, get flash() { return flash; },
     get p() { return strokes / NEED; }, get done() { return done; }, get score() { return done ? sum / strokes : 0; },
     down(x) { startX = x; }, up() { startX = null; }, actUp() {},
     move(x) {
+      curX = x;
       if (done) return;
       if (startX === null) { startX = x; return; }
       const dx = x - startX;
@@ -203,7 +210,8 @@ function rollStep(env) {
     return clamp(0.6 + 0.4 * (1 - clamp(sd / m, 0, 1)), 0, 1);
   };
   return {
-    title: 'Roll out the dough', hint: 'Roll the pin back and forth until the dough reaches the ring.', act: 'Tap to roll',
+    title: 'Roll out the dough', hint: 'Roll the pin back and forth until the dough reaches the ring.', act: 'Tap to roll', planeY: 0.15,
+    get dia() { return dia; }, get px() { return px; }, get py() { return py; },
     get p() { return (dia - START) / (TARGET - START); }, get done() { return done; }, get score() { return score; },
     down(x, y) { lastX = x; lastY = y; px = x; py = y; seg = 0; }, up() { lastX = null; },
     actDown() { if (done) return; strokes.push(110); grow(20); Audio.click(); env.emit(180, 185, (Math.random() - 0.5) * 80, -30, 0.5, '#fff8e6', 2.6, 200); }, actUp() {},
@@ -239,14 +247,16 @@ function rollStep(env) {
 
 function drizzleStep(env) {
   const X0 = 30, X1 = 330, pathY = (x) => 150 + 45 * Math.sin(((x - X0) / (X1 - X0)) * TAU * 1.5);
-  let reach = 0, good = 0, samples = 0, done = false, hold = false, score = 0, trail = [];
+  let reach = 0, good = 0, samples = 0, done = false, hold = false, score = 0, trail = [], curX = X0, curY = pathY(X0);
   const finish = () => { done = true; score = clamp(samples ? good / samples : 0.5, 0.2, 1); };
   return {
-    title: 'Drizzle the glaze', hint: 'Trace the dotted line from left to right and stay on it.', act: 'Hold steady',
+    title: 'Drizzle the glaze', hint: 'Trace the dotted line from left to right and stay on it.', act: 'Hold steady', planeY: 0.27,
+    get trail() { return trail; }, get reach() { return reach; }, get hold() { return hold; }, get curX() { return curX; }, get curY() { return curY; }, pathY,
     get p() { return reach; }, get done() { return done; }, get score() { return score; },
     down(x, y) { this.move(x, y); }, up() {},
     actDown() { hold = true; }, actUp() { hold = false; },
     move(x, y) {
+      curX = x; curY = y;
       if (done || x < X0 - 12 || x > X1 + 12) return;
       const at = X0 + reach * (X1 - X0);
       if (Math.abs(x - at) > 55) return;                                              // keep it one continuous line
@@ -290,7 +300,8 @@ function tempStep(env, kind) {
   };
   const title = kind === 'caramel' ? 'Watch the caramel' : kind === 'tempering' ? 'Temper the chocolate' : 'Set the oven temperature';
   return {
-    title, hint: 'Stop the needle in the golden zone.', act: 'Stop!',
+    title, hint: 'Stop the needle in the golden zone.', act: 'Stop!', planeY: 0.3,
+    get v() { return v; }, get center() { return center; }, get half() { return half; },
     get p() { return v; }, get done() { return done; }, get score() { return score; },
     down: stop, up() {}, move() {}, actDown: stop, actUp() {},
     update(dt) { if (!done) { t += speed * dt; v = 0.5 + 0.5 * Math.sin(t); } },
@@ -321,13 +332,16 @@ function makeStep(kind, env) {
 let st = null;     // { r, qty, rush, kinds, i, step, scores, phase, wait, flash, parts, last, raf, onClose, env, g, ptr }
 
 export function cookingOpen() { return !!st; }
+export function cookingDebug() { return st; }
 
 function emit(x, y, vx, vy, life, color, r, grav) {
-  if (!st || st.env.reduced || st.parts.length > 160) return;
+  if (!st || st.stage || st.env.reduced || st.parts.length > 160) return;
   st.parts.push({ x, y, vx, vy, life, max: life, color, r, grav: grav || 0 });
 }
 function burst(x, y, n, color) {
-  if (!st || st.env.reduced) return;
+  if (!st) return;
+  if (st.stage) { st.stage.burst(n, color && color[0] === '#' ? color : null); return; }
+  if (st.env.reduced) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * TAU, v = 50 + Math.random() * 110;
     emit(x, y, Math.cos(a) * v, Math.sin(a) * v - 30, 0.7, i % 2 ? '#ffe27a' : color || '#ffffff', 3, 260);
@@ -346,6 +360,7 @@ function beginStep() {
   $('cookAct').textContent = st.step.act;
   $('cookAct').hidden = false;
   $('cookMeter').value = 0;
+  if (st.stage) st.stage.setStep(st.kinds[st.i], st.step);
   renderDots();
 }
 function stepDone() {
@@ -355,6 +370,7 @@ function stepDone() {
   st.flash = sc >= 0.85 ? 'Perfect!' : sc >= 0.6 ? 'Nice!' : sc >= 0.3 ? 'OK' : 'Rough…';
   st.flashCol = sc >= 0.6 ? '#169c65' : sc >= 0.3 ? '#9a5a00' : '#d9383a';
   burst(W / 2, H / 2, sc >= 0.6 ? 26 : 10);
+  if (st.stage) { st.stage.flash(st.flash, st.flashCol); st.stage.pulse(); }
   if (sc >= 0.85) Audio.good(); else if (sc >= 0.3) Audio.click(); else Audio.bad();
   renderDots();
 }
@@ -368,13 +384,15 @@ function finishAll() {
   $('cookHint').textContent = st.qty + ' × ' + st.r.name + ' in the oven queue' + (pct ? ' — bake time −' + pct + '%' : '') + '.';
   $('cookAct').hidden = true; $('cookSkip').hidden = true; $('cookDone').hidden = false;
   $('cookMeter').value = 1;
-  burst(W / 2, H / 2, avg >= 0.6 ? 36 : 12);
+  if (st.stage) st.stage.showResult(avg, st.qty, st.env.hue);
+  else burst(W / 2, H / 2, avg >= 0.6 ? 36 : 12);
   Audio.chime();
   renderDots();
   $('cookDone').focus();
 }
 
 function paint() {
+  if (st.stage) { st.stage.update(st.dt || 0.016); st.stage.render(); return; }      // 3D view: the stage draws the same step state
   const g = st.g;
   g.setTransform(2, 0, 0, 2, 0, 0);
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#f6ebd9'); bg.addColorStop(1, '#e9cfa7');
@@ -395,7 +413,7 @@ function paint() {
 }
 function frame(now) {
   if (!st) return;
-  const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now;
+  const dt = Math.min(0.05, (now - st.last) / 1000); st.last = now; st.dt = dt;
   if (st.phase === 'play') {
     st.step.update(dt);
     if (st.step.done) stepDone();
@@ -425,6 +443,16 @@ export function openCooking(opts) {
   st = { r, qty: opts.qty, rush: !!opts.rush, kinds, i: 0, step: null, scores: [], phase: 'play', wait: 0, flash: '', flashCol: '', parts: [], last: performance.now(), raf: 0, onClose: opts.onClose, env, g: canvas.getContext('2d'), ptr: false };
   pauseHold();                                                    // customers, timers and the clock all freeze while the player cooks
   $('cook').classList.remove('hidden');
+  // 3D stage when WebGL really works (the main renderer already proved it); any failure falls back to the 2D canvas
+  st.stage = null;
+  const THREE = View.threeLib && View.threeLib();
+  if (THREE && View.three && miniGames3D()) {
+    try {
+      st.stage = createStage3D(THREE, { host: $('cookView'), reduced: env.reduced, hue, glaze: env.glaze });
+      $('cookCanvas').hidden = true;
+      wirePointer(st.stage.canvas);
+    } catch (e) { st.stage = null; $('cookCanvas').hidden = false; console.warn('3D cooking stage unavailable, using 2D.', e); }
+  }
   $('cookSkip').hidden = false; $('cookDone').hidden = true;
   beginStep();
   $('cookSkip').focus();
@@ -435,6 +463,7 @@ function closeCooking() {
   if (!st) return;
   cancelAnimationFrame(st.raf);
   const cb = st.onClose;
+  if (st.stage) { st.stage.dispose(); $('cookCanvas').hidden = false; }          // frees every geometry, material, texture, the renderer and its GL context
   st = null;
   $('cook').classList.add('hidden');
   pauseRelease();                                                 // the speed from before the station opened comes back
@@ -456,20 +485,28 @@ export const cookingActions = {
   'cook-done': () => closeCooking(),
 };
 
-/* pointer + keyboard wiring, once */
-let wired = false;
-export function setupCooking() {
-  if (wired) return; wired = true;
-  const cv = $('cookCanvas');
-  const pt = (e) => { const b = cv.getBoundingClientRect(); return [((e.clientX - b.left) / b.width) * W, ((e.clientY - b.top) / b.height) * H]; };
+/* pointer + keyboard wiring */
+export const miniGames3D = () => !S.settings || S.settings.miniGames3D !== false;
+function wirePointer(cv) {
+  const pt = (e) => {
+    if (st && st.stage) return st.stage.toLogical(e.clientX, e.clientY, (st.step && st.step.planeY) || 0.3);   // 3D: the point on the counter under the finger
+    const b = cv.getBoundingClientRect();
+    return [((e.clientX - b.left) / b.width) * W, ((e.clientY - b.top) / b.height) * H];
+  };
   cv.addEventListener('pointerdown', (e) => {
     if (!st || st.phase !== 'play') return;
     e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-    st.ptr = true; const [x, y] = pt(e); st.step.down(x, y);
+    const p = pt(e); st.ptr = true; st.step.down(p ? p[0] : 180, p ? p[1] : 150);
   });
-  cv.addEventListener('pointermove', (e) => { if (st && st.phase === 'play' && st.ptr) { const [x, y] = pt(e); st.step.move(x, y); } });
+  cv.addEventListener('pointermove', (e) => { if (st && st.phase === 'play' && st.ptr) { const p = pt(e); if (p) st.step.move(p[0], p[1]); } });
   const up = () => { if (st && st.ptr) { st.ptr = false; if (st.phase === 'play') st.step.up(); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
+}
+let wired = false;
+export function setupCooking() {
+  if (wired) return; wired = true;
+  wirePointer($('cookCanvas'));
+  window.addEventListener('resize', () => { if (st && st.stage) st.stage.resize(); });
   // the same step as a tap / hold button: works with a keyboard, a switch or a screen reader
   const act = $('cookAct');
   const aDown = () => { if (st && st.phase === 'play') st.step.actDown(); };

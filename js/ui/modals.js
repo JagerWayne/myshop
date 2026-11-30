@@ -10,7 +10,7 @@ import { clockStr, esc, money, money0 } from '../utils.js';
 import { openModal } from '../dom.js';
 import { MAX_ADDINS, calcRecipe, maxCraft, planTrays, recipeIngs, trayCap } from '../recipes.js';
 import { iconURL } from './icons.js';
-import { miniGamesOn } from './cooking-minigame.js';
+import { miniGames3D, miniGamesOn } from './cooking-minigame.js';
 
 export function showDaySummary(s, missed) {
   const net = s.net;
@@ -137,6 +137,7 @@ export function showCraftModal(rid) {
     (lack.length ? '<button class="btn blue" data-act="craft-list" data-v="' + rid + '">🛒 Add ' + lack.length + ' missing to list</button>' : '') +
     (miniGamesOn() ? '<button class="btn" data-act="craft-quick" data-v="' + rid + '"' + (ok ? '' : ' disabled') + '>⏩ Quick Craft (skip mini-game)</button>' : '') +
     '<button class="btn" data-act="cook-toggle" data-v="' + rid + '" aria-pressed="' + miniGamesOn() + '">🎮 Mini-games: ' + (miniGamesOn() ? 'ON' : 'OFF') + '</button>' +
+    (miniGamesOn() ? '<button class="btn" data-act="cook-toggle3d" data-v="' + rid + '" aria-pressed="' + miniGames3D() + '">🧊 3D view: ' + (miniGames3D() ? 'ON' : 'OFF') + '</button>' : '') +
     '<button class="btn" data-act="close-modal">Close</button></div></div>';
   openModal('<h2>Craft</h2>' + h);
 }
