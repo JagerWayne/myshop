@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="./css/items.css">
 <link rel="stylesheet" href="./css/modal.css">
 <link rel="stylesheet" href="./css/full.css">
+<link rel="stylesheet" href="./css/cooking.css">
 <link rel="stylesheet" href="./css/pwa.css">
 <link rel="stylesheet" href="./css/responsive.css">
 <title>Sweet Tycoon</title>
@@ -79,6 +80,21 @@
   <div id="fullBody"></div>
 </div>
 <div id="modal" class="hidden" role="dialog" aria-modal="true"><div id="modalCard" tabindex="-1"></div></div>
+<!-- cooking station: interactive mini-games before a batch is queued (js/ui/cooking-minigame.js) -->
+<div id="cook" class="hidden" role="dialog" aria-modal="true" aria-labelledby="cookTitle">
+  <div class="cook-card">
+    <div class="cook-head"><h2 id="cookTitle">Cooking</h2><button class="btn sm" data-act="cook-cancel" aria-label="Close cooking station">✕</button></div>
+    <div class="cook-steps" id="cookSteps"></div>
+    <p class="cook-hint" id="cookHint" aria-live="polite"></p>
+    <canvas id="cookCanvas" width="720" height="600" role="img" aria-label="Cooking mini-game"></canvas>
+    <progress class="cook-meter" id="cookMeter" max="1" value="0" aria-label="Step progress"></progress>
+    <button class="btn wide gold cook-act" id="cookAct" type="button">Tap</button>
+    <div class="cook-foot">
+      <button class="btn" id="cookSkip" data-act="cook-skip">⏩ Quick Craft (skip)</button>
+      <button class="btn gold" id="cookDone" data-act="cook-done" hidden>Done</button>
+    </div>
+  </div>
+</div>
 <div id="toast" aria-live="polite"></div>
 
 <!-- ============ PWA: title menu, options, share and update UI ============ -->
@@ -86,7 +102,7 @@
   <div class="pwa-titlecard">
     <img src="./icons/icon-192.png" alt="" class="pwa-logo">
     <h1>SWEET TYCOON</h1>
-    <div class="pwa-ver">v<span id="app-version">1.12.0</span></div>
+    <div class="pwa-ver">v<span id="app-version">1.13.0</span></div>
     <p class="pwa-tag" id="pwa-tagline">Bake from your home kitchen, then open the shop.</p>
     <div class="pwa-menu">
       <button class="pwa-btn" id="btn-continue">CONTINUE</button>
@@ -111,7 +127,7 @@
       <button class="pwa-btn danger" id="btn-delete-save">DELETE SAVE DATA</button>
       <button class="pwa-btn" id="btn-back-menu">BACK TO MENU</button>
     </div>
-    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.12.0</span></div>
+    <div class="pwa-foot">Sweet Tycoon · <span id="app-version-2">1.13.0</span></div>
   </div>
 </div>
 <div id="exitScreen" class="pwa-screen hidden">

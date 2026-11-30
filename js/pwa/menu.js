@@ -6,6 +6,7 @@ import { Audio } from '../audio.js';
 import { $, closeModal, toast } from '../dom.js';
 import { loadGame, resetGame, saveGame } from '../storage.js';
 import { refresh } from '../ui/panels.js';
+import { cancelCooking, cookingOpen } from '../ui/cooking-minigame.js';
 import { updateHUD } from '../ui/hud.js';
 import { hasDeferredPrompt, setupInstall, warmOfflineCache } from './install.js';
 
@@ -24,6 +25,7 @@ function deleteSave() {
   SAVE_KEYS.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
 }
 export function openTitleMenu() {
+  cancelCooking();          // an unfinished mini-game queues nothing and gives its pause back
   closeModal();             // hands back the speed a pop-up was holding, so it is not lost below
   titleOpen = true;
   if (started) saveGame();   // autosave before showing the menu (only once play has begun)
@@ -120,6 +122,7 @@ export function setupPWA() {
     if (e.key !== 'Escape' || titleOpen) return;
     const open = (id) => { const n = document.getElementById(id); return n && getComputedStyle(n).display !== 'none'; };
     if (open('nk-share') || open('nk-confirm') || open('nk-progress')) return;   // those handle their own Escape
+    if (cookingOpen()) { cancelCooking(); return; }   // the cooking station closes first
     const modal = menuEl('modal');
     if (modal && !modal.classList.contains('hidden')) { closeModal(); return; }   // close the in-game dialog first (also clears .full)
     openTitleMenu();

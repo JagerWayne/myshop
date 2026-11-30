@@ -30,8 +30,16 @@ export function syncHudVar() {
 
 /* ---------- modal ---------- */
 let openedAt = 0;
-let savedSpeed = null;        // sim speed to restore when the modal closes (null = no modal is holding the sim paused)
+let savedSpeed = null;        // sim speed to restore when the last pause holder lets go (null = nothing is holding the sim paused)
+let holds = 0;                // how many things (a modal, the cooking station) currently hold the sim paused
+let modalHolds = false;
 let returnFocus = null;       // element that had focus before the modal opened
+/* time stands still while anything holds the pause; the speed from before the FIRST hold comes back when the LAST one lets go */
+export function pauseHold() { if (holds++ === 0) { savedSpeed = S.speed; S.speed = 0; } }
+export function pauseRelease() {
+  if (holds === 0) return;
+  if (--holds === 0 && savedSpeed !== null) { S.speed = savedSpeed; savedSpeed = null; }
+}
 export function modalIsOpen() { return !$('modal').classList.contains('hidden'); }
 /* change the sim speed; while a modal holds the sim paused the new speed is applied when it closes */
 export function setSpeed(v) { if (savedSpeed !== null) savedSpeed = v; else S.speed = v; }
@@ -41,7 +49,7 @@ export function openModal(html, full) {
   openedAt = performance.now();
   const fresh = !modalIsOpen();                       // re-rendering an open modal (steppers, pickers) must not pause twice
   if (fresh) {
-    savedSpeed = S.speed; S.speed = 0;                // time stands still while a pop-up is open
+    modalHolds = true; pauseHold();                   // time stands still while a pop-up is open
     returnFocus = document.activeElement;
   }
   const card = $('modalCard');
@@ -55,7 +63,7 @@ export function closeModal() {
   const wasOpen = modalIsOpen();
   $('modal').classList.add('hidden'); $('modal').classList.remove('full');
   if (!wasOpen) return;
-  if (savedSpeed !== null) { S.speed = savedSpeed; savedSpeed = null; }
+  if (modalHolds) { modalHolds = false; pauseRelease(); }
   const back = returnFocus; returnFocus = null;
   if (back && back.isConnected && back.focus) { try { back.focus({ preventScroll: true }); } catch (e) {} }
 }

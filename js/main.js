@@ -28,6 +28,7 @@ import { spawnCustomer } from './sim/demand.js';
 import { ingFresh, ingQty } from './state.js';
 import { exportSave, importSave } from './storage.js';
 import { installDebugSurface } from './debug.js';
+import { setupCooking } from './ui/cooking-minigame.js';
 
 const stageEl = $('stage');
 let booted = false;
@@ -62,6 +63,7 @@ function boot() {
   updateHUD();
 
   setupEvents(stageEl);
+  setupCooking();
   // the header changes height when the alert ribbon appears or chips wrap: re-layout the stage art
   if (window.ResizeObserver) { let t = 0; new ResizeObserver(() => { syncHudVar(); clearTimeout(t); t = setTimeout(() => View.resize(), 120); }).observe($('hud')); }
 

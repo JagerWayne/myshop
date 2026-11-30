@@ -63,7 +63,8 @@ const LATEST = CLOSE_MIN - 0.5;                    // half a minute of margin so
 export function finishOf(r, qty, rush) { return finishAt(bakeTotal(r, rush), planTrays(r, qty).length); }
 export function tooLate(r, qty, rush) { return finishOf(r, qty, rush) > LATEST; }
 /* bake qty units: one job per tray (5 on a 4-tray oven = a tray of 4, then a tray of 1) */
-export function queueCraft(r, qty, rush) {
+/* `speedBonus` (0..0.1, earned in the cooking mini-game) shaves that share off the bake time of the new trays; omitted = unchanged */
+export function queueCraft(r, qty, rush, speedBonus) {
   if (!haveIngredients(r, qty)) { toast('Missing ingredients'); Audio.bad(); return false; }
   const fin = finishOf(r, qty, rush);
   if (fin > LATEST) { toast('Too late: the last tray would finish at ' + clockStr(fin) + ' (kitchen closes ' + clockStr(CLOSE_MIN) + ')'); Audio.bad(); return false; }
@@ -71,7 +72,7 @@ export function queueCraft(r, qty, rush) {
   if (S.cash < cost) { toast('Not enough cash for materials'); Audio.bad(); return false; }
   S.cash -= cost; S.stats.cost += cost; S.stats.dayCost += cost;
   consumeIngredients(r, qty);
-  const trays = planTrays(r, qty), total = bakeTotal(r, rush);
+  const trays = planTrays(r, qty), total = bakeTotal(r, rush) * (1 - clamp(speedBonus || 0, 0, 0.1));
   trays.forEach((n, i) => S.queue.push({ id: uid('j'), rid: r.id, qty: n, rush: !!rush, prog: 0, total, state: 'queued', tn: i + 1, tt: trays.length }));
   Audio.pour(); Audio.door();
   return true;

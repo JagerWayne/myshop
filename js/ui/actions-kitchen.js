@@ -11,8 +11,22 @@ import { panelEl, refresh, renderPanel } from './panels.js';
 import { updateHUD } from './hud.js';
 import { KF, resetKitchenFilters, syncKitchenSearch } from './panel-kitchen.js';
 import { RC, renderCreator, showCraftModal, showRecipeCreator, showTechniquePicker } from './modals.js';
+import { miniGamesOn, openCooking } from './cooking-minigame.js';
 
 function keepScroll() { renderPanel(panelEl().scrollTop); updateHUD(); }
+
+/* start a batch: through the cooking station (time frozen, up to 10% faster bake for a good result) or straight into the queue */
+function startCraft(rid, rush, interactive) {
+  const r = S.recipes.find((x) => x.id === rid);
+  if (!r) return;
+  if (interactive && miniGamesOn()) {
+    closeModal();
+    openCooking({ recipe: r, qty: CFG.batch, rush, onClose: keepScroll });
+    return;
+  }
+  if (queueCraft(r, CFG.batch, rush)) closeModal();
+  keepScroll();
+}
 
 export const kitchenActions = {
   'craft-open': (el) => {
@@ -48,15 +62,15 @@ export const kitchenActions = {
     showCraftModal(r.id); box.scrollTop = top;
     updateHUD();
   },
-  'craft': (el) => {
-    const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
-    if (r && queueCraft(r, CFG.batch, false)) { closeModal(); }
-    keepScroll();
-  },
-  'craft-rush': (el) => {
-    const r = S.recipes.find((x) => x.id === el.getAttribute('data-v'));
-    if (r && queueCraft(r, CFG.batch, true)) { closeModal(); }
-    keepScroll();
+  // Bake / Rush open the cooking station (mini-games) unless the player switched them off; Quick Craft always queues straight away
+  'craft': (el) => startCraft(el.getAttribute('data-v'), false, true),
+  'craft-rush': (el) => startCraft(el.getAttribute('data-v'), true, true),
+  'craft-quick': (el) => startCraft(el.getAttribute('data-v'), el.getAttribute('data-rush') === '1', false),
+  'cook-toggle': (el) => {
+    S.settings.miniGames = !miniGamesOn();
+    toast(S.settings.miniGames ? 'Cooking mini-games on' : 'Cooking mini-games off — batches start instantly');
+    const box = document.getElementById('modalCard'), top = box.scrollTop;
+    showCraftModal(el.getAttribute('data-v')); box.scrollTop = top;
   },
   'tech': (el) => { showTechniquePicker(el.getAttribute('data-v')); },
   'toggle-tech': (el) => {
